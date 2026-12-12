@@ -30,6 +30,8 @@ export const SOURCES: { id: string; name: string; where: string; share: number; 
 ];
 export const T0 = Date.UTC(2026, 11, 11, 22);            // Sat 12 Dec 2026, 00:00 in Bucharest
 const DAY = 864e5;
+/** The sample starts 90 days before the event, so the team sees three full months. */
+export const SEASON = 90;
 export const ascii = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').replace(/[^A-Za-z0-9 ]/g, '');
 const AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -46,7 +48,7 @@ export function seedCreators(): Creator[] {
       const fit = fitScore({ followers, median, perWeek }).total, best = eventFor(niche).id; let slug = ascii(name.toLowerCase()).trim().replace(/\s+/g, '-'); if (slugs.has(slug)) slug += `-${slugs.size}`; slugs.add(slug);
       let s = r(), src = SOURCES[0].id; for (const x of SOURCES) { if (s < x.share) { src = x.id; break; } s -= x.share; }
       out.push({ code, slug, name, city: c.i, cc: c.cc, platform: r() < 0.58 ? 'TikTok' : r() < 0.75 ? 'Instagram' : 'YouTube', niche, doors: r() < 0.3 ? ['tickets', 'songs'] : ['tickets'], format: pick(r, FORMATS), ev: r() < 0.62 ? 'bp27' : best === 'bp27' ? pick(r, EVENTS).id : best,
-        followers, median, fit, status: r() < 0.985 ? 'approved' : 'check', joined: T0 - Math.floor(Math.pow(r(), 1.6) * 58 * DAY), src, tickets: 0, sold: 0, eur: 0, earned: 0, clicks: 0, posts: 0, views: 0, missions: 0, seeded: 0, demo: true, perWeek });
+        followers, median, fit, status: r() < 0.985 ? 'approved' : 'check', joined: T0 - Math.floor(Math.pow(r(), 1.6) * (SEASON - 2) * DAY), src, tickets: 0, sold: 0, eur: 0, earned: 0, clicks: 0, posts: 0, views: 0, missions: 0, seeded: 0, demo: true, perWeek });
     }
   }
   // A few sell a lot, most sell a little: the usual shape of affiliate sales.
@@ -56,17 +58,18 @@ export function seedCreators(): Creator[] {
     c.tickets = c.sold = Math.max(0, Math.round(560 / Math.pow(i + 2.4, 0.92) - 1.25 + (r() - 0.5) * 0.7));
     c.seeded = c.tickets; c.posts = c.tickets ? 1 + Math.floor(r() * 7) : r() < 0.34 ? 1 + Math.floor(r() * 2) : 0; c.views = Math.round(c.posts * c.median * (0.6 + r() * 0.8));
     const e = eventById(c.ev); c.eur = c.tickets * e.eur; c.earned = commission(0, c.tickets, e.eur);
-    c.clicks = Math.round(c.tickets / convOf(c.cc, c.format) + c.posts * (4 + r() * 30)); c.missions = c.posts ? Math.floor(r() * 5) : 0; c.views = Math.max(c.views, Math.round(c.clicks * (17 + r() * 26)));
+    c.clicks = Math.round(c.tickets / convOf(c.cc, c.format) + c.posts * (4 + r() * 30)); c.missions = c.posts ? Math.floor(r() * 5) : 0; if (c.posts) c.joined = Math.min(c.joined, T0 - (12 + (hash(c.code) % (SEASON - 14))) * DAY); c.views = Math.max(c.views, Math.round(c.clicks * (17 + r() * 26)));
   });
+  // The hall signs up in Bucharest, so six of its ten places are free. The rest of the sample there lives in other cities of Romania.
+  const hall = CITIES.find(c => c.name === 'Bucharest')!, others = CITIES.filter(c => c.cc === 'RO' && c !== hall).map(c => ({ c, n: out.filter(x => x.city === c.i).length, of: c.size === 1 ? 8 : 15 }));
+  for (const x of out.filter(x => x.city === hall.i).sort((a, b) => b.tickets - a.tickets).slice(3)) {
+    const to = others.sort((a, b) => a.n / a.of - b.n / b.of)[0]; to.n++; x.city = to.c.i;
+    if (x.name.endsWith(hall.name)) { x.name = x.name.replace(hall.name, to.c.name); x.slug = ascii(x.name.toLowerCase()).trim().replace(/\s+/g, '-'); }
+  }
   // Selly is the account we show on stage, two tickets short of the top level. Followers, views on an episode and posts are his
   // public numbers (YouTube API, 12 Dec 2026; TikTok and Instagram from CreatorDB, 1 Dec 2026). Clicks, tickets and money are invented.
   const me = { followers: 8687754, median: 621292, perWeek: 15 };
   out.push({ code: STAR, slug: 'selly', name: 'Selly', city: CITIES.find(c => c.name === 'Bucharest')!.i, cc: 'RO', platform: 'YouTube', niche: 'hip-hop', runs: ['bp', 'nb', 'gr'], doors: ['tickets', 'songs'], format: 'Getting there', ev: 'bp27', ...me, fit: fitScore(me).total, status: 'approved', joined: T0 - 41 * DAY, src: 'ig-comment',
     tickets: 298, sold: 298, eur: 298 * 125, earned: commission(0, 298, 125), clicks: 12430, posts: 12, views: 3046000, missions: 4, seeded: 298, demo: true, social: [['YouTube', 3950000], ['TikTok', 2500000], ['Instagram', 2237754]] });
   return out;
-}
-/** Tickets per day for the last 60 days. `hot` holds the days that stand out: price drops and announcements, by days left. */
-export function seedDays(total: number, seed: number, hot: Record<number, number>) {
-  const r = rng(seed), w = Array.from({ length: 60 }, (_, i) => (0.25 + 1.5 * (i / 59) ** 2) * (0.8 + r() * 0.5) * (hot[59 - i] ?? 1));
-  const sum = w.reduce((a, b) => a + b, 0); return w.map(x => Math.round((x / sum) * total));
 }

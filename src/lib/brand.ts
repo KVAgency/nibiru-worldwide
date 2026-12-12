@@ -41,9 +41,9 @@ export const eventFor = (niche: string) => EVENTS.find(e => e.niche === niche) ?
 export const eventById = (id?: string) => EVENTS.find(e => e.id === id) ?? EVENTS[0];
 
 // Tickets sold in a season and the share of each ticket. The organiser sets the final ones.
-/** One colour for each level, the same on every page: 0 is a pass that is not switched on yet. The last level is chrome. */
-export const LEVEL_COLOR = ['#c3c9d1', '#35ff58', '#62a8ff', '#c290ff', '#f7c65c', '#eaf1fd'];
-export const CHROME = 'linear-gradient(135deg, #fff, #8d9cb3 32%, #f4f8ff 48%, #4a5466 68%, #dfe9f8)';
+/** One metal for each level, the same on every page: 0 is a pass that is not switched on yet, then black, bronze, silver, gold and chrome. */
+export const LEVEL_COLOR = ['#c3c9d1', '#eef0f3', '#d8b096', '#d3dbe6', '#e2cc98', '#f4f8ff'];
+export const METAL = ['#3a3f47', 'linear-gradient(135deg, #6a7079, #24272c 60%)', 'linear-gradient(135deg, #f0d3bd, #b98b6d 46%, #6d4b38)', 'linear-gradient(135deg, #fff, #aab3bf 46%, #666f7a)', 'linear-gradient(135deg, #fff2cf, #cdb06b 46%, #7f6631)', 'linear-gradient(135deg, #fff, #8d9cb3 30%, #f4f8ff 46%, #343c49 64%, #dfe9f8)'];
 export const LEVELS = [
   { n: 1, name: 'Insider', at: 0, pct: 5, perk: 'Your link, your page, your first mission' },
   { n: 2, name: 'Performer', at: 25, pct: 7.5, perk: 'One festival pass' },
@@ -55,6 +55,8 @@ export const INVITE = { after: 3, tickets: 5, eur: 10 };            // one step 
 export const IDEA = { pct: 1 };                                       // draft: for the creator whose idea another creator films
 export const ACCENT: Record<World, string> = { bp: '#14ff2c', nb: '#ff9fdb', gr: '#8fd6ff' };
 export const CITY_GOAL = 10;
+/** 04/10 for the first ten of a city, #14 for everybody after them. */
+export const seat = (n: number) => (n > CITY_GOAL ? `#${n}` : `${String(n).padStart(2, '0')}/${CITY_GOAL}`);
 export const REF_DAYS = 30;
 
 export const levelFor = (tickets: number) => [...LEVELS].reverse().find(l => tickets >= l.at)!;

@@ -22,5 +22,6 @@ export async function generateMetadata(p: P): Promise<Metadata> {
 export default async function Page(p: P) {
   const { s, c, l, ev, q } = await find(p); if (!c) redirect('/');
   const w = await where(), mine = CITIES.filter(x => x.cc === (w.known ? w.cc : c.cc)).sort((a, b) => b.size - a.size)[0] ?? CITIES[c.city];
-  return <Fan key={ev.id} lang={await langFor(q.lang)} host={{ code: c.code, slug: c.slug, name: c.name, city: c.city, cc: c.cc, level: levelFor(c.tickets).n, spot: Math.min(10, rankOf(s, c.code, x => x.city === c.city).rank), sold: c.sold }} ev={ev.id} link={l?.code === c.code ? l.slug : ''} cc={w.cc} near={mine.i} shop={shopLink(s.conf.shop?.[ev.id], c.code, ev.id, l?.slug, l?.platform)} />;
+  const lang = await langFor(q.lang), shops = Object.fromEntries(EVENTS.map(e => [e.id, shopLink(s.conf.shop?.[e.id], c.code, e.id, l?.slug, l?.platform, lang)]));
+  return <Fan key={ev.id} lang={lang} host={{ code: c.code, slug: c.slug, name: c.name, city: c.city, cc: c.cc, level: levelFor(c.tickets).n, spot: rankOf(s, c.code, x => x.city === c.city).rank, sold: c.sold }} ev={ev.id} link={l?.code === c.code ? l.slug : ''} cc={w.cc} near={mine.i} shops={shops} test={!s.conf.shop?.[ev.id]} />;
 }

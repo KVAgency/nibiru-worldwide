@@ -74,6 +74,8 @@ export type Key = keyof typeof T;
 export const tr = (l: Lang, k: Key, v: Record<string, string | number> = {}) => T[k][LANGS.indexOf(l)].replace(/\{(\w+)\}/g, (_, x) => String(v[x] ?? ''));
 export const dates = (l: Lang, from: string, to: string) => new Intl.DateTimeFormat(l === 'en' ? 'en-GB' : l, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).formatRange(new Date(from), new Date(to)).replace(/[\u2009\u202f\u00a0]/g, ' ').replace(/(\d\.?) ?– ?(\d)/g, '$1–$2').replace(/(\p{L}\.?) ?– ?/gu, '$1 – '); // servers and phones space the dash differently
 export const num = (n: number, l: Lang = 'en') => Math.round(n).toLocaleString(l === 'en' ? 'en-GB' : l).replace(/[\u2009\u202f]/g, '\u00a0');
+/** 3M in English, 3 mil. in Romanian. */
+export const compact = (n: number, l: Lang = 'en') => new Intl.NumberFormat(l === 'en' ? 'en-GB' : l, { notation: 'compact', maximumFractionDigits: n < 1e6 ? 0 : 1 }).format(n).replace(/[\u2009\u202f]/g, '\u00a0');
 /** 1.5 in English, 1,5 in the other eight languages. */
 export const dec = (n: number, l: Lang = 'en', k = 1) => (l === 'en' ? n.toFixed(k) : n.toFixed(k).replace('.', ','));
 /** 7.5% in English, 7,5% in the other eight languages. */

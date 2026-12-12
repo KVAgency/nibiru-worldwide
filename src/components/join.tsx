@@ -3,7 +3,7 @@
 import { town } from '@/lib/towns';
 import { useEffect, useRef, useState } from 'react';
 import { CITIES, type Lang } from '@/lib/geo';
-import { CITY_GOAL, PLATFORMS, WORLDS, joinRuns, pagesOf, type World } from '@/lib/brand';
+import { PLATFORMS, WORLDS, joinRuns, pagesOf, type World, seat } from '@/lib/brand';
 import { IN, PROVE, type Part } from '@/lib/score';
 import { Score } from './score';
 import { num, tr, type Key } from '@/lib/i18n';
@@ -28,7 +28,7 @@ export function Join({ lang, cc, name: n0, city: c0, run: r0, per, test }: { lan
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [done, setDone] = useState<Done>(), head = useRef<HTMLHeadingElement>(null), moved = useRef(false), t = (k: Key, v?: Record<string, string | number>) => tr(lang, k, v);
   useEffect(() => { once('start', () => act('start')); }, []);
   useEffect(() => { if (moved.current) head.current?.focus({ preventScroll: true }); moved.current = true; scrollTo(0, 0); }, [step, done]);
-  const put = (x: Partial<typeof f>) => set(o => ({ ...o, ...x })), world = f.runs[0] ?? 'bp', plan = joinRuns(f.runs), flip = (w: World) => put({ runs: f.runs.includes(w) ? f.runs.filter(x => x !== w) : [...f.runs, w] }), spot = f.city === undefined ? undefined : Math.min(CITY_GOAL, per[f.city] + 1), inside = done?.status === 'approved', song = world === 'gr';
+  const put = (x: Partial<typeof f>) => set(o => ({ ...o, ...x })), world = f.runs[0] ?? 'bp', plan = joinRuns(f.runs), flip = (w: World) => put({ runs: f.runs.includes(w) ? f.runs.filter(x => x !== w) : [...f.runs, w] }), spot = f.city === undefined ? undefined : per[f.city] + 1, inside = done?.status === 'approved', song = world === 'gr';
   const ready = [false, f.runs.length > 0, f.handle.trim().length > 1 && !!f.perWeek && !!f.followers && !!f.median, f.city !== undefined, f.name.trim().length > 1 && f.adult][step];
   async function send() { setBusy(true); setError(''); const r = await act('join', f); setBusy(false); if (r.error) setError(r.error); else setDone(r); }
   const pass = (w: string) => <Pass name={f.name} city={f.city} spot={done && !inside ? 0 : spot} code={done?.code} level={1} look={inside ? 1 : 0} ev={song ? 'gr' : plan.ev} runs={f.runs} lang={lang} w={w} />, host = typeof location === 'undefined' ? '' : location.host, home = done ? `${host}/${done.slug}` : '';
@@ -52,7 +52,7 @@ export function Join({ lang, cc, name: n0, city: c0, run: r0, per, test }: { lan
           <div className="sticky bottom-0 -mx-5 mt-8 flex gap-3 bg-gradient-to-t from-black via-black/90 to-transparent px-5 pb-4 pt-6 md:mx-0 md:mb-auto md:px-0">{step > 0 && <button type="button" className="btn ghost" onClick={() => setStep(step - 1)}>{t('back')}</button>}{step > 0 && <button type="button" className="btn flex-1" disabled={!ready || busy} onClick={() => (step < 4 ? setStep(step + 1) : send())}>{step < 4 ? t('next') : t('see')}</button>}</div></>}
         {done && <div className="my-auto">
           <div className="swing mb-9 mt-40 flex justify-center md:hidden">{pass('min(74vw, 300px)')}</div>
-          <h1 ref={head} tabIndex={-1} className="big text-[clamp(2.8rem,5.6vw,4.6rem)] !leading-[1.06] outline-none">{inside ? <>{f.name}, {town(CITIES[f.city!].name, lang)} {String(spot).padStart(2, '0')}/10</> : t('notyet', { name: f.name })}</h1>
+          <h1 ref={head} tabIndex={-1} className="big text-[clamp(2.8rem,5.6vw,4.6rem)] !leading-[1.06] outline-none">{inside ? <>{f.name}, {town(CITIES[f.city!].name, lang)} {seat(spot ?? 1)}</> : t('notyet', { name: f.name })}</h1>
           {!inside && <p className="mt-5 text-[18px] leading-relaxed">{done.fit.total >= IN ? aw(lang, 'waiting') : aw(lang, song ? 'gates' : 'gate', { p: IN, n: PROVE.tickets, v: num(PROVE.views, lang) })}</p>}
           <div className="mt-7"><Score lang={lang} total={done.fit.total} parts={done.fit.parts} /></div>
           {f.runs.length > 1 ? <div className="panel mt-4 p-5 sm:p-6" data-link data-code={done.code}><Pages lang={lang} host={host} pages={pagesOf({ ...plan, slug: done.slug })} songs={f.runs.includes('gr')} /><a className="btn mt-5 w-full" href="/app">{aw(lang, 'openapp')}</a></div>

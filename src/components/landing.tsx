@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CITIES, countryName, type City, type Lang } from '@/lib/geo';
 import { findTowns, sameTown, town } from '@/lib/towns';
 import { tickets as inTickets } from '@/lib/app-words';
-import { CITY_GOAL, IDEA, INVITE, LEVELS, commission, eventById, levelFor, nextLevel, LEVEL_COLOR } from '@/lib/brand';
+import { CITY_GOAL, IDEA, INVITE, LEVELS, commission, eventById, levelFor, nextLevel, LEVEL_COLOR, METAL } from '@/lib/brand';
 import { aw } from '@/lib/app-words';
 import { TONGUE_CC, TONGUES, TONGUE_NAME, lineIn, recText, type Tongue } from '@/lib/lines';
 import { cover, photo } from '@/lib/media';
@@ -160,13 +160,12 @@ export function CityField({ lang, value, onPick, cc, big }: { lang: Lang; value?
   );
 }
 type Seat = { name: string; tickets: number; level: number };
-const MAT = ['', '#fff', 'var(--a)', '#dfe3e8', '#f2c860', 'linear-gradient(120deg,#ff9de6,#7fe3ff,#fff59d)'];
 /** The ten numbered passes of one city: who has them and which are free. */
 export function Seats({ lang, i, small }: { lang: Lang; i: number; small?: boolean }) {
   const { data } = useLive<{ list: Seat[] }>(`/api/pulse?city=${i}`, 20000), list = data?.list ?? [], left = Math.max(0, CITY_GOAL - list.length);
   return (
     <div key={i} className="pop">
-      <ol className={`grid gap-2 ${small ? 'grid-cols-5' : 'grid-cols-5 md:grid-cols-10'}`}>{Array.from({ length: CITY_GOAL }, (_, k) => { const s = list[k]; return <li key={k} className={`relative flex aspect-[3/4.3] flex-col justify-between overflow-hidden rounded-[12px] p-2 ${s ? 'bg-raised' : 'bg-[rgb(var(--aglow)/.07)]'}`} style={{ boxShadow: s ? 'inset 0 0 0 1px rgb(255 255 255 / .1)' : 'inset 0 0 0 1.5px var(--a)' }} title={s ? `${s.name}, ${LEVELS[s.level - 1].name}` : ''}>{s && <i className="absolute inset-x-0 top-0 h-1.5" style={{ background: MAT[s.level] }} />}<span className={`big mt-1.5 ${small ? 'text-[20px]' : 'text-[clamp(1.3rem,2.3vw,2.1rem)]'} ${s ? 'text-white/35' : 'text-a'}`}>{String(k + 1).padStart(2, '0')}</span><span className="truncate text-[12.5px] font-semibold leading-tight">{s ? s.name.split(' ')[0] : ''}</span></li>; })}</ol>
+      <ol className={`grid gap-2 ${small ? 'grid-cols-5' : 'grid-cols-5 md:grid-cols-10'}`}>{Array.from({ length: CITY_GOAL }, (_, k) => { const s = list[k]; return <li key={k} className={`relative flex aspect-[3/4.3] flex-col justify-between overflow-hidden rounded-[12px] p-2 ${s ? 'bg-raised' : 'bg-[rgb(var(--aglow)/.07)]'}`} style={{ boxShadow: s ? 'inset 0 0 0 1px rgb(255 255 255 / .1)' : 'inset 0 0 0 1.5px var(--a)' }} title={s ? `${s.name}, ${LEVELS[s.level - 1].name}` : ''}>{s && <i className="absolute inset-x-0 top-0 h-1.5" style={{ background: METAL[s.level] }} />}<span className={`big mt-1.5 ${small ? 'text-[20px]' : 'text-[clamp(1.3rem,2.3vw,2.1rem)]'} ${s ? 'text-white/35' : 'text-a'}`}>{String(k + 1).padStart(2, '0')}</span><span className="truncate text-[12.5px] font-semibold leading-tight">{s ? s.name.split(' ')[0] : ''}</span></li>; })}</ol>
       {data && <p className="mt-4 text-[19px] font-semibold">{left ? tr(lang, 'left', { n: left, city: town(CITIES[i].name, lang) }) : tr(lang, 'full', { city: town(CITIES[i].name, lang) })}</p>}
     </div>
   );

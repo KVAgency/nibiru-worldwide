@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
   const { keyHash, email, ...safe } = c, now = Date.now(), lang = await langFor(), mine = videos(s).filter(v => v.code === c.code), by = new Map(mine.map(v => [v.id, v])), idea = recEarn(s, c.code, now), ideaReal = s.sales.filter(x => x.idea === c.code).reduce((a, x) => a + (x.ideaEur ?? 0), 0), friends = [...s.creators.values()].filter(x => x.by === c.code);
   const d = [...s.drops].reverse().find(x => now - x.at < 36 * 3600e3 && (x.scope === 'World' || (x.scope === 'Europe' && inEurope(c.cc)) || x.scope === c.cc)), ev = d && eventById(d.ev), words = d?.kind && ev ? news(d.kind as 'artist', lang, ev.name) : null, own = d && ev && d.kind && d.title === news(d.kind as 'artist', 'en', ev.name).title;
   const posts = s.posts.filter(p => p.code === c.code).reverse(), done = s.done.get(c.code), songPay = posts.reduce((a, p) => a + p.pay, 0), price = (p: { pay: number; song?: string; views: number }) => { const k = p.song ? songsNow(s).find(x => x.id === p.song) : undefined; return p.pay || (k ? (k.perVideo ? rulesNow(s).test : Math.min(150, two((p.views / 1000) * (k.price ?? 0)))) : 0); }, tasks = s.missions.filter(m => done?.has(m.id)).reduce((a, m) => a + m.eur, 0), inv = friends.filter(f => f.inviteDone).length * INVITE.eur, due = dues(s, false).find(x => x.code === c.code), best = heat(s).find(r => r.cc === c.cc)?.cells, top = best ? FORMATS[best.reduce<number>((a, v, i) => ((v ?? 0) > (best[a] ?? 0) ? i : a), 0)] : FORMATS[0];
-  const got = ideasFor(s, c.code, now);
+  const got = ideasFor(s, c.code, now), board = (f: Parameters<typeof lineup>[1]) => ({ views: lineup(s, f, 15, false, undefined, 'views'), tickets: lineup(s, f, 15) }), places = (by: 'views' | 'tickets') => ({ city: rankOf(s, c.code, x => x.city === c.city, by), cc: rankOf(s, c.code, x => x.cc === c.cc, by), eu: rankOf(s, c.code, x => inEurope(x.cc), by), world: rankOf(s, c.code, () => true, by) });
   return NextResponse.json({
     now, lang, acting: !!demo?.demo && team, me: { ...safe, cityName: CITIES[c.city].name, score: liveScore(c.fit, c), earned: two(c.earned + idea) },
     ideas: (got.length ? got : starters(s, c, videos(s))).slice(0, 4).map(r => ({ id: r.id, ev: r.ev, format: r.format, hook: lineIn(lang, hookOf(r.format), s.lines.get(r.video)).hook, media: r.media, owner: r.name, cc: r.cc, sold: r.sold, times: r.times, at: r.at, asked: r.codes.length, why: whyFor(s, r, c) })),
@@ -40,8 +40,7 @@ export async function GET(req: NextRequest) {
     drop: d ? { id: d.id, ev: d.ev, title: d.words?.[lang]?.[0] ?? (own && words ? words.title : d.title), text: d.words?.[lang]?.[1] ?? words?.text ?? d.text, at: d.at, cities: dropNow(d, now).cities } : null,
     collab: (() => { const x = [...s.collabs].reverse().find(y => y.asked.includes(c.code) && y.said[c.code] !== 'no' && now - y.at < 14 * 864e5), song = x && songsNow(s).find(y => y.id === x.song); return x && song ? { id: x.id, song: song.id, songTitle: song.title, artist: song.artist, eur: x.eur, ...collabText(lang, x.plan, song), said: x.said[c.code] === 'yes' } : null; })(),
     ai: aiOn(),
-    rank: { city: rankOf(s, c.code, x => x.city === c.city), cc: rankOf(s, c.code, x => x.cc === c.cc), eu: rankOf(s, c.code, x => inEurope(x.cc)), world: rankOf(s, c.code, () => true) },
-    boards: { city: lineup(s, { city: c.city }, 20), cc: lineup(s, { cc: c.cc }, 28), eu: lineup(s, { eu: true }, 28), world: lineup(s, {}, 28) },
+    rank: places('tickets'), seen: places('views'), boards: { city: board({ city: c.city }), cc: board({ cc: c.cc }), eu: board({ eu: true }), world: board({}) },
     push: (s.conf.vapid as { pub: string } | undefined)?.pub ?? '', login: demo ? '' : (await cookies()).get('ww_me')?.value ?? '',
   });
 }

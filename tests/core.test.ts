@@ -2,9 +2,9 @@ import { findTowns, sameTown, town } from '../src/lib/towns.ts';
 import { rude } from '../src/lib/clean.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { commission, joinRuns, levelFor, pagesOf } from '../src/lib/brand.ts';
+import { commission, joinRuns, levelFor, pagesOf, seat } from '../src/lib/brand.ts';
 import { addressOf } from '../src/lib/posts.ts';
-import { apply, bySlug, dropNow, fresh, heat, linkAt, moves, newCreator, newPath, tick, totals, type Row } from '../src/lib/store.ts';
+import { apply, bySlug, dropNow, fresh, heat, linkAt, moves, newCreator, newPath, tick, totals, type Row, newest as lastIn } from '../src/lib/store.ts';
 import { IN, fitScore, readCount } from '../src/lib/score.ts';
 import { answer, collabText, match } from '../src/lib/collab.ts';
 import { PLANS, season } from '../src/lib/plan.ts';
@@ -166,4 +166,10 @@ test('real artists: official links, no invented partner, no private account data
     assert.ok(x.preview.startsWith('https://audio-ssl.itunes.apple.com/')); assert.deepEqual(t.split.map(p => p.name), ['Global Records', x.name, 'Producers']); assert.equal(t.shows, 0); assert.ok(t.at >= Date.parse(x.out), `${x.song} is in the app before it was out`);
   }
   const first = songsNow(s); assert.deepEqual(first.slice(0, 10).map(x => !!x.apple), Array(10).fill(true));
+});
+test('the hall: every new name in Bucharest gets a place of its own', () => {
+  const s = fresh(), b = CITIES.find(c => c.name === 'Bucharest')!.i, here = () => [...s.creators.values()].filter(c => c.city === b).length; assert.equal(here(), 4);
+  const got = Array.from({ length: 8 }, (_, i) => { const c = newCreator(s, { ...person, name: `Juror ${i}`, city: b }).c; const at = Date.now() + i; apply(s, row(i + 1, 'join', { c: { ...c, joined: at } }, at)); return seat(lastIn(s).find(x => x.code === c.code)!.spot); });
+  assert.deepEqual(got, ['05/10', '06/10', '07/10', '08/10', '09/10', '10/10', '#11', '#12']);
+  const all = [...s.creators.values()], names = new Set(all.map(c => c.name)), slugs = new Set(all.map(c => c.slug)); assert.equal(names.size, all.length); assert.equal(slugs.size, all.length);
 });

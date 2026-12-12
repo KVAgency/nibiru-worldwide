@@ -44,6 +44,7 @@ export function Shell({ locked, origin }: { locked: boolean; origin: string }) {
         <div className="sticky top-0 z-30 flex h-[64px] items-center gap-3 bg-gradient-to-b from-black via-black/85 to-transparent px-4 md:px-9">
           <button type="button" aria-label="Menu" onClick={() => setMenu(true)} className="grid size-11 place-items-center rounded-full bg-white/[.07] md:hidden"><Icon n="menu" /></button>
           <button type="button" onClick={() => setFind(true)} className="glass flex h-11 min-w-0 flex-1 items-center gap-3 rounded-full px-4 text-[15px] text-dim transition hover:text-white md:max-w-[440px]"><Icon n="search" s={18} /><span className="truncate">Find a creator, a city or a page</span><kbd className="ml-auto hidden font-sans text-[12.5px] md:block">Ctrl K</kbd></button>
+          <div id="hq-slot" className="hidden md:block" />
           <div className="ml-auto flex items-center gap-2.5">{b?.sim && <button type="button" onClick={async () => { await act('sim', { on: false }); toast('Fast sales stopped'); reload(); }} className="tag live !h-9 !px-3.5">Fast sales</button>}<button type="button" className="btn s !hidden md:!inline-flex" onClick={() => go('campaigns')}><Icon n="bolt" s={16} />New campaign</button></div>
         </div>
         <main className={`relative px-4 pb-28 md:px-9 md:pb-20 ${section === 'home' ? '' : 'pt-5 md:pt-7'}`}>{ready ? <View key={section} /> : <Wait h={520} />}</main>

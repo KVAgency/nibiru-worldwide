@@ -2,7 +2,7 @@
 // Parts every team screen uses: numbers, charts, drawers, switches.
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Icon, useLive } from '@/components/ui';
-import { LEVELS, LEVEL_COLOR, CHROME } from '@/lib/brand';
+import { LEVELS, METAL } from '@/lib/brand';
 import { short } from '@/lib/i18n';
 
 export type Ctx = { world: '' | 'bp' | 'nb'; real: boolean; go: (section: string) => void; person: (code: string) => void; pulse: () => void; locked: boolean; origin: string };
@@ -49,8 +49,7 @@ export const Wait = ({ h = 320 }: { h?: number }) => <div className="animate-pul
 export const Err = ({ text }: { text: string }) => (text ? <p className="mb-4 rounded-xl bg-bad/10 px-4 py-2.5 text-[14px] text-[#ff9c9c]" role="alert">{text}</p> : null);
 
 /* ---------- people ---------- */
-const MAT = LEVEL_COLOR.map((c, i) => (i === 5 ? CHROME : `linear-gradient(135deg, color-mix(in oklab, ${c}, #fff 30%), ${c} 45%, color-mix(in oklab, ${c}, #000 38%))`));
-export const Swatch = ({ n, s = 12 }: { n: number; s?: number }) => <i className="inline-block shrink-0 rounded-[3px]" style={{ width: s * 0.72, height: s, background: MAT[n], boxShadow: 'inset 0 0 0 1px rgb(255 255 255/.28)' }} />;
+export const Swatch = ({ n, s = 12 }: { n: number; s?: number }) => <i className="inline-block shrink-0 rounded-[3px]" style={{ width: s * 0.72, height: s, background: METAL[n], boxShadow: 'inset 0 0 0 1px rgb(255 255 255/.28)' }} />;
 /** The public profile behind a username. */
 export const profileUrl = (platform: string, handle: string) => (platform === 'TikTok' ? `https://www.tiktok.com/@${handle}` : platform === 'YouTube' ? `https://www.youtube.com/@${handle}` : `https://www.instagram.com/${handle}/`);
 export const Level = ({ n }: { n: number }) => <span className="inline-flex items-center gap-2 whitespace-nowrap text-[14px]"><Swatch n={n} s={15} />{LEVELS[n - 1].name}</span>;
@@ -63,29 +62,6 @@ const BRAND: Record<string, React.ReactNode> = {
 export const Plat = ({ p, s = 16, className = '' }: { p: string; s?: number; className?: string }) => <svg width={s} height={s} viewBox="0 0 24 24" className={`shrink-0 ${className}`} role="img" aria-label={p}>{BRAND[p] ?? BRAND.Instagram}</svg>;
 
 /* ---------- charts ---------- */
-const nice = (m: number) => { const p = Math.pow(10, Math.floor(Math.log10(Math.max(1, m)))), x = m / p; return (x <= 1 ? 1 : x <= 2 ? 2 : x <= 4 ? 4 : x <= 5 ? 5 : x <= 8 ? 8 : 10) * p; };
-const day = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/Bucharest' });
-export type Series = { id: string; name: string; color: string };
-/** Tickets per day, stacked. Move over it to read a day. */
-export function Days({ data, series, notes = [], h = 250 }: { data: ({ at: number } & Record<string, number>)[]; series: Series[]; notes?: { at: number; text: string }[]; h?: number }) {
-  const box = useRef<HTMLDivElement>(null), [W, setW] = useState(820), [i, setI] = useState<number | null>(null), id = useId();
-  useEffect(() => { const el = box.current; if (!el) return; const ro = new ResizeObserver(() => setW(el.clientWidth)); ro.observe(el); return () => ro.disconnect(); }, []);
-  const L = 44, R = 10, T = 26, B = 26, n = data.length, sum = data.map(d => series.reduce((a, s) => a + (d[s.id] ?? 0), 0)), top = nice(Math.max(4, ...sum)), x = (k: number) => L + (k / Math.max(1, n - 1)) * (W - L - R), y = (v: number) => T + (1 - v / top) * (h - T - B);
-  let base = data.map(() => 0); const layers = series.map(s => { const lo = base, hi = base.map((b, k) => b + (data[k][s.id] ?? 0)); base = hi; return { s, hi, lo }; }), line = (a: number[]) => a.map((v, k) => `${k ? 'L' : 'M'}${x(k).toFixed(1)} ${y(v).toFixed(1)}`).join(''), every = Math.ceil(n / Math.max(2, Math.floor(W / 120)));
-  const pick = (ev: React.PointerEvent) => { const r = box.current!.getBoundingClientRect(); setI(Math.max(0, Math.min(n - 1, Math.round(((ev.clientX - r.left - L) / (W - L - R)) * (n - 1))))); };
-  return (
-    <div ref={box} className="relative select-none" style={{ height: h }} onPointerMove={pick} onPointerLeave={() => setI(null)}>
-      <svg width={W} height={h} role="img" aria-label={`Tickets per day, ${series.map(s => s.name).join(' and ')}. Highest day ${Math.max(...sum)}.`}>
-        {[0, 0.5, 1].map(f => <g key={f}><path d={`M${L} ${y(top * f)}H${W - R}`} stroke="#1f2127" /><text x={L - 10} y={y(top * f) + 4} textAnchor="end" fontSize="12" fill="#7b7f87" className="tab">{n0(top * f)}</text></g>)}
-        {data.map((d, k) => (n - 1 - k) % every === 0 && <text key={k} x={x(k)} y={h - 6} textAnchor={k === n - 1 ? 'end' : 'middle'} fontSize="12" fill="#7b7f87">{day(d.at)}</text>)}
-        {layers.map(({ s, hi, lo }) => <g key={s.id}><path d={`${line(hi)}${lo.map((v, k) => `L${x(n - 1 - k).toFixed(1)} ${y(lo[n - 1 - k]).toFixed(1)}`).join('')}Z`} fill={s.color} opacity="0.16" /><path d={line(hi)} fill="none" stroke={s.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></g>)}
-        {notes.map(t => { const k = data.findIndex(d => d.at === t.at); return k < 0 ? null : <g key={t.text}><text x={x(k) - 8} y={Math.max(12, y(sum[k]) + 4)} textAnchor="end" fontSize="12.500" fill="#d4d7dc" fontWeight="500">{t.text}</text></g>; })}
-        {i !== null && <g><path d={`M${x(i)} ${T - 6}V${h - B}`} stroke="#fff" opacity="0.35" />{layers.map(({ s, hi }) => <circle key={s.id} cx={x(i)} cy={y(hi[i])} r="5" fill={s.color} stroke="#0b0c0e" strokeWidth="2" />)}</g>}
-      </svg>
-      {i !== null && <div className="glass pointer-events-none absolute top-0 z-10 w-[172px] rounded-xl px-3.5 py-2.5 text-[13.500px]" style={{ left: Math.max(0, Math.min(W - 172, x(i) + (x(i) > W / 2 ? -186 : 14))) }} id={id}><p className="mb-1 text-soft">{day(data[i].at)}{i === n - 1 ? ', so far' : ''}</p>{[...layers].reverse().map(({ s }) => <p key={s.id} className="flex items-center gap-2"><i className="size-2 rounded-full" style={{ background: s.color }} />{s.name}<b className="tab ml-auto">{n0(data[i][s.id] ?? 0)}</b></p>)}</div>}
-    </div>
-  );
-}
 /** Bars with the name in front and one number at the end. */
 export function HBars({ rows, f = n0, color = 'var(--a)' }: { rows: { id: string; name: React.ReactNode; v: number; color?: string; tip?: string; onClick?: () => void }[]; f?: (n: number) => string; color?: string }) {
   const m = Math.max(1, ...rows.map(r => r.v));

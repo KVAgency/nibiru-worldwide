@@ -9,7 +9,7 @@ import { CITY_GOAL, FORMATS, IDEA, INVITE, PAGE, STAR, commission, eventById, ev
 import { IDEAS, MISSIONS, type Mission } from './content.ts';
 import { photo } from './media.ts';
 import { news } from './news.ts';
-import { seedCreators, seedDays, SOURCES, T0, ascii, type Creator } from './seed.ts';
+import { seedCreators, SOURCES, T0, ascii, type Creator } from './seed.ts';
 import { convOf } from './market.ts';
 import { PROVE, fitScore, review } from './score.ts';
 import { rng, hash, normal } from './rand.ts';
@@ -63,7 +63,7 @@ export function fresh() {
       ['selly-song', { slug: 'selly-song', path: 'seara-asta', code: STAR, to: 'song:seara', platform: 'TikTok', format: 'Crowd POV', title: 'Seara asta', clicks: 1140, tickets: 0, eur: 0, at: T0 - 5 * 864e5, demo: true } as Link],
     ]), sales: [] as Sale[], posts: [] as Post[], drops: [] as Drop[], moments: [] as Moment[],
     done: new Map<string, Set<string>>(), missions: [...MISSIONS] as Mission[], rejected: new Set<string>(), visits: {} as Record<string, { visits: number; starts: number }>,
-    days: (() => { const bp = list.filter(c => eventById(c.ev).world === 'bp').reduce((a, c) => a + c.tickets, 0), x = seedDays(bp, 9, { 40: 6.5, 39: 3, 2: 8, 1: 4, 0: 2.2 }), y = seedDays(total - bp, 31, { 24: 5, 23: 2.4, 10: 4.5, 9: 2 }); return x.map((v, i) => ({ bp: v, nb: y[i] })); })(), sims: [] as { from: number; to: number; next: number }[], base: T0, real: [] as Row[], seeded: total,
+    sims: [] as { from: number; to: number; next: number }[], base: T0, real: [] as Row[], seeded: total,
     leads: new Map<string, Lead>(seedLeads(list).map(l => [l.id, l])), recs: [] as Rec[], payouts: new Map<string, { paid: number; ok: boolean }>(),
     notes: [] as { code: string; text: string; at: number }[], mails: [] as Mail[], subs: new Map<string, Sub>(), conf: {} as Record<string, any>,
     ...seedLabel(T0), nudges: new Map<string, number>(), night: null as null | { at: number; youtube: number; songs: number; climb: string[]; stop: string[]; wrote: number }, ideas: [...IDEAS], lines: new Map<string, Record<string, Record<string, string>>>(), collabs: [] as Collab[], ai: { day: '', n: 0 },
@@ -80,7 +80,7 @@ export function fresh() {
   return s;
 }
 export type State = ReturnType<typeof fresh>;
-const SHAPE = 28;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
+const SHAPE = 30;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
 type G = { shape: number; log: Log; s: State; last: number; seen: Set<number>; synced: number; busy: Promise<void> | null };
 const g = globalThis as unknown as { __ww?: G };
 const box = () => (g.__ww?.shape === SHAPE ? g.__ww : (g.__ww = { shape: SHAPE, log: makeLog(), s: fresh(), last: 0, seen: new Set(), synced: 0, busy: null }));
@@ -231,16 +231,17 @@ export const inWorld = (ev: string, w: W) => !w || eventById(ev).world === w;
 /** People by what they chose, money by the event that was sold. */
 export const forWorld = (c: Creator, w: W) => !w || runsOf(c).includes(w);
 const all = (s: State, real: boolean, w?: W) => [...s.creators.values()].filter(c => (!real || !c.demo) && inWorld(c.ev, w));
-export function lineup(s: State, scope: { city?: number; cc?: string; eu?: boolean }, n = 40, real = false, w?: W) {
+export function lineup(s: State, scope: { city?: number; cc?: string; eu?: boolean }, n = 40, real = false, w?: W, by: 'tickets' | 'views' = 'tickets') {
   return all(s, real, w).filter(c => c.status !== 'paused' && (scope.city === undefined || c.city === scope.city) && (!scope.cc || c.cc === scope.cc) && (!scope.eu || inEurope(c.cc)))
-    .sort((a, b) => b.tickets - a.tickets || a.joined - b.joined).slice(0, n).map(c => ({ code: c.code, name: c.name, tickets: c.tickets, city: CITIES[c.city].name, cc: c.cc, real: !c.demo }));
+    .sort((a, b) => b[by] - a[by] || a.joined - b.joined).slice(0, n).map(c => ({ code: c.code, name: c.name, tickets: c.tickets, views: c.views, level: levelFor(c.tickets).n, city: CITIES[c.city].name, cc: c.cc, real: !c.demo }));
 }
 /** The last real people who joined, for the big screen. A paused or deleted creator disappears from it. */
 export function newest(s: State, n = 8) {
-  const cs = [...s.creators.values()]; return cs.filter(c => !c.demo && !c.left && c.status !== 'paused').sort((a, b) => b.joined - a.joined).slice(0, n).map(c => ({ code: c.code, name: c.name, city: c.city, level: levelFor(c.tickets).n, spot: Math.min(10, cs.filter(x => x.city === c.city && x.joined <= c.joined).length) }));
+  const cs = [...s.creators.values()]; return cs.filter(c => !c.demo && !c.left && c.status !== 'paused').sort((a, b) => b.joined - a.joined).slice(0, n).map(c => ({ code: c.code, name: c.name, city: c.city, level: levelFor(c.tickets).n, spot: cs.filter(x => x.city === c.city && x.joined <= c.joined).length }));
 }
-export function rankOf(s: State, code: string, f: (c: Creator) => boolean) {
-  const l = [...s.creators.values()].filter(f).sort((a, b) => b.tickets - a.tickets || a.joined - b.joined); return { rank: l.findIndex(c => c.code === code) + 1, of: l.length };
+/** The place of a creator and how much is missing to pass the one before. */
+export function rankOf(s: State, code: string, f: (c: Creator) => boolean, by: 'tickets' | 'views' = 'tickets') {
+  const l = [...s.creators.values()].filter(f).sort((a, b) => b[by] - a[by] || a.joined - b.joined), i = l.findIndex(c => c.code === code); return { rank: i + 1, of: l.length, next: i > 0 ? { name: l[i - 1].name, gap: l[i - 1][by] - l[i][by] + 1 } : undefined };
 }
 export function totals(s: State, real: boolean, now: number, w?: W) {
   const cs = all(s, real, w), t = { tickets: 0, eur: 0, clicks: 0, views: 0, earned: 0, posts: 0 }, per = CITIES.map(() => 0);
@@ -262,15 +263,6 @@ export function heat(s: State, real = false) {
   const m: Record<string, { clicks: number; sold: number }> = {}, by: Record<string, number> = {};
   for (const c of all(s, real)) { const x = (m[c.cc + '|' + c.format] ??= { clicks: 0, sold: 0 }); x.clicks += c.clicks; x.sold += c.sold; by[c.cc] = (by[c.cc] ?? 0) + c.sold; }
   return Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([cc]) => ({ cc, cells: FORMATS.map(f => { const x = m[cc + '|' + f]; return x && x.clicks > 150 ? Math.round((x.sold / x.clicks) * 1000) / 10 : null; }) }));
-}
-/** Tickets per day and world: the sample past, then every sale since the event started, then campaign results. */
-export function perDay(s: State, real: boolean, now: number) {
-  const DAY = 864e5, n = Math.floor((now - T0) / DAY) + 1, out = s.days.map((d, i) => ({ at: T0 - (s.days.length - i) * DAY, bp: real ? 0 : d.bp, nb: real ? 0 : d.nb }));
-  for (let i = 0; i < n; i++) out.push({ at: T0 + i * DAY, bp: 0, nb: 0 });
-  for (const x of s.sales) { if (x.self || (real && x.demo)) continue; const o = out[s.days.length + Math.floor((x.at - T0) / DAY)]; if (o) o[eventById(x.ev).world === 'bp' ? 'bp' : 'nb'] += x.qty; }
-  if (!real) for (const d of s.drops) { const o = out[s.days.length + Math.floor((d.at - T0) / DAY)]; if (o) o[eventById(d.ev).world === 'bp' ? 'bp' : 'nb'] += dropNow(d, now).tickets; }
-  if (!real) for (const r of s.recs) { const o = out[s.days.length + Math.floor((r.at - T0) / DAY)]; if (o) o[eventById(r.ev).world === 'bp' ? 'bp' : 'nb'] += recNow(s, r, now).demo.tickets; }
-  return out;
 }
 export type Move = { id: string; title: string; why: string; act: string; scope: string; ev: string; count: number };
 export function moves(s: State): Move[] {

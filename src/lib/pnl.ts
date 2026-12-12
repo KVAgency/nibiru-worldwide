@@ -4,14 +4,14 @@ import { COUNTRIES } from './geo.ts';
 import { recEarn } from './recs.ts';
 import { factsOf, moneyOf, rulesNow } from './label.ts';
 import { COSTS, close, giftOf, type Costs, type Sums } from './plan.ts';
-import { hash } from './rand.ts';
-import { T0 } from './seed.ts';
+import { SEASON, T0 } from './seed.ts';
+import { lastWeek } from './season.ts';
 import { inWorld, totals, type State, type W } from './store.ts';
 
 export const costsNow = (s: Pick<State, 'conf'>): Costs => ({ ...COSTS, ...(s.conf.costs ?? {}) });
 /** The same sheet, counted from what happened. */
 export function sheetNow(s: State, real: boolean, now: number, w?: W): Sums {
-  const c = costsNow(s), t = totals(s, real, now, w), cs = [...s.creators.values()].filter(x => (!real || !x.demo) && inWorld(x.ev, w)), in_ = new Set(cs.map(x => x.code)), months = Math.max(0.1, (now - (T0 - (real ? 0 : 60 * 864e5))) / (30 * 864e5)), part = w ? t.tickets / Math.max(1, totals(s, real, now).tickets) : 1;
+  const c = costsNow(s), t = totals(s, real, now, w), cs = [...s.creators.values()].filter(x => (!real || !x.demo) && inWorld(x.ev, w)), in_ = new Set(cs.map(x => x.code)), months = Math.max(0.1, (now - (T0 - (real ? 0 : SEASON * 864e5))) / (30 * 864e5)), part = w ? t.tickets / Math.max(1, totals(s, real, now).tickets) : 1;
   const paid = s.posts.filter(p => in_.has(p.code)).reduce((a, p) => a + p.pay, 0), ideas = s.sales.filter(x => x.idea && in_.has(x.idea) && (!real || !x.demo)).reduce((a, x) => a + (x.ideaEur ?? 0), 0), said = real ? 0 : [...new Set(s.recs.filter(r => inWorld(r.ev, w)).map(r => r.code))].reduce((a, k) => a + recEarn(s, k, now), 0), own = cs.filter(x => x.inviteDone).length * INVITE.eur, invites = own + cs.filter(x => x.demo && x.src === 'friend' && !x.inviteDone && x.sold >= INVITE.after).length * INVITE.eur, gifts = cs.reduce((a, x) => a + giftOf(c, levelFor(x.tickets).n), 0), songs = w ? 0 : [...s.tracks.values()].filter(k => !real || !k.demo).reduce((a, k) => a + moneyOf(factsOf(s, k, now, real), k, rulesNow(s)).spent, 0);
   return close({
     joined: cs.length, posted: cs.filter(x => x.posts).length, views: t.views, clicks: t.clicks, tickets: t.tickets, sales: t.eur,
@@ -28,10 +28,10 @@ export function sheetNow(s: State, real: boolean, now: number, w?: W): Sums {
 }
 /** Creators per level, today and a week ago. */
 export function levelFlow(s: State, real: boolean, now: number) {
-  const week = s.days.slice(-7).reduce((a, d) => a + d.bp + d.nb, 0) / Math.max(1, s.days.reduce((a, d) => a + d.bp + d.nb, 0)), sold = new Map<string, number>(), c = costsNow(s); for (const x of s.sales) if (now - x.at < 7 * 864e5 && !x.self) sold.set(x.code, (sold.get(x.code) ?? 0) + x.qty);
+  const week = lastWeek(now), sold = new Map<string, number>(), c = costsNow(s); for (const x of s.sales) if (now - x.at < 7 * 864e5 && !x.self) sold.set(x.code, (sold.get(x.code) ?? 0) + x.qty);
   const rows = LEVELS.map(l => ({ n: l.n, name: l.name, now: 0, before: 0, up: 0, tickets: 0, eur: 0, earned: 0, gifts: 0 })); let all = 0;
   for (const x of s.creators.values()) {
-    if ((real && x.demo) || x.left) continue; const a = levelFor(x.tickets).n, past = Math.max(0, x.tickets - (sold.get(x.code) ?? 0) - (x.demo ? Math.round(x.seeded * week * (0.5 + (hash(x.code + 'w') % 100) / 100)) : 0)), b = levelFor(past).n, r = rows[a - 1];
+    if ((real && x.demo) || x.left) continue; const a = levelFor(x.tickets).n, past = Math.max(0, x.tickets - (sold.get(x.code) ?? 0) - (x.demo ? week(x) : 0)), b = levelFor(past).n, r = rows[a - 1];
     r.now++; if (now - x.joined > 7 * 864e5) rows[b - 1].before++; if (a > b) r.up++; r.tickets += x.sold; r.eur += x.eur; r.earned += x.earned; r.gifts += giftOf(c, a); all += x.sold;
   }
   return rows.map(r => ({ ...r, part: all ? r.tickets / all : 0 }));

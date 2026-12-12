@@ -52,7 +52,7 @@ export function Person({ code, onClose }: { code: string; onClose: () => void })
       <Err text={error} />
       {!c ? <div className="p-8"><Wait h={700} /></div> : <div className="px-5 pb-16 pt-6 md:px-8">
         <div className="flex gap-6 overflow-hidden rounded-[20px] bg-[radial-gradient(circle_at_22%_30%,rgb(var(--aglow)/.16),transparent_62%)] p-5 md:p-6">
-          <Pass name={c.name} city={c.city} spot={Math.min(10, d.c.spot)} code={c.code} level={c.level} w={178} strap={false} className="shrink-0" />
+          <Pass name={c.name} city={c.city} spot={d.c.spot} code={c.code} level={c.level} w={178} strap={false} className="shrink-0" />
           <div className="min-w-0 flex-1">
             <h2 className="big pr-10 text-[34px]">{c.name}</h2>
             <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14.5px] text-soft"><span className="flex items-center gap-1.5"><Plat p={c.platform} />{c.handle && !c.demo ? <a href={profileUrl(c.platform, c.handle)} target="_blank" rel="noreferrer" className="font-semibold text-text underline decoration-white/30 underline-offset-4 hover:decoration-a">@{c.handle}</a> : c.handle ? `@${c.handle}` : c.platform}</span><span>{c.niche}</span><span>{LANG_NAME[(c.lang ?? langOf(c.cc)) as 'en']}</span></p><p className="mt-3 flex flex-wrap gap-1.5">{runsOf(c).map(w => <span key={w} className="tag" style={{ color: ACCENT[w] }}>{WORLDS[w]}</span>)}</p>
