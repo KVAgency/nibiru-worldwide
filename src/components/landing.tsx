@@ -1,0 +1,180 @@
+'use client';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CITIES, countryName, type Lang } from '@/lib/geo';
+import { AD, CITY_GOAL, CLIP, INVITE, LEVELS, commission, eventById, levelFor, nextLevel } from '@/lib/brand';
+import { CLIPS, bestBeat, clock } from '@/lib/content';
+import { aw } from '@/lib/app-words';
+import { AD_CC, AD_LANGS, AD_LANG_NAME, adText, type AdLang } from '@/lib/ads';
+import { CLIP_MEDIA, cover, photo } from '@/lib/media';
+import { eur, num, tr } from '@/lib/i18n';
+import { passWords, site } from '@/lib/site';
+import { Count, Film, Flag, Icon, LangPick, Poster, useLive, type Name } from './ui';
+import { Globe, type Dot, type Ping } from './globe';
+import { Pass } from './pass';
+
+export const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').toLowerCase();
+type Pulse = { now: number; tickets: number; paid: number; creators: number; countries: number; sales: (Ping & { at: number; name: string; city: string; cc: string; qty: number; ev: string; paid: number })[] };
+const H2 = 'big text-[clamp(2.7rem,6.4vw,5.6rem)]', WRAP = 'mx-auto w-full max-w-[1320px] px-5 md:px-10';
+
+export function Nav({ lang }: { lang: Lang }) {
+  const t = site(lang);
+  return (
+    <header className="fixed inset-x-0 top-3 z-50 px-3 md:top-5">
+      <nav className="glass mx-auto flex h-[58px] max-w-[1180px] items-center gap-1 rounded-full pl-4 pr-2 sm:pl-5">
+        <a href="#top" className="flex items-center gap-1.5 sm:gap-2.5" aria-label="NIBIRU Worldwide"><img src="/marks/nibiru.svg" alt="NIBIRU" className="h-[14px] sm:h-[19px]" /><span className="big mt-px text-[16px] tracking-normal text-a sm:text-[21px]">Worldwide</span></a>
+        <div className="mx-auto hidden items-center gap-1 lg:flex">{(['earn', 'clips', 'lineup', 'cities'] as const).map((h, i) => <a key={h} href={`#${h}`} className="rounded-full px-4 py-2 text-[15px] font-medium text-soft transition hover:bg-white/10 hover:text-white">{t.nav[i]}</a>)}</div>
+        <div className="ml-auto flex items-center gap-2 lg:ml-0"><LangPick lang={lang} className="hidden max-w-[118px] sm:block" /><a href="/app" className={`px-1 text-[15px] font-medium text-soft hover:text-white sm:px-3 ${tr(lang, 'cta').length > 15 ? 'max-[430px]:hidden' : ''}`} aria-label={t.nav[4]}><Icon n="user" s={22} className="sm:hidden" /><span className="hidden whitespace-nowrap sm:inline">{t.nav[4]}</span></a><a href="/join" className="btn s max-sm:!px-4 max-sm:!text-[14px]">{tr(lang, 'cta')}</a></div>
+      </nav>
+    </header>
+  );
+}
+
+export function Hero({ lang, dots, by, first }: { lang: Lang; dots: Dot[]; by?: string; first: Omit<Pulse, 'sales' | 'now'> }) {
+  const t = site(lang), [name, setName] = useState(''), { data } = useLive<Pulse>('/api/pulse', 6000), [pings, setPings] = useState<Ping[]>([]), [toast, setToast] = useState<Pulse['sales'][number]>(), q = useRef<Pulse['sales']>([]), old = useRef<Set<string> | null>(null), n = data ?? first;
+  useEffect(() => { if (!data) return; if (!old.current) { old.current = new Set(data.sales.slice(4).map(s => s.id)); } for (const s of [...data.sales].reverse()) if (!old.current.has(s.id)) { old.current.add(s.id); q.current.push(s); } }, [data]);
+  useEffect(() => { const t = setInterval(() => { const s = q.current.shift(); if (s) { setToast(s); setPings(p => [...p.slice(-5), s]); } }, 4200); return () => clearInterval(t); }, []);
+  return (
+    <section id="top" className="relative isolate overflow-hidden">
+      <div className="absolute inset-0 -z-10"><Globe dots={dots} pings={pings} className="hidden h-full w-full md:block" dist={2.95} shift={[0.17, 0.1]} focus={{ lat: 30, lng: 41 }} label="Costinești" /><Globe dots={dots} pings={pings} className="h-[640px] w-full md:hidden" dist={4.0} shift={[0, 0.02]} focus={{ lat: 34, lng: 26 }} /><div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(0_0_0/.88),rgb(0_0_0/.35)_46%,transparent_70%)] max-md:bg-[linear-gradient(180deg,rgb(0_0_0/.2),rgb(0_0_0/.55)_300px,#000_640px)]" /><div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black" /></div>
+      <div className={`${WRAP} grid min-h-[min(940px,100svh)] items-center gap-10 pb-24 pt-28 md:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] md:pb-28 md:pt-32`}>
+        <div>
+          {by && <p className="tag good pop mb-5 h-9 px-4 text-[15px]">{tr(lang, 'by', { name: by })}</p>}
+          <h1 className="big text-[clamp(3.7rem,7.9vw,8.4rem)]">{tr(lang, 'title')}</h1>
+          <p className="mt-5 max-w-[34rem] text-[19px] leading-relaxed text-soft">{tr(lang, 'sub')}</p>
+          <form action="/join" className="mt-8 flex max-w-[34rem] flex-col gap-3 sm:flex-row">
+            <input name="name" className="field !min-h-[58px] !rounded-full !bg-black/50 !px-7 !text-[18px] backdrop-blur-xl" maxLength={24} autoComplete="nickname" aria-label={tr(lang, 'ph')} placeholder={tr(lang, 'ph')} value={name} onChange={ev => setName(ev.target.value)} />
+            <button className="btn !min-h-[58px] !px-9 !text-[17px]">{tr(lang, 'cta')}</button>
+          </form>
+          <dl className="mt-9 grid grid-cols-[1.05fr_1.35fr_1fr_.8fr] gap-x-3 gap-y-5 sm:mt-12 sm:flex sm:flex-wrap sm:gap-x-10">{([[n.tickets, t.live[0]], [n.paid, t.live[1]], [n.creators, t.live[2]], [n.countries, t.live[3]]] as const).map(([v, l], i) => <div key={l}><dd className="big text-[clamp(1.55rem,3vw,2.9rem)]"><Count n={v} f={x => (i === 1 ? eur(Math.round(x), lang) : num(x, lang))} /></dd><dt className="mt-1 text-[13px] leading-tight text-soft sm:text-[15px]">{l}</dt></div>)}</dl>
+        </div>
+        <div className="relative mx-auto mt-10 w-[min(78vw,348px)] md:mt-16"><div className="swing"><Pass name={name || tr(lang, 'ph').split(' ').slice(0, 2).join(' ')} level={name ? 2 : 1} spot={4} w="min(78vw, 348px)" lang={lang} /></div></div>
+      </div>
+      <div className="pointer-events-none absolute inset-x-0 bottom-7 z-10 px-5 md:px-10" aria-live="polite">{toast && <div key={toast.id} className="pop glass mx-auto flex w-fit max-w-full items-center gap-3 rounded-full py-2 pl-3 pr-5 text-[15px]"><Flag cc={toast.cc} w={24} /><span className="truncate"><b>{toast.name}</b> <span className="text-soft">{toast.city}</span></span><span className="hidden text-soft sm:inline">{toast.qty} × {toast.ev}</span><b className="tab text-a">+{eur(toast.paid, lang)}</b></div>}</div>
+    </section>
+  );
+}
+
+export function Ways({ lang }: { lang: Lang }) {
+  const t = site(lang), cards = [
+    { big: `${LEVELS[0].pct}–${LEVELS[4].pct}%`, h: tr(lang, 'w1'), d: tr(lang, 'w1d'), m: <Film src="hands" className="h-full w-full" /> },
+    { big: eur(CLIP.eurPer1000, lang), h: tr(lang, 'w2'), d: tr(lang, 'w2d'), m: <Film src="smoke" className="h-full w-full" /> },
+    { big: `${eur(15, lang)}+`, h: tr(lang, 'w3'), d: tr(lang, 'w3d'), m: <Film src="dance" className="h-full w-full" /> },
+    { big: `${eur(AD.fee, lang)} + ${AD.pct}%`, h: t.w4, d: t.w4d, m: <Film src="drone" className="h-full w-full" /> },
+  ];
+  return (
+    <section id="earn" className={`${WRAP} pt-28 md:pt-40`}>
+      <h2 className={H2}>{t.ways}</h2>
+      <div className="noscroll -mx-5 mt-10 flex snap-x gap-4 overflow-x-auto px-5 md:mx-0 md:grid md:grid-cols-4 md:px-0">{cards.map(c => <article key={c.h} className="relative isolate aspect-[9/15] w-[76vw] max-w-[320px] shrink-0 snap-center overflow-hidden rounded-[26px] md:w-auto md:max-w-none"><div className="absolute inset-0 -z-10">{c.m}</div><div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/.1),rgb(0_0_0/.1)_30%,rgb(0_0_0/.92)_78%)]" /><div className="absolute inset-x-0 bottom-0 p-6"><p className="big text-[clamp(2.6rem,4vw,3.9rem)] text-a">{c.big}</p><h3 className="mt-2 text-[21px] font-bold leading-tight">{c.h}</h3><p className="mt-2 text-[15px] leading-snug text-white/75">{c.d}</p></div></article>)}</div>
+    </section>
+  );
+}
+
+const TK = [0, 1, 2, 3, 5, 8, 10, 15, 20, 30, 40, 50, 70, 100, 140, 200, 280, 380, 500, 650], VW = [0, 5e3, 1e4, 2e4, 4e4, 7e4, 1e5, 1.5e5, 2.5e5, 4e5, 6e5, 8e5, 1e6];
+export function Calc({ lang }: { lang: Lang }) {
+  const t = site(lang), [a, setA] = useState(9), [b, setB] = useState(6), [c, setC] = useState(4), tickets = TK[a], views = VW[b], parts = [commission(0, tickets, eventById().eur), (views / 1000) * CLIP.eurPer1000, c * INVITE.eur], sum = parts.reduce((x, y) => x + y, 0), lv = levelFor(tickets + c * INVITE.tickets), nx = nextLevel(tickets + c * INVITE.tickets);
+  const row = (i: number, v: number, max: number, set: (n: number) => void, show: string) => <label className="block"><span className="flex items-baseline justify-between gap-4"><span className="text-[17px] text-soft">{t.s[i]}</span><b className="tab text-[22px]">{show}</b></span><input type="range" min={0} max={max} value={v} style={{ ['--v' as string]: `${(v / max) * 100}%` }} onChange={ev => set(+ev.target.value)} aria-valuetext={show} /></label>;
+  return (
+    <section className={`${WRAP} pt-28 md:pt-40`}>
+      <div className="grid items-center gap-x-20 gap-y-14 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div>
+          <h2 className={H2}>{t.calc}</h2>
+          <p className="big mt-8 text-[clamp(5rem,12vw,10.5rem)] leading-[0.86] text-a"><Count n={sum} f={x => eur(Math.round(x), lang)} /></p>
+          <div className="mt-6 flex h-3.5 gap-1 overflow-hidden rounded-full">{parts.map((p, i) => <i key={i} className="block h-full rounded-full transition-[flex-grow] duration-500" style={{ flexGrow: Math.max(0.0001, p), background: ['var(--a)', '#fff', '#70757f'][i] }} />)}</div>
+          <div className="mt-9 grid gap-6">{row(0, a, TK.length - 1, setA, num(tickets, lang))}{row(1, b, VW.length - 1, setB, num(views, lang))}{row(2, c, 30, setC, num(c, lang))}</div>
+        </div>
+        <div className="flex flex-col items-center"><Pass name={lv.name} level={lv.n} spot={4} w="min(72vw, 330px)" strap={false} lang={lang} /><p className="mt-8 text-center text-[19px] font-semibold">{lv.pct}%<span className="mx-2 text-dim">|</span>{passWords(lang)[3][lv.n - 1]}</p>{nx && <p className="mt-1 text-center text-[15px] text-soft">{nx.name}: {num(nx.at, lang)}</p>}</div>
+      </div>
+      <h3 className="big mt-24 text-center text-[clamp(1.9rem,3.6vw,3.1rem)]">{t.perks}</h3>
+      <ol className="noscroll -mx-5 mt-10 flex gap-5 overflow-x-auto px-5 pb-10 md:mx-0 md:justify-center md:overflow-visible md:px-0 md:pb-0">{LEVELS.map((l, i) => <li key={l.n} className="w-[198px] shrink-0 transition hover:-translate-y-2 md:w-auto" style={{ rotate: `${(i - 2) * 2.2}deg`, translate: `0 ${Math.abs(i - 2) * 12}px` }}><Pass name={l.name} level={l.n} spot={i + 1} w={204} strap={false} tilt={false} lang={lang} /><p className="mt-4 text-center font-semibold">{l.pct}%</p><p className="mx-auto max-w-[190px] text-center text-[14px] leading-snug text-soft">{passWords(lang)[3][l.n - 1]}</p></li>)}</ol>
+    </section>
+  );
+}
+
+export function Library({ lang }: { lang: Lang }) {
+  const t = site(lang), row = [...CLIPS, ...CLIPS];
+  return (
+    <section id="clips" className="pt-28 md:pt-40">
+      <h2 className={`${H2} ${WRAP}`}>{t.clips}</h2>
+      <div className="noscroll fadex mt-10 overflow-x-auto"><div className="marquee gap-4 pr-4" style={{ ['--dur' as string]: '95s' }}>{row.map((c, i) => { const b = bestBeat(c), m = CLIP_MEDIA[c.id]; return (
+        <a key={i} href={`/join?clip=${c.id}`} className="group relative isolate block h-[430px] w-[242px] shrink-0 overflow-hidden rounded-[22px]">{m.v ? <Film src={m.v} className="absolute inset-0 -z-10 h-full w-full" /> : <img src={photo(m.p, true)} alt="" className="zoom absolute inset-0 -z-10 h-full w-full object-cover" loading="lazy" />}
+          <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/.45),transparent_26%,transparent_46%,rgb(0_0_0/.88))]" />
+          <div className="flex items-center justify-between p-4"><span className="tag !bg-black/60 backdrop-blur"><Icon n="play" s={11} />{clock(b.t)} – {clock(b.t + b.d)}</span><span className="tab text-[13px] font-bold text-a">{b.energy}</span></div>
+          <div className="absolute inset-x-0 bottom-0 p-4"><p className="text-[16px] font-semibold leading-snug">{b.say}</p><div className="mt-3 flex h-6 items-end gap-[2px]" aria-hidden>{Array.from({ length: 34 }, (_, k) => { const at = (k / 34) * (c.beats.at(-1)!.t + c.beats.at(-1)!.d), bt = [...c.beats].reverse().find(x => x.t <= at)!; return <i key={k} className="flex-1 rounded-sm" style={{ height: `${Math.max(12, bt.energy * (0.72 + ((k * 37) % 28) / 100))}%`, background: bt === b ? 'var(--a)' : 'rgb(255 255 255 / .4)' }} />; })}</div></div>
+        </a>); })}</div></div>
+      <div className={`${WRAP} mt-10`}><a href="/join" className="btn white">{t.take}</a></div>
+    </section>
+  );
+}
+
+/** One winning video. The caption changes language, the button and the ad label change with it. */
+export function Winner({ lang }: { lang: Lang }) {
+  const t = site(lang), [i, set] = useState(0), [hold, setHold] = useState(false), l = AD_LANGS[i] as AdLang, x = adText(l, 'pov');
+  useEffect(() => { if (hold) return; const t = setInterval(() => set(n => (n + 1) % AD_LANGS.length), 1700); return () => clearInterval(t); }, [hold]);
+  return (
+    <section className="relative isolate mt-28 overflow-hidden py-24 md:mt-40 md:py-32">
+      <img src={photo('nebpink')} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-45" loading="lazy" /><div className="absolute inset-0 -z-10 bg-[radial-gradient(90%_80%_at_50%_50%,rgb(0_0_0/.55),#000_92%)]" />
+      <div className={`${WRAP} grid items-center gap-x-20 gap-y-14 md:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]`}>
+        <div><h2 className={H2}>{t.win}</h2><p className="mt-5 max-w-[36rem] text-[19px] leading-relaxed text-white/75">{t.wind}</p>
+          <div className="mt-9 flex max-w-[46rem] flex-wrap gap-2" onMouseLeave={() => setHold(false)}>{AD_LANGS.map((k, n) => <button key={k} type="button" className="chip" aria-pressed={n === i} onMouseEnter={() => { setHold(true); set(n); }} onFocus={() => { setHold(true); set(n); }} onClick={() => { setHold(true); set(n); }}><Flag cc={AD_CC[k]} w={20} />{AD_LANG_NAME[k]}</button>)}</div>
+        </div>
+        <div className="relative mx-auto aspect-[9/16] w-[min(74vw,322px)] overflow-hidden rounded-[38px] border-[7px] border-[#17181c] bg-black shadow-[0_50px_120px_-30px_#000,0_0_0_1px_rgb(255_255_255/.14)]"><Film src="hands" className="absolute inset-0 h-full w-full" /><div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/.35),transparent_25%,transparent_50%,rgb(0_0_0/.8))]" />
+          <div className="absolute left-4 top-4 flex items-center gap-2 text-[13px] font-semibold"><Flag cc={AD_CC[l]} w={22} /><span className="tag !bg-black/60">{x.tag}</span></div>
+          <p key={l} className="pop absolute inset-x-5 top-[34%] text-center text-[25px] font-extrabold leading-[1.12] [text-shadow:0_2px_14px_#000,0_0_3px_#000]" lang={l}>{x.hook}</p>
+          <div className="absolute inset-x-4 bottom-5"><p className="mb-3 text-[14px] font-semibold">@lena.after8</p><span className="btn white w-full !min-h-[46px]">{x.cta}</span></div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function LineUp({ lang, world, europe, home, cc }: { lang: Lang; world: Name[]; europe: Name[]; home: Name[]; cc: string }) {
+  const t = site(lang), [v, set] = useState<'w' | 'e' | 'h'>('w'), rows = v === 'w' ? world : v === 'e' ? europe : home;
+  return (
+    <section id="lineup" className={`${WRAP} pt-28 md:pt-40`}>
+      <div className="flex flex-wrap items-end justify-between gap-6"><div><h2 className={H2}>{t.line}</h2><p className="mt-4 text-[19px] text-soft">{t.lined}</p></div><div className="flex gap-2">{([['w', t.world], ['e', t.europe], ['h', countryName(cc)]] as const).map(([k, n]) => <button key={k} type="button" className="chip" aria-pressed={v === k} onClick={() => set(k)}>{n}</button>)}</div></div>
+      <div className="relative isolate mt-12 overflow-hidden rounded-[30px] px-5 py-10 md:px-14 md:py-16"><img src={photo('stage')} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" loading="lazy" /><div className="absolute inset-0 -z-10 bg-black/65" /><div key={v} className="pop"><Poster rows={rows} plan={[1, 2, 3, 4, 5, 6, 7]} /></div></div>
+    </section>
+  );
+}
+
+export function CityField({ lang, value, onPick, cc, big }: { lang: Lang; value?: number; onPick: (i: number) => void; cc: string; big?: boolean }) {
+  const [q, setQ] = useState(value === undefined ? '' : CITIES[value].name), picked = value !== undefined && CITIES[value].name === q;
+  const hits = useMemo(() => { const f = fold(q.trim()); return (f ? CITIES.filter(c => fold(c.name).startsWith(f)).concat(CITIES.filter(c => !fold(c.name).startsWith(f) && fold(c.name).includes(f))) : CITIES.filter(c => c.cc === cc)).slice(0, 6); }, [q, cc]);
+  return (
+    <div>
+      <div className="relative"><Icon n="search" className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-soft" /><input className={`field !pl-[52px] ${big ? '!min-h-[62px] !rounded-full !text-[19px]' : ''}`} aria-label={tr(lang, 'cityPh')} placeholder={tr(lang, 'cityPh')} value={q} autoComplete="off" onChange={ev => { const v = ev.target.value, same = CITIES.find(c => fold(c.name) === fold(v.trim())); setQ(same ? same.name : v); if (same) onPick(same.i); }} onKeyDown={ev => { if (ev.key === 'Enter' && hits[0]) { ev.preventDefault(); setQ(hits[0].name); onPick(hits[0].i); } }} /></div>
+      {!picked && <div className="mt-3 flex flex-wrap gap-2">{hits.map(c => <button type="button" key={c.i} className="chip" onClick={() => { setQ(c.name); onPick(c.i); }}><Flag cc={c.cc} w={18} />{c.name}</button>)}{!hits.length && <p className="text-soft">{aw(lang, 'closest')}</p>}</div>}
+    </div>
+  );
+}
+type Seat = { name: string; tickets: number; level: number };
+const MAT = ['', '#fff', 'var(--a)', '#dfe3e8', '#f2c860', 'linear-gradient(120deg,#ff9de6,#7fe3ff,#fff59d)'];
+/** The ten numbered passes of one city: who has them and which are free. */
+export function Seats({ lang, i, small }: { lang: Lang; i: number; small?: boolean }) {
+  const { data } = useLive<{ list: Seat[] }>(`/api/pulse?city=${i}`, 20000), list = data?.list ?? [], left = Math.max(0, CITY_GOAL - list.length);
+  return (
+    <div key={i} className="pop">
+      <ol className={`grid gap-2 ${small ? 'grid-cols-5' : 'grid-cols-5 md:grid-cols-10'}`}>{Array.from({ length: CITY_GOAL }, (_, k) => { const s = list[k]; return <li key={k} className={`relative flex aspect-[3/4.3] flex-col justify-between overflow-hidden rounded-[12px] p-2 ${s ? 'bg-raised' : 'bg-[rgb(var(--aglow)/.07)]'}`} style={{ boxShadow: s ? 'inset 0 0 0 1px rgb(255 255 255 / .1)' : 'inset 0 0 0 1.5px var(--a)' }} title={s ? `${s.name}, ${LEVELS[s.level - 1].name}` : ''}>{s && <i className="absolute inset-x-0 top-0 h-1.5" style={{ background: MAT[s.level] }} />}<span className={`big mt-1.5 ${small ? 'text-[20px]' : 'text-[clamp(1.3rem,2.3vw,2.1rem)]'} ${s ? 'text-white/35' : 'text-a'}`}>{String(k + 1).padStart(2, '0')}</span><span className="truncate text-[12.5px] font-semibold leading-tight">{s ? s.name.split(' ')[0] : ''}</span></li>; })}</ol>
+      {data && <p className="mt-4 text-[19px] font-semibold">{left ? tr(lang, 'left', { n: left, city: CITIES[i].name }) : tr(lang, 'full', { city: CITIES[i].name })}</p>}
+    </div>
+  );
+}
+export function Cities({ lang, cc, start }: { lang: Lang; cc: string; start: number }) {
+  const [i, set] = useState(start);
+  return (
+    <section id="cities" className="relative isolate mt-28 overflow-hidden py-24 md:mt-40 md:py-36">
+      <img src={photo('island')} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" loading="lazy" /><div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#000,rgb(0_0_0/.25)_30%,rgb(0_0_0/.45)_70%,#000)]" />
+      <div className={WRAP}><div className="glass mx-auto max-w-[1060px] rounded-[30px] p-6 md:p-12"><h2 className={H2}>{tr(lang, 'city')}</h2><div className="mt-8 max-w-[30rem]"><CityField lang={lang} cc={cc} onPick={set} big /></div><div className="mt-9"><Seats lang={lang} i={i} /></div><a className="btn mt-7" href={`/join?city=${i}`}>{tr(lang, 'cta')}</a></div></div>
+    </section>
+  );
+}
+
+export function Foot({ lang }: { lang: Lang }) {
+  const t = site(lang);
+  return (
+    <>
+      <section className={`${WRAP} grid gap-x-20 gap-y-10 pt-28 md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] md:pt-36`}><h2 className={H2}>{t.ask}</h2><div>{t.faq.map(([q, a]) => <details key={q} className="group border-b border-edge2"><summary className="flex list-none items-center justify-between gap-6 py-6 text-[20px] font-semibold [&::-webkit-details-marker]:hidden">{q}<Icon n="plus" className="text-a transition group-open:rotate-45" s={24} /></summary><p className="max-w-[38rem] pb-7 text-[17px] leading-relaxed text-soft">{a}</p></details>)}</div></section>
+      <section className="relative isolate mt-28 flex min-h-[88svh] items-end overflow-hidden md:mt-40"><img src={photo('night')} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" loading="lazy" /><div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#000,transparent_34%,rgb(0_0_0/.2)_55%,#000)]" /><div className={`${WRAP} pb-20`}><h2 className="big text-[clamp(3.6rem,10vw,10rem)]">{t.last}</h2><a href="/join" className="btn mt-8 !min-h-[60px] !px-10 !text-[18px]">{tr(lang, 'cta')}</a></div></section>
+    </>
+  );
+}
