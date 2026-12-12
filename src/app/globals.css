@@ -29,7 +29,7 @@
   .big { font-family: var(--font-big); font-weight: 400; line-height: 0.98; letter-spacing: -0.012em; text-transform: uppercase; text-wrap: balance; }
   /* Capitals with marks above them (Ă, Ő, Ü, É, Ż) need more room between the lines. */
   .big:lang(ro), .big:lang(hu), .big:lang(bg), .big:lang(de), .big:lang(it), .big:lang(fr), .big:lang(es), .big:lang(pl) { line-height: 1.2; }
-  .big:lang(bg) { font-weight: 900; line-height: 0.92; }
+  .big:lang(bg) { font-weight: 900; font-synthesis-weight: none; font-size-adjust: cap-height from-font; line-height: 1; }
   .tab { font-variant-numeric: tabular-nums; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 26px; border-radius: 999px; background: var(--a); color: var(--on); font-weight: 650; font-size: 16px; white-space: nowrap; transition: transform 0.15s, filter 0.15s, box-shadow 0.2s; box-shadow: 0 8px 34px -10px rgb(var(--aglow) / 0.55); }
   .btn:hover { filter: brightness(1.08); box-shadow: 0 10px 44px -8px rgb(var(--aglow) / 0.75); } .btn:active { transform: scale(0.97); } .btn:disabled { opacity: 0.4; box-shadow: none; }

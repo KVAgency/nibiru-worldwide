@@ -3,6 +3,7 @@ import { CITIES, LANGS, type City, type Lang } from './geo.ts';
 
 // English name : ro | hu | bg | de | it | fr | es | pl | other spellings. Empty means the same as in English.
 const RAW = `Bucharest:București|Bukarest|Букурещ|Bukarest|Bucarest|Bucarest|Bucarest|Bukareszt
+Costinești:||Костинещ
 Cluj-Napoca:|Kolozsvár|Клуж-Напока|||||Kluż-Napoka|Cluj,Klausenburg,Клуж
 Iași:|Jászvásár|Яш|||||Jassy|Iasi
 Timișoara:|Temesvár|Тимишоара||||||Temeswar,Temeschburg

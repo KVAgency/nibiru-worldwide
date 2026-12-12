@@ -3,22 +3,19 @@
 import { town } from '@/lib/towns';
 import { useEffect, useRef, useState } from 'react';
 import { CITIES, type Lang } from '@/lib/geo';
-import { ACCENT, EVENTS, STAR, eventById } from '@/lib/brand';
+import { EVENTS, STAR, eventById } from '@/lib/brand';
 import { EVENT_MEDIA, photo } from '@/lib/media';
-import { kmToFestival } from '@/lib/geo';
 import { dates, eur, num, tr } from '@/lib/i18n';
-import { CityField } from './landing';
-import { routeMap } from '@/lib/route-map';
+import { Route } from './route';
 import { Pass } from './pass';
 import { Face, Film, Flag, Icon, LangPick, act, once } from './ui';
 
 const WRAP = 'mx-auto w-full max-w-[1320px] px-5 md:px-10', STRIP = ['aerial', 'sunset', 'flag', 'food', 'swing', 'camp', 'crowd', 'wheel', 'islandsun', 'dusk', 'people', 'night'];
 export type Host = { code: string; slug: string; name: string; city: number; cc: string; level: number; spot: number; sold: number };
 export function Fan({ lang, host, ev: evId, link, cc, near, shops, test }: { lang: Lang; host: Host; ev: string; link: string; cc: string; near: number; /** The official product page of every event, tagged with this creator. */ shops: Record<string, string>; /** The test checkout stays open until the team saves its own shop link. */ test: boolean }) {
-  const ev = eventById(evId), m = EVENT_MEDIA[ev.id], [city, setCity] = useState(near), [bar, setBar] = useState(false), cv = useRef<HTMLCanvasElement>(null), cta = useRef<HTMLAnchorElement>(null), c = CITIES[city], mark = ev.world === 'bp' ? <img src="/marks/bp.svg" alt="Beach, Please!" className="h-[52px] md:h-[68px]" /> : <img src="/marks/nibiru.svg" alt="NIBIRU" className="h-[22px] md:h-[26px]" />;
+  const ev = eventById(evId), m = EVENT_MEDIA[ev.id], [bar, setBar] = useState(false), cta = useRef<HTMLAnchorElement>(null), mark = ev.world === 'bp' ? <img src="/marks/bp.svg" alt="Beach, Please!" className="h-[52px] md:h-[68px]" /> : <img src="/marks/nibiru.svg" alt="NIBIRU" className="h-[22px] md:h-[26px]" />;
   const buy = shops[ev.id], first = host.name.split(' ')[0];
   useEffect(() => { if (!link) once('click ' + host.code, () => act('click', { code: host.code })); }, [link, host.code]);
-  useEffect(() => { const v = cv.current; if (!v) return; const small = innerWidth < 768; v.width = small ? 1200 : 1800; v.height = small ? 1320 : 984; routeMap(v, c, { accent: ACCENT[ev.world], say: x => town(x, lang), at: small ? [0.2, 0.12, 0.8, 0.42] : [0.46, 0.2, 0.86, 0.72] }).catch(() => {}); }, [c, ev.world]);
   useEffect(() => { const n = cta.current; if (!n) return; const io = new IntersectionObserver(([x]) => setBar(!x.isIntersecting && x.boundingClientRect.top < 0)); io.observe(n); return () => io.disconnect(); }, []);
   const price = <span className="tab whitespace-nowrap">{tr(lang, 'from', { n: num(ev.eur, lang) })}</span>;
   return (
@@ -41,10 +38,7 @@ export function Fan({ lang, host, ev: evId, link, cc, near, shops, test }: { lan
 
       <div className="noscroll fadex overflow-hidden py-3"><div className="marquee gap-3 pr-3" style={{ ['--dur' as string]: '80s' }}>{[...STRIP, ...STRIP].map((p, i) => <img key={i} src={photo(p, true)} alt="" loading="lazy" className="h-[190px] w-auto rounded-[18px] object-cover md:h-[260px]" />)}</div></div>
 
-      <section className="relative isolate mt-16 overflow-hidden md:mt-24">
-        <canvas ref={cv} width={1500} height={820} className="absolute left-1/2 top-0 -z-10 h-full w-auto min-w-full max-w-none -translate-x-1/2 opacity-90 [mask-image:radial-gradient(75%_75%_at_50%_50%,#000_40%,transparent)]" />
-        <div className={`${WRAP} grid min-h-[560px] items-end pb-10 md:min-h-[680px]`}><div className="glass w-full max-w-[460px] rounded-[26px] p-6 md:p-8"><h2 className="big text-[clamp(2.1rem,3.6vw,3.2rem)]">{tr(lang, 'how')}</h2><div className="mt-5"><CityField lang={lang} cc={cc} value={city} onPick={i => i !== undefined && setCity(i)} /></div><p className="mt-5 text-[17px] leading-relaxed text-[#d4d7dc]">{tr(lang, 'howd', { city: c.name, km: num(kmToFestival(c), lang) })}</p></div></div>
-      </section>
+      <Route lang={lang} cc={cc} near={near} ev={ev} />
 
       <section className="mt-16 md:mt-28">
         <h2 className={`big ${WRAP} text-[clamp(2.4rem,5.6vw,5rem)]`}>{tr(lang, 'summer')}</h2>
