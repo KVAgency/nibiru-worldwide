@@ -10,11 +10,11 @@ Hackstage 2026 entry by Alex and Darius. A working prototype, not an official fe
 
 | Part | Address | What it does |
 |---|---|---|
-| Public | `/`, `/join`, `/<name>`, `/s/<song>`, `/buy`, `/review` | A quiz that scores a creator by posts a day, followers and views, a page for every creator and every song in the visitor's language, a test checkout, all links on one page |
-| Creator app | `/app` | One recommended idea at a time, links, missions, line-up, songs, friends, wallet, notifications. Installs on the phone |
+| Public | `/`, `/join`, `/<name>`, `/s/<song>`, `/buy`, `/review` | A quiz that scores a creator by posts a day, followers and views, a page for every creator and every song in the visitor's language, a night map with the way from the visitor's city to the beach, a ticket button straight to the official shop, a test checkout for the demo, all links on one page |
+| Creator app | `/app` | One recommended idea at a time, links, missions, a leaderboard by city, country, Europe and world, songs, friends, wallet, notifications. Installs on the phone |
 | Artists | `/artists`, `/artist`, `/split/<id>` | Send a song and its 15 seconds, everybody who made it says yes to the split, the song climbs five steps, repost creators, see the money |
 | Big screen | `/stage` | A QR code for the room. Whoever signs up sees their pass drop onto the screen |
-| Team | `/hq` | Numbers and margins, creators, onboarding, outreach, campaigns, winners, missions, songs, artists, funnel, emails, insights, money |
+| Team | `/hq` | How many people were reached, who they are and which video brought them, numbers and margins, creators, onboarding, outreach, campaigns, winners, missions, songs, artists, funnel, emails, insights, money |
 
 ## How it works
 
@@ -27,6 +27,7 @@ Hackstage 2026 entry by Alex and Darius. A working prototype, not an official fe
 7. A campaign ("a new name is on the line-up") reaches every creator in their language, by app, notification and email, with text and link ready to post.
 8. Five levels, by tickets sold: Insider 5%, Performer 7.5% from 25, Elite Performer 10% from 50, All-Star Performer 12.5% from 150, Brand Ambassador 15% from 300.
 9. Every creator has their own link for a song. It counts who opened the song and who went on to Spotify, Apple Music or YouTube Music. The platforms do not say who listened, so plays per creator are an estimate and marked as one.
+10. People reached is an estimate too: views divided by how many of our videos one person sees on average. Age, gender, phones and hours are our estimates until creators connect their statistics. The page says so.
 
 ## What is real and what is sample
 
@@ -68,7 +69,7 @@ Pictures, films, flags and type: see [docs/CREDITS.md](docs/CREDITS.md).
 
 ## Datasets
 
-138 cities with coordinates and size class, written for this project. Country shapes from Natural Earth (public domain). Towns on the pass from GeoNames (CC BY 4.0). Public follower numbers of the sample account: YouTube and creatordb.app, December 2026. Songs: the artist list of globalrecords.com, titles, dates and 30 second previews from Apple's search API, views of the official videos from the YouTube API, all on 12 December 2026. The sample creators are generated from a fixed seed in `src/lib/seed.ts`.
+138 cities with coordinates and size class, written for this project. Country shapes from Natural Earth (public domain). Towns on the pass and on the night map from GeoNames (CC BY 4.0). Ticket buttons and travel guides link to the official pages of Beach, Please! and NIBIRU. Public follower numbers of the sample account: YouTube and creatordb.app, December 2026. Songs: the artist list of globalrecords.com, titles, dates and 30 second previews from Apple's search API, views of the official videos from the YouTube API, all on 12 December 2026. The sample creators are generated from a fixed seed in `src/lib/seed.ts`.
 
 ## AI
 
