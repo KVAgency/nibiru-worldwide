@@ -12,13 +12,13 @@ export const close = (x: Omit<Sums, 'cost' | 'left' | 'perTicket' | 'pct'>): Sum
 /** joined: sign-ups. post: of 100, how many post. views: for each one who posts. taps: of 1,000 views. buys: of 100 taps. pct: share of a ticket. anyway: of 100 tickets, sold without us too. */
 export type Dials = { joined: number; post: number; views: number; taps: number; buys: number; pct: number; anyway: number };
 export const PLANS = {
-  low: { joined: 10000, post: 20, views: 10000, taps: 6.2, buys: 2000 / 1240, pct: 5.5, anyway: 50 },
-  middle: { joined: 10000, post: 30, views: 24000, taps: 6.2, buys: 12000 / 4464, pct: 6.5, anyway: 50 },
+  low: { joined: 10000, post: 20, views: 10000, taps: 6.2, buys: 2000 / 1240, pct: 6, anyway: 50 },
+  middle: { joined: 10000, post: 30, views: 24000, taps: 6.2, buys: 12000 / 4464, pct: 7, anyway: 50 },
   high: { joined: 10000, post: 50, views: 40000, taps: 6.2, buys: 25000 / 12400, pct: 7.5, anyway: 50 },
 } satisfies Record<string, Dials>;
 export type Plan = keyof typeof PLANS;
 export function season(d: Dials, c: Costs = COSTS): Sums & { fresh: number; freshPct: number } {
-  const posted = Math.round((d.joined * d.post) / 100), views = posted * d.views, clicks = Math.round((views * d.taps) / 1000), tickets = Math.round((clicks * d.buys) / 100), sales = tickets * c.price, z = tickets / 12000, crew = Math.max(1, Math.round(d.joined / 10000)), n = [0, 0, 225, 38, 6, 1].map(x => Math.round(x * z));
+  const posted = Math.round((d.joined * d.post) / 100), views = posted * d.views, clicks = Math.round((views * d.taps) / 1000), tickets = Math.round((clicks * d.buys) / 100), sales = tickets * c.price, z = tickets / 12000, crew = Math.max(1, Math.round(d.joined / 10000)), n = [0, 0, 53, 32, 7, 3].map(x => Math.round(x * z));
   const x = close({
     joined: d.joined, posted, views, clicks, tickets, sales,
     lines: [

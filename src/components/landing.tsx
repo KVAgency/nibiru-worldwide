@@ -5,7 +5,7 @@ import { CITY_GOAL, IDEA, INVITE, LEVELS, commission, eventById, levelFor, nextL
 import { aw } from '@/lib/app-words';
 import { TONGUE_CC, TONGUES, TONGUE_NAME, lineIn, recText, type Tongue } from '@/lib/lines';
 import { cover, photo } from '@/lib/media';
-import { eur, num, tr } from '@/lib/i18n';
+import { eur, num, share, tr } from '@/lib/i18n';
 import { passWords, site } from '@/lib/site';
 import { STEPS } from '@/lib/label';
 import { Climb } from './artist-send';
@@ -68,7 +68,7 @@ export function Ways({ lang }: { lang: Lang }) {
   );
 }
 
-const TK = [0, 1, 2, 3, 5, 8, 10, 15, 20, 30, 40, 50, 70, 100, 140, 200, 280, 380, 500, 650], OT = [0, 5, 10, 25, 50, 75, 100, 150, 250, 400, 600, 800, 1000];
+const TK = [0, 1, 2, 3, 5, 8, 12, 18, 25, 35, 50, 70, 100, 125, 150, 200, 250, 300, 400, 500, 650], OT = [0, 5, 10, 25, 50, 75, 100, 150, 250, 400, 600, 800, 1000];
 export function Calc({ lang }: { lang: Lang }) {
   const t = site(lang), [a, setA] = useState(9), [b, setB] = useState(6), [c, setC] = useState(4), tickets = TK[a], theirs = OT[b], parts = [commission(0, tickets, eventById().eur), (theirs * eventById().eur * IDEA.pct) / 100, c * INVITE.eur], sum = parts.reduce((x, y) => x + y, 0), lv = levelFor(tickets + c * INVITE.tickets), nx = nextLevel(tickets + c * INVITE.tickets);
   const row = (i: number, v: number, max: number, set: (n: number) => void, show: string) => <label className="block"><span className="flex items-baseline justify-between gap-4"><span className="text-[17px] text-soft">{t.s[i]}</span><b className="tab text-[22px]">{show}</b></span><input type="range" min={0} max={max} value={v} style={{ ['--v' as string]: `${(v / max) * 100}%` }} onChange={ev => set(+ev.target.value)} aria-valuetext={show} /></label>;
@@ -81,12 +81,20 @@ export function Calc({ lang }: { lang: Lang }) {
           <div className="mt-6 flex h-3.5 gap-1 overflow-hidden rounded-full">{parts.map((p, i) => <i key={i} className="block h-full rounded-full transition-[flex-grow] duration-500" style={{ flexGrow: Math.max(0.0001, p), background: ['var(--a)', '#fff', '#70757f'][i] }} />)}</div>
           <div className="mt-9 grid gap-6">{row(0, a, TK.length - 1, setA, num(tickets, lang))}{row(1, b, OT.length - 1, setB, num(theirs, lang))}{row(2, c, 30, setC, num(c, lang))}</div>
         </div>
-        <div className="flex flex-col items-center"><Pass name={lv.name} level={lv.n} spot={4} w="min(72vw, 330px)" strap={false} lang={lang} /><p className="mt-8 text-center text-[19px] font-semibold">{lv.pct}%<span className="mx-2 text-dim">|</span>{passWords(lang)[3][lv.n - 1]}</p>{nx && <p className="mt-1 text-center text-[15px] text-soft">{nx.name}: {num(nx.at, lang)}</p>}</div>
+        <div className="flex flex-col items-center"><Pass name={lv.name} level={lv.n} spot={4} w="min(72vw, 330px)" strap={false} lang={lang} /><p className="mt-8 text-center text-[19px] font-semibold">{share(lv.pct, lang)}<span className="mx-2 text-dim">|</span>{passWords(lang)[3][lv.n - 1]}</p>{nx && <p className="mt-1 text-center text-[15px] text-soft">{nx.name}: {num(nx.at, lang)}</p>}</div>
       </div>
       <h3 className="big mt-24 text-center text-[clamp(1.9rem,3.6vw,3.1rem)]">{t.perks}</h3>
-      <ol className="noscroll -mx-5 mt-10 flex gap-5 overflow-x-auto px-5 pb-10 md:mx-0 md:justify-center md:overflow-visible md:px-0 md:pb-0">{LEVELS.map((l, i) => <li key={l.n} className="w-[198px] shrink-0 transition hover:-translate-y-2 md:w-auto" style={{ rotate: `${(i - 2) * 2.2}deg`, translate: `0 ${Math.abs(i - 2) * 12}px` }}><Pass name={l.name} level={l.n} spot={i + 1} w={204} strap={false} tilt={false} lang={lang} /><p className="mt-4 text-center font-semibold">{l.pct}%</p><p className="mx-auto max-w-[190px] text-center text-[14px] leading-snug text-soft">{passWords(lang)[3][l.n - 1]}</p></li>)}</ol>
+      <Levels lang={lang} />
     </section>
   );
+}
+
+const METAL = ['#fff', 'var(--a)', '#e6ebf1', '#f4c865', '#cdb8ff'];
+/** The five passes. The one under the mouse stands up, lights up and turns with the mouse; on a phone it is the one in the middle. */
+function Levels({ lang }: { lang: Lang }) {
+  const box = useRef<HTMLOListElement>(null), turn = (ev: React.PointerEvent<HTMLLIElement>, on = true) => { const n = ev.currentTarget.querySelector<HTMLElement>('.pass'); if (!n || ev.pointerType === 'touch') return; const r = n.getBoundingClientRect(), x = on ? (ev.clientX - r.left) / r.width - 0.5 : 0, y = on ? (ev.clientY - r.top) / r.height - 0.5 : 0; for (const [k, v] of [['--ry', `${x * 24}deg`], ['--rx', `${-y * 18}deg`], ['--mx', `${50 + x * 100}%`], ['--my', `${50 + y * 100}%`]]) n.style.setProperty(k, v); };
+  useEffect(() => { const b = box.current; if (!b || matchMedia('(hover: hover)').matches) return; const io = new IntersectionObserver(l => l.forEach(x => x.target.classList.toggle('on', x.isIntersecting)), { root: b, rootMargin: '0px -42% 0px -42%' }); b.querySelectorAll('li').forEach(x => io.observe(x)); return () => io.disconnect(); }, []);
+  return <ol ref={box} className="fan noscroll -mx-5 mt-4 flex gap-5 overflow-x-auto px-[calc(50vw-99px)] pb-12 pt-12 md:mx-0 md:justify-center md:overflow-visible md:px-0 md:pb-4">{LEVELS.map((l, i) => <li key={l.n} className="relative w-[198px] shrink-0 md:w-auto" style={{ ['--r' as string]: `${(i - 2) * 2.2}deg`, ['--y' as string]: `${Math.abs(i - 2) * 12}px`, ['--metal' as string]: METAL[i] }} onPointerMove={turn} onPointerLeave={ev => turn(ev, false)}><Pass name={l.name} level={l.n} spot={i + 1} w={204} strap={false} tilt={false} lang={lang} /><p className="pct mt-5 text-center text-[19px] font-semibold">{share(l.pct, lang)}</p><p className="why mx-auto mt-0.5 max-w-[190px] text-center text-[14px] leading-snug text-soft">{passWords(lang)[3][l.n - 1]}</p></li>)}</ol>;
 }
 
 /** Global Records: a song starts with ten creators and opens country after country. */

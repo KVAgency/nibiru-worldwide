@@ -4,10 +4,10 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Face, Flag, Icon, LangPick, act, useLive } from '@/components/ui';
 import { Pass } from '@/components/pass';
 import { Toasts, Wait, toast } from '@/components/hq/bits';
-import { LEVELS, PHOTO, eventById, levelFor } from '@/lib/brand';
+import { LEVELS, PHOTO, eventById, levelFor, runsOf } from '@/lib/brand';
 import { LANGS, countryName, type Lang } from '@/lib/geo';
 import { aw, type AppKey } from '@/lib/app-words';
-import { eur, tr } from '@/lib/i18n';
+import { eur, share, tr } from '@/lib/i18n';
 import { passWords } from '@/lib/site';
 import { photo } from '@/lib/media';
 import { save, storyCard } from '@/lib/render';
@@ -62,7 +62,7 @@ function LevelUp({ onClose }: { onClose: () => void }) {
   const { d, lang, t, origin } = useMe(), lv = levelFor(d.me.tickets), perk = passWords(lang)[3][lv.n - 1], [busy, setBusy] = useState(false); useEffect(() => { ding(); const k = (ev: KeyboardEvent) => ev.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [onClose]);
   return (
     <div role="dialog" aria-modal aria-label={lv.name} className="fixed inset-0 z-[70] grid place-items-center overflow-y-auto bg-black"><video src="/footage/fireworks.mp4" autoPlay muted loop playsInline className="fixed inset-0 size-full object-cover opacity-75" /><i className="fixed inset-0 bg-[radial-gradient(70%_60%_at_50%_45%,rgb(0_0_0/.1),rgb(0_0_0/.92))]" />
-      <div className="pop relative grid items-center gap-x-16 gap-y-9 px-6 py-12 text-center md:grid-cols-[auto_minmax(0,480px)] md:text-left"><div className="swing mx-auto"><Pass name={d.me.name} city={d.me.city} spot={d.rank.city.rank} code={d.me.code} level={lv.n} ev={passEv(d.me)} lang={lang} w="min(62vw, 340px)" strap={false} /></div><div><h2 className="big text-[clamp(3rem,7vw,6rem)]">{lv.name}</h2><p className="mt-4 text-[21px] font-medium">{lv.pct}%. {perk}</p><div className="mt-8 flex flex-wrap justify-center gap-3 md:justify-start"><button type="button" className="btn" disabled={busy} onClick={async () => { setBusy(true); save(await storyCard({ big: d.me.name, top: lv.name, line: `${d.me.cityName} ${String(Math.min(10, d.rank.city.rank)).padStart(2, '0')}/10`, code: d.me.code, link: `${origin.replace(/^https?:\/\//, '')}/${d.me.slug}`, pic: photo('fireworks'), accent: ['#14ff2c', '#14ff2c', '#dfe6ee', '#ffd56b', '#c9b4ff'][lv.n - 1] }), `${lv.name.toLowerCase().replace(/ /g, '-')}.png`); setBusy(false); }}><Icon n="down" s={18} />{t('story')}</button><button type="button" className="btn ghost" onClick={onClose}>{t('close')}</button></div></div></div>
+      <div className="pop relative grid items-center gap-x-16 gap-y-9 px-6 py-12 text-center md:grid-cols-[auto_minmax(0,480px)] md:text-left"><div className="swing mx-auto"><Pass name={d.me.name} city={d.me.city} spot={d.rank.city.rank} code={d.me.code} level={lv.n} ev={passEv(d.me)} runs={runsOf(d.me)} lang={lang} w="min(62vw, 340px)" strap={false} /></div><div><h2 className="big text-[clamp(3rem,7vw,6rem)]">{lv.name}</h2><p className="mt-4 text-[21px] font-medium">{share(lv.pct, lang)}. {perk}</p><div className="mt-8 flex flex-wrap justify-center gap-3 md:justify-start"><button type="button" className="btn" disabled={busy} onClick={async () => { setBusy(true); save(await storyCard({ big: d.me.name, top: lv.name, line: `${d.me.cityName} ${String(Math.min(10, d.rank.city.rank)).padStart(2, '0')}/10`, code: d.me.code, link: `${origin.replace(/^https?:\/\//, '')}/${d.me.slug}`, pic: photo('fireworks'), accent: ['#14ff2c', '#14ff2c', '#dfe6ee', '#ffd56b', '#c9b4ff'][lv.n - 1] }), `${lv.name.toLowerCase().replace(/ /g, '-')}.png`); setBusy(false); }}><Icon n="down" s={18} />{t('story')}</button><button type="button" className="btn ghost" onClick={onClose}>{t('close')}</button></div></div></div>
     </div>
   );
 }

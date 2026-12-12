@@ -8,15 +8,15 @@ export type Site = {
 };
 /** [your city, one of 10 spots, km to the beach] and the five level gifts. */
 const P: Record<Lang, [string, string, string, string[]]> = {
-  en: ['Your city', 'One of 10 spots', '{n} km to the beach', ['Your code, your page, your first mission', 'One festival pass', 'Two passes and Golden Circle', 'VIP for two and a backstage tour', 'Travel, Ultra VIP and your own campaign']],
-  ro: ['Orașul tău', 'Unul din 10 locuri', '{n} km până la plajă', ['Codul tău, pagina ta, prima misiune', 'Un abonament la festival', 'Două abonamente și Golden Circle', 'VIP pentru doi și tur în culise', 'Transport, Ultra VIP și campania ta']],
-  hu: ['A városod', 'Egy a 10 helyből', '{n} km a partig', ['Saját kód, saját oldal, első küldetés', 'Egy fesztiválbérlet', 'Két bérlet és Golden Circle', 'VIP két főre és backstage túra', 'Utazás, Ultra VIP és saját kampány']],
-  bg: ['Твоят град', 'Едно от 10 места', '{n} км до плажа', ['Твой код, твоя страница, първа мисия', 'Един пропуск за фестивала', 'Два пропуска и Golden Circle', 'VIP за двама и обиколка зад сцената', 'Пътуване, Ultra VIP и собствена кампания']],
-  de: ['Deine Stadt', 'Einer von 10 Plätzen', '{n} km bis zum Strand', ['Dein Code, deine Seite, deine erste Mission', 'Ein Festivalpass', 'Zwei Pässe und Golden Circle', 'VIP für zwei und Backstage-Tour', 'Anreise, Ultra VIP und deine eigene Kampagne']],
-  it: ['La tua città', 'Uno dei 10 posti', '{n} km alla spiaggia', ['Il tuo codice, la tua pagina, la prima missione', 'Un abbonamento al festival', 'Due abbonamenti e Golden Circle', 'VIP per due e tour del backstage', 'Viaggio, Ultra VIP e la tua campagna']],
-  fr: ['Ta ville', 'Une des 10 places', '{n} km jusqu’à la plage', ['Ton code, ta page, ta première mission', 'Un pass festival', 'Deux pass et Golden Circle', 'VIP pour deux et visite des coulisses', 'Voyage, Ultra VIP et ta propre campagne']],
-  es: ['Tu ciudad', 'Uno de los 10 sitios', '{n} km hasta la playa', ['Tu código, tu página, tu primera misión', 'Un abono para el festival', 'Dos abonos y Golden Circle', 'VIP para dos y visita al backstage', 'Viaje, Ultra VIP y tu propia campaña']],
-  pl: ['Twoje miasto', 'Jedno z 10 miejsc', '{n} km do plaży', ['Twój kod, twoja strona, pierwsza misja', 'Karnet na festiwal', 'Dwa karnety i Golden Circle', 'VIP dla dwojga i zwiedzanie kulis', 'Podróż, Ultra VIP i własna kampania']],
+  en: ['Your city', 'One of 10 spots', '{n} km to the beach', ['Your link, your page, your first mission', 'One festival pass', 'Two passes and Golden Circle', 'VIP for two and a backstage tour', 'Travel, Ultra VIP and your own campaign']],
+  ro: ['Orașul tău', 'Unul din 10 locuri', '{n} km până la plajă', ['Linkul tău, pagina ta, prima misiune', 'Un abonament la festival', 'Două abonamente și Golden Circle', 'VIP pentru doi și tur în culise', 'Transport, Ultra VIP și campania ta']],
+  hu: ['A városod', 'Egy a 10 helyből', '{n} km a partig', ['Saját link, saját oldal, első küldetés', 'Egy fesztiválbérlet', 'Két bérlet és Golden Circle', 'VIP két főre és backstage túra', 'Utazás, Ultra VIP és saját kampány']],
+  bg: ['Твоят град', 'Едно от 10 места', '{n} км до плажа', ['Твой линк, твоя страница, първа мисия', 'Един пропуск за фестивала', 'Два пропуска и Golden Circle', 'VIP за двама и обиколка зад сцената', 'Пътуване, Ultra VIP и собствена кампания']],
+  de: ['Deine Stadt', 'Einer von 10 Plätzen', '{n} km bis zum Strand', ['Dein Link, deine Seite, deine erste Mission', 'Ein Festivalpass', 'Zwei Pässe und Golden Circle', 'VIP für zwei und Backstage-Tour', 'Anreise, Ultra VIP und deine eigene Kampagne']],
+  it: ['La tua città', 'Uno dei 10 posti', '{n} km alla spiaggia', ['Il tuo link, la tua pagina, la prima missione', 'Un abbonamento al festival', 'Due abbonamenti e Golden Circle', 'VIP per due e tour del backstage', 'Viaggio, Ultra VIP e la tua campagna']],
+  fr: ['Ta ville', 'Une des 10 places', '{n} km jusqu’à la plage', ['Ton lien, ta page, ta première mission', 'Un pass festival', 'Deux pass et Golden Circle', 'VIP pour deux et visite des coulisses', 'Voyage, Ultra VIP et ta propre campagne']],
+  es: ['Tu ciudad', 'Uno de los 10 sitios', '{n} km hasta la playa', ['Tu enlace, tu página, tu primera misión', 'Un abono para el festival', 'Dos abonos y Golden Circle', 'VIP para dos y visita al backstage', 'Viaje, Ultra VIP y tu propia campaña']],
+  pl: ['Twoje miasto', 'Jedno z 10 miejsc', '{n} km do plaży', ['Twój link, twoja strona, pierwsza misja', 'Karnet na festiwal', 'Dwa karnety i Golden Circle', 'VIP dla dwojga i zwiedzanie kulis', 'Podróż, Ultra VIP i własna kampania']],
 };
 export const passWords = (l: Lang) => P[l];
 const S: Record<Lang, Site> = {

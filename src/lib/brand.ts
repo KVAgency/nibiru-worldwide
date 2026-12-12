@@ -23,21 +23,30 @@ export const EVENTS: Ev[] = [
 export const STAR = 'SELLY';
 /** Links that were shared before Selly became the sample. They still open. */
 export const nowCode = (code: string) => (code === 'LENA-7K' ? STAR : code), nowSlug = (slug: string) => (slug === 'lena-trip' ? 'selly-trip' : slug);
-export const PHOTO: Record<string, string> = { Selly: '/people/selly.webp' };
+export const PHOTO: Record<string, string> = { Selly: '/people/selly-2.webp' };
 /** What a creator chooses in the quiz, and where it leads: the event of their page and the door that opens first. */
 export const RUNS: Record<World, { niche: string; ev: string; doors: string[] }> = {
   bp: { niche: 'hip-hop', ev: 'bp27', doors: ['tickets', 'songs'] }, nb: { niche: 'electronic', ev: 'galaxia', doors: ['tickets', 'songs'] }, gr: { niche: 'dance', ev: 'bp27', doors: ['songs', 'tickets'] },
 };
+/** Several brands together. The first one colours the pass and the app, the first festival is the page of the creator, songs open only for who chose them. */
+export function joinRuns(picked: unknown): { runs: World[]; niche: string; ev: string; doors: string[] } {
+  const list = [...new Set(Array.isArray(picked) ? picked : [picked])].filter((x): x is World => Object.hasOwn(RUNS, String(x))), runs = list.length ? list : (['bp'] as World[]), main = runs[0], fest = runs.find(x => x !== 'gr');
+  return { runs, niche: RUNS[main].niche, ev: RUNS[fest ?? main].ev, doors: main === 'gr' ? ['songs', 'tickets'] : runs.includes('gr') ? ['tickets', 'songs'] : ['tickets'] };
+}
+export const runsOf = (c: { runs?: World[]; doors: string[]; ev: string }): World[] => c.runs ?? c.doors.map(x => (x === 'songs' ? 'gr' : eventById(c.ev).world));
+/** The page of a creator for each festival: /selly is the first one, /selly/nibiru the other. */
+export const PAGE: Record<string, string> = { 'beach-please': RUNS.bp.ev, nibiru: RUNS.nb.ev };
+export const pagesOf = (c: { runs?: World[]; doors: string[]; ev: string; slug: string }) => { const own = eventById(c.ev).world; return runsOf(c).filter(w => w !== 'gr').map(w => ({ w, path: w === own ? c.slug : `${c.slug}/${w === 'bp' ? 'beach-please' : 'nibiru'}` })); };
 export const eventFor = (niche: string) => EVENTS.find(e => e.niche === niche) ?? EVENTS[0];
 export const eventById = (id?: string) => EVENTS.find(e => e.id === id) ?? EVENTS[0];
 
-// Draft rates. The organiser sets the final ones.
+// Tickets sold in a season and the share of each ticket. The organiser sets the final ones.
 export const LEVELS = [
-  { n: 1, name: 'Insider', at: 0, pct: 5, perk: 'Your code, your page, your first mission' },
-  { n: 2, name: 'Performer', at: 10, pct: 6, perk: 'One festival pass' },
-  { n: 3, name: 'Elite Performer', at: 50, pct: 8, perk: 'Two passes and Golden Circle' },
-  { n: 4, name: 'All-Star Performer', at: 200, pct: 10, perk: 'VIP for two and a backstage tour' },
-  { n: 5, name: 'Brand Ambassador', at: 500, pct: 12, perk: 'Travel, Ultra VIP and your own campaign' },
+  { n: 1, name: 'Insider', at: 0, pct: 5, perk: 'Your link, your page, your first mission' },
+  { n: 2, name: 'Performer', at: 25, pct: 7.5, perk: 'One festival pass' },
+  { n: 3, name: 'Elite Performer', at: 50, pct: 10, perk: 'Two passes and Golden Circle' },
+  { n: 4, name: 'All-Star Performer', at: 150, pct: 12.5, perk: 'VIP for two and a backstage tour' },
+  { n: 5, name: 'Brand Ambassador', at: 300, pct: 15, perk: 'Travel, Ultra VIP and your own campaign' },
 ];
 export const INVITE = { after: 3, tickets: 5, eur: 10 };            // one step only, paid on real sales
 export const IDEA = { pct: 1 };                                       // draft: for the creator whose idea another creator films

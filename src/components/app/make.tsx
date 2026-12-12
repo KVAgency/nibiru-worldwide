@@ -8,7 +8,7 @@ import { countryName } from '@/lib/geo';
 import { EVENT_MEDIA, cover, mediaFor, photo, type Media } from '@/lib/media';
 import { advice, kindName } from '@/lib/app-words';
 import { lineIn, hookOf } from '@/lib/lines';
-import { dates, kit, num } from '@/lib/i18n';
+import { dates, dec, kit, num } from '@/lib/i18n';
 import { save } from '@/lib/render';
 import { Line } from './home';
 import { useMe, type Draft } from './shell';
@@ -42,7 +42,7 @@ export function Links() {
   const { d, lang, t, e, as, act, reload, make, origin } = useMe(), [url, setUrl] = useState(''), [busy, setBusy] = useState(false), [open, setOpen] = useState(''), [rev, setRev] = useState<Record<string, any>>({}), [which, setWhich] = useState(''), free = d.links.filter((l: any) => !d.posts.some((p: any) => p.link === l.slug)), pick = which || free[0]?.slug || '';
   const ask = async (slug: string) => { setRev(x => ({ ...x, [slug]: 'wait' })); const r = await askAI({ kind: 'review', slug, as: as || undefined }); if (r.error) toast(r.error, true); setRev(x => ({ ...x, [slug]: r.review })); };
   const add = async () => { setBusy(true); const r = await act('post', { url, link: pick }); setBusy(false); if (r.error) return toast(r.error, true); setUrl(''); setWhich(''); toast(t('done')); reload(); };
-  const tip = (l: any) => { const v = l.v; if (l.clicks < 40) return advice(lang, 'early'); if (!v) return `${t('per100')}: ${((l.tickets / l.clicks) * 100).toFixed(1)}`; if (v.times >= 1.12) return advice(lang, 'win', { x: v.times.toFixed(1) }); return v.grade === 'weak' ? advice(lang, 'low') : advice(lang, 'ok', { f: kindName(lang, d.top), c: countryName(d.me.cc) }); };
+  const tip = (l: any) => { const v = l.v; if (l.clicks < 40) return advice(lang, 'early'); if (!v) return `${t('per100')}: ${dec((l.tickets / l.clicks) * 100, lang)}`; if (v.times >= 1.12) return advice(lang, 'win', { x: dec(v.times, lang) }); return v.grade === 'weak' ? advice(lang, 'low') : advice(lang, 'ok', { f: kindName(lang, d.top), c: countryName(d.me.cc) }); };
   return (
     <div>
       <Top id="links"><button type="button" className="btn" onClick={() => make()}><Icon n="plus" s={18} />{t('newlink')}</button></Top>

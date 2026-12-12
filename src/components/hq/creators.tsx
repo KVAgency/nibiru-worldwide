@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Copy, Face, Flag, Icon, act, ago, useLive } from '@/components/ui';
 import { Pass } from '@/components/pass';
 import { COUNTRIES, LANG_NAME, langOf } from '@/lib/geo';
-import { LEVELS, nextLevel } from '@/lib/brand';
+import { ACCENT, LEVELS, WORLDS, nextLevel, runsOf } from '@/lib/brand';
 import { fitScore } from '@/lib/score';
 import { SOURCES } from '@/lib/seed-names';
 import { GRADE_NAME, type Grade } from '@/lib/names';
@@ -55,7 +55,7 @@ export function Person({ code, onClose }: { code: string; onClose: () => void })
           <Pass name={c.name} city={c.city} spot={Math.min(10, d.c.spot)} code={c.code} level={c.level} w={178} strap={false} className="shrink-0" />
           <div className="min-w-0 flex-1">
             <h2 className="big pr-10 text-[34px]">{c.name}</h2>
-            <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14.5px] text-soft"><span className="flex items-center gap-1.5"><Plat p={c.platform} />{c.handle ? `@${c.handle}` : c.platform}</span><span>{c.niche}</span><span>{LANG_NAME[(c.lang ?? langOf(c.cc)) as 'en']}</span></p>
+            <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14.5px] text-soft"><span className="flex items-center gap-1.5"><Plat p={c.platform} />{c.handle ? `@${c.handle}` : c.platform}</span><span>{c.niche}</span><span>{LANG_NAME[(c.lang ?? langOf(c.cc)) as 'en']}</span></p><p className="mt-3 flex flex-wrap gap-1.5">{runsOf(c).map(w => <span key={w} className="tag" style={{ color: ACCENT[w] }}>{WORLDS[w]}</span>)}</p>
             <dl className="mt-5 grid grid-cols-3 gap-y-4">{[['Tickets', n0(c.sold)], ['Sales', eur0(c.eur)], ['Earned', eur0(c.earned)], ['Clicks', n0(c.clicks)], ['Per 100 clicks', c.clicks ? pct1(c.sold / c.clicks) : '0'], ['To pay', eur0(d.due?.due ?? 0)]].map(([k, v]) => <div key={k}><dd className="tab text-[20px] font-semibold">{v}</dd><dt className="text-[13px] text-soft">{k}</dt></div>)}</dl>
             <div className="mt-5 flex flex-wrap gap-2">
               {c.status === 'check' && <button type="button" className="btn s" onClick={() => run('status', { code, status: 'approved' }, `${c.name} is in`)}>Approve</button>}

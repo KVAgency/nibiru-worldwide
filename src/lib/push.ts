@@ -5,7 +5,7 @@ import { inEurope, langOf, type Lang } from './geo.ts';
 import { lineIn, hookOf } from './lines.ts';
 import { tickets } from './app-words.ts';
 import { fill } from './flows.ts';
-import { eur } from './i18n.ts';
+import { eur, share } from './i18n.ts';
 import { news } from './news.ts';
 import { send } from './mail.ts';
 import type { Rec } from './recs.ts';
@@ -23,7 +23,7 @@ export const langOfCreator = (c?: Creator): Lang => (c?.lang as Lang) ?? (c ? la
 export async function soldNote(id: string) {
   const s = await sync(), x: Sale | undefined = [...s.sales].reverse().find(y => y.id === id), c = x && s.creators.get(x.code); if (!x || !c || x.self) return; const lang = langOfCreator(c), lv = levelFor(c.tickets), up = lv.n > levelFor(c.tickets - x.qty).n, url = c.demo ? `/app?as=${c.code}` : '/app';
   await notify(y => y.code === c.code, () => { const m = fill('sale', lang, { qty: String(x.qty), event: eventById(x.ev).name, eur: eur(x.paid ?? 0, lang), name: c.name }); return { title: m.subject, body: m.body, url, tag: x.id }; });
-  if (up) { await notify(y => y.code === c.code, () => { const m = fill('level', lang, { level: lv.name, pct: String(lv.pct), name: c.name }); return { title: m.subject, body: m.body, url, tag: 'level' }; }); await notify(y => !!y.team, () => ({ title: `${c.name} is now ${lv.name}`, body: `${c.sold} tickets sold.`, url: `/hq/creators?creator=${c.code}` })); }
+  if (up) { await notify(y => y.code === c.code, () => { const m = fill('level', lang, { level: lv.name, pct: share(lv.pct, lang).slice(0, -1), name: c.name }); return { title: m.subject, body: m.body, url, tag: 'level' }; }); await notify(y => !!y.team, () => ({ title: `${c.name} is now ${lv.name}`, body: `${c.sold} tickets sold.`, url: `/hq/creators?creator=${c.code}` })); }
 }
 /** One idea, everybody in their own language: the creators the AI picked, and the one who had it. */
 export async function recNote(r: Omit<Rec, 'at'>, origin: string) {

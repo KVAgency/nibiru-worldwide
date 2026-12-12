@@ -1,6 +1,6 @@
 // Everything the team screens read. One address, one part per screen: /api/live?part=home&world=bp&real=1
 import { NextResponse, type NextRequest } from 'next/server';
-import { dropNow, funnel, heat, inWorld, lineup, moves, perDay, storage, sync, totals, type W } from '@/lib/store';
+import { dropNow, forWorld, funnel, heat, inWorld, lineup, moves, perDay, storage, sync, totals, type W } from '@/lib/store';
 import { CITIES, inEurope } from '@/lib/geo';
 import { EVENTS, eventById, levelFor } from '@/lib/brand';
 import { isTeam, pinHash } from '@/lib/session';
@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   const s = await sync(); if (!(await isTeam(s))) return NextResponse.json({ error: 'PIN needed' }, { status: 401 });
   const now = Date.now(), q = req.nextUrl.searchParams, real = q.get('real') === '1', part = q.get('part') ?? 'home', w = (['bp', 'nb'].includes(q.get('world') ?? '') ? q.get('world') : undefined) as W, locked = !!pinHash(s);
   const mask = (e?: string) => (!e ? undefined : locked ? e : e.replace(/^(.).*(@.).*(\.\w+)$/, '$1•••$2•••$3')), seen = <T extends { demo: boolean }>(x: T) => !real || !x.demo, send = (x: object) => NextResponse.json({ now, ...x });
-  const people = () => [...s.creators.values()].filter(c => !c.left && seen(c) && inWorld(c.ev, w)), films = () => videos(s).filter(v => seen(v) && inWorld(v.ev, w)), leads = () => [...s.leads.values()].filter(seen).map(l => leadNow(s, l)), today = (l: { due?: number }) => !!l.due && l.due <= now + 6 * 36e5;
+  const people = () => [...s.creators.values()].filter(c => !c.left && seen(c) && forWorld(c, w)), films = () => videos(s).filter(v => seen(v) && inWorld(v.ev, w)), leads = () => [...s.leads.values()].filter(seen).map(l => leadNow(s, l)), today = (l: { due?: number }) => !!l.due && l.due <= now + 6 * 36e5;
 
   if (part === 'badges') { const l = leads(), f = films(); return send({ pin: locked, storage: storage(), real: [...s.creators.values()].filter(c => !c.demo).length, sim: s.sims.some(x => x.to > now), due: l.filter(today).length, won: f.filter(v => v.grade === 'winner' && !s.recs.some(r => r.video === v.id && r.codes.length > 1)).length, check: people().filter(c => c.status === 'check').length, ai: aiOn(), ideas: s.ideas.filter(i => !s.missions.some(m => m.id === i.id) && !s.rejected.has(i.id)).length, pay: dues(s, real).filter(d => d.status === 'open').length }); }
   if (part === 'home') {

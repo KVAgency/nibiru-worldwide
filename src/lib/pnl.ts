@@ -16,7 +16,7 @@ export function sheetNow(s: State, real: boolean, now: number, w?: W): Sums {
   return close({
     joined: cs.length, posted: cs.filter(x => x.posts).length, views: t.views, clicks: t.clicks, tickets: t.tickets, sales: t.eur,
     lines: [
-      { id: 'share', name: 'Creators’ share of tickets', eur: Math.max(0, t.earned - paid - own - ideas), how: 'Level by level, 5% to 12%' },
+      { id: 'share', name: 'Creators’ share of tickets', eur: Math.max(0, t.earned - paid - own - ideas), how: 'Level by level, 5% to 15%' },
       { id: 'ideas', name: 'Ideas', eur: ideas + said, how: '1% when others sell with your idea' },
       { id: 'songs', name: 'Songs', eur: songs, how: 'Tests, paid song videos and reposts' },
       { id: 'gifts', name: 'Passes and gifts', eur: gifts, how: 'At the festival’s own cost' },

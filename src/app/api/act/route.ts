@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { addressOf, readPost } from '@/lib/posts';
 import { latin, newCreator, newId, newPath, sync, write } from '@/lib/store';
 import { CITIES, LANGS, countryName } from '@/lib/geo';
-import { EVENTS, FORMATS, PHOTO, PLATFORMS, RUNS, STAR, eventById, nowCode, type World } from '@/lib/brand';
+import { EVENTS, FORMATS, PHOTO, PLATFORMS, STAR, eventById, joinRuns, nowCode } from '@/lib/brand';
 import { STEPS, openIn, readStreams, rulesNow, songOf, songVideos, songsNow } from '@/lib/label';
 import { PLANS, collabText, match, type Plan } from '@/lib/collab';
 import { costsNow } from '@/lib/pnl';
@@ -21,7 +21,7 @@ import { artistWords } from '@/lib/artist-words';
 import type { Lang } from '@/lib/geo';
 import { rude } from '@/lib/clean';
 import { forget, sha } from '@/lib/store';
-import { cookieOpts, int, hashPin, isTeam, langFor, me, pinHash, text, tooFast, where } from '@/lib/session';
+import { keepCard, cookieOpts, int, hashPin, isTeam, langFor, me, pinHash, text, tooFast, where } from '@/lib/session';
 
 const no = (error: string, status = 400) => NextResponse.json({ error }, { status });
 const text2 = (v: unknown, max: number) => String(v ?? '').slice(0, max);
@@ -39,23 +39,23 @@ export async function POST(req: NextRequest) {
     const r = ok(); r.cookies.set('ww_hq', pinHash(s), cookieOpts); return r;
   }
   if (b.type === 'login') { const [code, key] = text(b.k, 60).split('~'), c = s.creators.get(code ?? ''); if (!c?.keyHash || !key || c.keyHash !== sha(key)) return no('This login link is not valid any more.', 401); const r = ok({ code: c.code }); r.cookies.set('ww_me', `${code}~${key}`, cookieOpts); return r; }
-  if (b.type === 'signout') { const r = ok(); r.cookies.set('ww_me', '', { ...cookieOpts, maxAge: 0 }); return r; }
+  if (b.type === 'signout') { const r = ok(); for (const k of ['ww_me', 'ww_card']) r.cookies.set(k, '', { ...cookieOpts, maxAge: 0 }); return r; }
   if (b.type === 'visit') { const r = ok(); if (!jar.get('ww_src')) { const w = await where(); if (!w.bot) { await write('visit', { src: 'direct', cc: w.cc, lang: w.lang }); r.cookies.set('ww_src', 'direct', cookieOpts); } } return r; }
   if (b.type === 'start') { await write('start', { src: jar.get('ww_src')?.value ?? 'direct' }); return ok(); }
   if (b.type === 'join') {
     const name = text(b.name, 24), city = CITIES[int(b.city, 0, CITIES.length - 1)];
     if (name.length < 2) return no('Type a name with at least 2 letters.');
     if (rude(name) || Object.keys(PHOTO).some(x => x.toLowerCase() === name.toLowerCase())) return no('Pick another name.');
-    const run = RUNS[b.run as World] ?? RUNS.bp;
+    const run = joinRuns(b.runs ?? b.run);
     if (b.adult !== true) return no('You need to be 18 or older and agree to join.');
     const { c, key, fit } = newCreator(s, {
       name, city: city.i, platform: PLATFORMS.find(p => p === b.platform) ?? 'TikTok', niche: run.niche, followers: int(b.followers, 0, 5e7), median: int(b.median, 0, 5e7), perWeek: int(b.perWeek, 0, 140),
-      doors: run.doors, ev: run.ev, src: jar.get('ww_src')?.value ?? 'direct', by: jar.get('ww_by')?.value,
+      doors: run.doors, ev: run.ev, runs: run.runs, src: jar.get('ww_src')?.value ?? 'direct', by: jar.get('ww_by')?.value,
       handle: text(b.handle, 40).replace(/^@+/, ''), email: /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(text(b.email, 90)) ? text(b.email, 90).toLowerCase() : '', lang: await langFor(),
     });
     const lead = [...s.leads.values()].find(l => l.id.toLowerCase() === jar.get('ww_lead')?.value)?.id;
     await write('join', { c, lead }); after(async () => { if (c.email) await welcome(c, req.nextUrl.origin); await notify(x => !!x.team, () => ({ title: `${c.name} joined`, body: `${CITIES[c.city].name}, ${countryName(c.cc)}. Score ${c.fit}.`, url: `/hq/creators?creator=${c.code}` })); });
-    const r = ok({ code: c.code, login: `${c.code}~${key}`, slug: c.slug, status: c.status, fit }); r.cookies.set('ww_me', `${c.code}~${key}`, cookieOpts); return r;
+    const r = ok({ code: c.code, login: `${c.code}~${key}`, slug: c.slug, status: c.status, fit }); r.cookies.set('ww_me', `${c.code}~${key}`, cookieOpts); keepCard(r, c); return r;
   }
   if (b.type === 'click') { const w = await where(), c = s.creators.get(text(b.code, 12)); if (c && !w.bot) await write('click', { code: c.code, cc: w.cc }); return ok(); }
   if (b.type === 'buy') {
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
     for (const x of s.subs.values()) if ((x.sub as { endpoint?: string }).endpoint === end) await write('unsub', { id: x.id });
     await write('sub', { id: newId(10), code: b.team ? undefined : c!.code, team: b.team ? true : undefined, sub: { endpoint: end.slice(0, 600), keys: { auth: text(b.sub.keys.auth, 90), p256dh: text(b.sub.keys.p256dh, 180) } } }); return ok();
   }
-  if (b.type === 'leave') { const own = await me(s); if (!own) return no('Sign in first.', 401); await forget(own.code); const r = ok(); r.cookies.set('ww_me', '', { ...cookieOpts, maxAge: 0 }); return r; }
+  if (b.type === 'leave') { const own = await me(s); if (!own) return no('Sign in first.', 401); await forget(own.code); const r = ok(); for (const k of ['ww_me', 'ww_card']) r.cookies.set(k, '', { ...cookieOpts, maxAge: 0 }); return r; }
   if (['link', 'post', 'mission', 'collabsay'].includes(b.type)) {
     if (!c) return no('Join first, then try again.', 401);
     if (c.status === 'paused') return no('This account is paused. Write to the team.', 403);

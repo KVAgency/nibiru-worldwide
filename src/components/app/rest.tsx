@@ -6,7 +6,7 @@ import { Pass } from '@/components/pass';
 import { Seg, Sheet, Switch, toast } from '@/components/hq/bits';
 import { Disc } from '@/components/hq/content';
 import { Player } from '@/components/song';
-import { ACCENT, CITY_GOAL, INVITE, PHOTO, WORLDS, levelFor, type World } from '@/lib/brand';
+import { ACCENT, CITY_GOAL, INVITE, PHOTO, WORLDS, levelFor, runsOf, type World } from '@/lib/brand';
 import { fitScore } from '@/lib/score';
 import { Score } from '@/components/score';
 import { MISSIONS } from '@/lib/content';
@@ -79,7 +79,7 @@ export function Profile() {
     <div><Top id="profile" />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="panel p-6 md:p-8"><h2 className="text-[21px] font-semibold">{t('picture')}</h2><canvas ref={cv} width={900} height={900} className="mx-auto mt-5 w-full max-w-[330px] rounded-full" /><div className="mt-6 flex flex-wrap justify-center gap-2">{(['bp', 'nb', 'gr'] as World[]).map(x => <button key={x} type="button" aria-pressed={w === x} onClick={() => setW(x)} className="chip">{WORLDS[x]}</button>)}</div><div className="mt-5 flex flex-wrap justify-center gap-3"><label className="btn ghost cursor-pointer">{t('choose')}<input type="file" accept="image/*" className="sr-only" onChange={async ev => { const f = ev.target.files?.[0]; if (f) setFile(await createImageBitmap(f)); }} /></label><button type="button" className="btn" onClick={down}><Icon n="down" s={18} />{t('save')}</button></div></section>
-        <div className="space-y-5"><section className="panel flex items-center gap-6 p-6"><Pass name={d.me.name} city={d.me.city} spot={Math.min(10, d.rank.city.rank)} code={d.me.code} level={lv.n} ev={passEv(d.me)} lang={lang} w={112} strap={false} /><div className="min-w-0"><h2 className="text-[23px] font-semibold tracking-tight">{d.me.name}</h2><p className="mt-1 text-[16px] text-soft">{lv.name}</p><p className="mt-3 font-code text-[19px]">{d.me.code}</p><Copy text={`${origin}/${d.me.slug}`} label={<><Icon n="copy" s={15} />{t('copy')}</>} done={t('copied')} className="btn ghost s mt-3" /></div></section>
+        <div className="space-y-5"><section className="panel flex items-center gap-6 p-6"><Pass name={d.me.name} city={d.me.city} spot={Math.min(10, d.rank.city.rank)} code={d.me.code} level={lv.n} ev={passEv(d.me)} runs={runsOf(d.me)} lang={lang} w={112} strap={false} /><div className="min-w-0"><h2 className="text-[23px] font-semibold tracking-tight">{d.me.name}</h2><p className="mt-1 text-[16px] text-soft">{lv.name}</p><p className="mt-3 font-code text-[19px]">{d.me.code}</p><Copy text={`${origin}/${d.me.slug}`} label={<><Icon n="copy" s={15} />{t('copy')}</>} done={t('copied')} className="btn ghost s mt-3" /></div></section>
           <section className="panel p-6"><Switch on={push} set={v => !busy && flip(v)} label={t('notif')} /><p className="mt-1 text-[15px] text-soft">{t('notifd')}</p></section>
           <Score lang={lang} total={fit.total} parts={fit.parts} />
           <section className="panel flex items-center justify-between gap-4 p-6"><span className="text-[16px] font-medium">{t('other')}</span><button type="button" className="btn ghost s !min-h-11" disabled={!d.login} onClick={async () => setQr(await QRCode.toDataURL(login, { margin: 1, width: 640 }))}><Icon n="qr" s={17} />QR</button></section>

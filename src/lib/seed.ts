@@ -1,6 +1,6 @@
 // The demo world: invented creators, no real people (rules, Art. 9.5). Same seed, same world, on every server.
 import { CITIES } from './geo.ts';
-import { EVENTS, FORMATS, NICHES, STAR, eventById, eventFor, commission } from './brand.ts';
+import { EVENTS, FORMATS, NICHES, STAR, eventById, eventFor, commission, type World } from './brand.ts';
 import { fitScore, IN } from './score.ts';
 import { convOf } from './market.ts';
 import { rng, hash, pick, normal } from './rand.ts';
@@ -9,7 +9,7 @@ export type Creator = {
   code: string; slug: string; name: string; city: number; cc: string; platform: string; niche: string; doors: string[]; format: string; ev: string;
   followers: number; median: number; fit: number; status: 'approved' | 'check' | 'paused'; left?: boolean; joined: number; src: string; by?: string;
   tickets: number; sold: number; eur: number; earned: number; clicks: number; posts: number; views: number; missions: number; inviteDone?: boolean; seeded: number;
-  demo: boolean; keyHash?: string; perWeek: number; handle?: string; email?: string; lang?: string; social?: [string, number][];
+  demo: boolean; keyHash?: string; perWeek: number; handle?: string; email?: string; lang?: string; social?: [string, number][]; runs?: World[];
 };
 const NAMES: Record<string, string> = {
   ro: 'Andrei Mara Vlad Ioana Radu Teo Ilinca Matei Daria Luca Sânziana Tudor', hu: 'Bence Dóra Máté Lili Ádám Réka Zsófi Levente', bg: 'Viktor Raya Boyan Mila Kaloyan Nia Stefan Elena',
@@ -53,7 +53,7 @@ export function seedCreators(): Creator[] {
   const boost: Record<string, number> = { GB: 0.9, RO: 0.8, HU: 0.7, DE: 0.5, BG: 0.5, IT: 0.3, PL: 0.3 };
   const order = out.map(c => ({ c, w: Math.log(c.median) * 0.55 + (boost[c.cc] ?? 0) + normal(r) * 1.5 })).sort((a, b) => b.w - a.w);
   order.forEach(({ c }, i) => {
-    c.tickets = c.sold = Math.max(0, Math.round(560 / Math.pow(i + 1.6, 0.92) - 1.25 + (r() - 0.5) * 0.7));
+    c.tickets = c.sold = Math.max(0, Math.round(560 / Math.pow(i + 2.4, 0.92) - 1.25 + (r() - 0.5) * 0.7));
     c.seeded = c.tickets; c.posts = c.tickets ? 1 + Math.floor(r() * 7) : r() < 0.34 ? 1 + Math.floor(r() * 2) : 0; c.views = Math.round(c.posts * c.median * (0.6 + r() * 0.8));
     const e = eventById(c.ev); c.eur = c.tickets * e.eur; c.earned = commission(0, c.tickets, e.eur);
     c.clicks = Math.round(c.tickets / convOf(c.cc, c.format) + c.posts * (4 + r() * 30)); c.missions = c.posts ? Math.floor(r() * 5) : 0; c.views = Math.max(c.views, Math.round(c.clicks * (17 + r() * 26)));
@@ -61,8 +61,8 @@ export function seedCreators(): Creator[] {
   // Selly is the account we show on stage, two tickets short of the top level. Followers, views on an episode and posts are his
   // public numbers (YouTube API, 12 Dec 2026; TikTok and Instagram from CreatorDB, 1 Dec 2026). Clicks, tickets and money are invented.
   const me = { followers: 8687754, median: 621292, perWeek: 15 };
-  out.push({ code: STAR, slug: 'selly', name: 'Selly', city: CITIES.find(c => c.name === 'Bucharest')!.i, cc: 'RO', platform: 'YouTube', niche: 'hip-hop', doors: ['tickets', 'songs'], format: 'Getting there', ev: 'bp27', ...me, fit: fitScore(me).total, status: 'approved', joined: T0 - 41 * DAY, src: 'ig-comment',
-    tickets: 498, sold: 498, eur: 498 * 125, earned: commission(0, 498, 125), clicks: 18900, posts: 12, views: 3046000, missions: 4, seeded: 498, demo: true, social: [['YouTube', 3950000], ['TikTok', 2500000], ['Instagram', 2237754]] });
+  out.push({ code: STAR, slug: 'selly', name: 'Selly', city: CITIES.find(c => c.name === 'Bucharest')!.i, cc: 'RO', platform: 'YouTube', niche: 'hip-hop', runs: ['bp', 'nb', 'gr'], doors: ['tickets', 'songs'], format: 'Getting there', ev: 'bp27', ...me, fit: fitScore(me).total, status: 'approved', joined: T0 - 41 * DAY, src: 'ig-comment',
+    tickets: 298, sold: 298, eur: 298 * 125, earned: commission(0, 298, 125), clicks: 11290, posts: 12, views: 3046000, missions: 4, seeded: 298, demo: true, social: [['YouTube', 3950000], ['TikTok', 2500000], ['Instagram', 2237754]] });
   return out;
 }
 /** Tickets per day for the last 60 days. `hot` holds the days that stand out: price drops and announcements, by days left. */

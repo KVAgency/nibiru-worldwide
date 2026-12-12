@@ -74,7 +74,7 @@ const DIAL: { k: keyof Dials; name: string; min: number; max: number; step: numb
   { k: 'views', name: 'Views for each one who posts', min: 1000, max: 80000, step: 1000, f: n0 },
   { k: 'taps', name: 'Of 1,000 views, how many tap', min: 1, max: 15, step: 0.1, f: n => n.toFixed(1) },
   { k: 'buys', name: 'Of 100 taps, how many buy', min: 0.2, max: 5, step: 0.05, f: n => n.toFixed(2) },
-  { k: 'pct', name: 'Creators’ share of a ticket', min: 5, max: 12, step: 0.5, f: n => `${n}%` },
+  { k: 'pct', name: 'Creators’ share of a ticket', min: 5, max: 15, step: 0.5, f: n => `${n}%` },
   { k: 'anyway', name: 'Of 100 tickets, sold without us too', min: 0, max: 90, step: 5, f: n0 },
 ];
 function Planner({ costs }: { costs: Costs }) {

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Pool } from 'pg';
 import { CITIES, COUNTRIES, inEurope } from './geo.ts';
-import { CITY_GOAL, FORMATS, IDEA, INVITE, STAR, commission, eventById, eventFor, levelFor } from './brand.ts';
+import { CITY_GOAL, FORMATS, IDEA, INVITE, PAGE, STAR, commission, eventById, eventFor, levelFor, runsOf, type World } from './brand.ts';
 import { IDEAS, MISSIONS, type Mission } from './content.ts';
 import { photo } from './media.ts';
 import { news } from './news.ts';
@@ -58,8 +58,8 @@ export function fresh() {
   const star = (slug: string, path: string, platform: string, format: string, title: string, clicks: number, tickets: number): [string, Link] => [slug, { slug, path, code: STAR, to: 'bp27', platform, format, title, clicks, tickets, eur: tickets * 125, at: T0 - 9 * 864e5, demo: true }];
   const s = {
     creators, links: new Map<string, Link>([
-      star('selly-trip', 'bucharest-to-the-beach', 'TikTok', 'Getting there', 'Bucharest to the beach in three hours', 7400, 296), star('selly-bio', 'bio', 'Bio', 'Getting there', 'Link in my bio', 2900, 70),
-      star('selly-friends', 'who-is-coming', 'Story', 'With friends', 'Who is coming with me?', 3600, 72), star('selly-pov', 'first-bass', 'YouTube', 'Crowd POV', 'POV: first bass on the beach', 5000, 60),
+      star('selly-trip', 'bucharest-to-the-beach', 'TikTok', 'Getting there', 'Bucharest to the beach in three hours', 4450, 178), star('selly-bio', 'bio', 'Bio', 'Getting there', 'Link in my bio', 1740, 42),
+      star('selly-friends', 'who-is-coming', 'Story', 'With friends', 'Who is coming with me?', 2100, 42), star('selly-pov', 'first-bass', 'YouTube', 'Crowd POV', 'POV: first bass on the beach', 3000, 36),
     ]), sales: [] as Sale[], posts: [] as Post[], drops: [] as Drop[], moments: [] as Moment[],
     done: new Map<string, Set<string>>(), missions: [...MISSIONS] as Mission[], rejected: new Set<string>(), visits: {} as Record<string, { visits: number; starts: number }>,
     days: (() => { const bp = list.filter(c => eventById(c.ev).world === 'bp').reduce((a, c) => a + c.tickets, 0), x = seedDays(bp, 9, { 40: 6.5, 39: 3, 2: 8, 1: 4, 0: 2.2 }), y = seedDays(total - bp, 31, { 24: 5, 23: 2.4, 10: 4.5, 9: 2 }); return x.map((v, i) => ({ bp: v, nb: y[i] })); })(), sims: [] as { from: number; to: number; next: number }[], base: T0, real: [] as Row[], seeded: total,
@@ -79,7 +79,7 @@ export function fresh() {
   return s;
 }
 export type State = ReturnType<typeof fresh>;
-const SHAPE = 22;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
+const SHAPE = 26;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
 type G = { shape: number; log: Log; s: State; last: number; seen: Set<number>; synced: number; busy: Promise<void> | null };
 const g = globalThis as unknown as { __ww?: G };
 const box = () => (g.__ww?.shape === SHAPE ? g.__ww : (g.__ww = { shape: SHAPE, log: makeLog(), s: fresh(), last: 0, seen: new Set(), synced: 0, busy: null }));
@@ -211,22 +211,24 @@ const free = (b: string, taken: (x: string) => boolean, next = '') => { if (!tak
 /** The address of a creator is the name: /selly. The second Selly gets the city behind it. */
 export const newSlug = (s: State, name: string, city: number) => free(dash(name, 24) || 'creator', x => x.length < 2 || RESERVED.has(x) || [...s.creators.values()].some(c => c.slug === x), dash(CITIES[city].name, 16));
 /** The address of a video is the creator and the title: /selly/bucharest-to-the-beach. */
-export const newPath = (s: State, code: string, title: string) => free(dash(title, 26) || 'video', x => x === 'invite' || [...s.links.values()].some(l => l.code === code && l.path === x));
+export const newPath = (s: State, code: string, title: string) => free(dash(title, 26) || 'video', x => x === 'invite' || x in PAGE || [...s.links.values()].some(l => l.code === code && l.path === x));
 export const linkAt = (s: State, code: string, path: string) => [...s.links.values()].find(l => l.code === code && l.path === path);
 export const bySlug = (s: State, slug: string) => [...s.creators.values()].find(c => c.slug === slug && !c.left);
 export function newCode(s: State, name: string) {
   const base = (latin(name).trim().replace(/ .*/, '').toUpperCase() || 'STAR').slice(0, 7), AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   for (;;) { const r = randomBytes(2), c = `${base}-${AB[r[0] % 32]}${AB[r[1] % 32]}`; if (!s.creators.has(c)) return c; }
 }
-export function newCreator(s: State, f: { name: string; city: number; platform: string; niche: string; followers: number; median: number; perWeek: number; doors: string[]; src: string; by?: string; handle?: string; email?: string; lang?: string; ev?: string }) {
+export function newCreator(s: State, f: { name: string; city: number; platform: string; niche: string; followers: number; median: number; perWeek: number; doors: string[]; src: string; by?: string; handle?: string; email?: string; lang?: string; ev?: string; runs?: World[] }) {
   const cc = CITIES[f.city].cc, p = { followers: f.followers, median: f.median, perWeek: f.perWeek }, fit = fitScore(p), key = randomBytes(18).toString('base64url');
-  const c = { code: newCode(s, f.name), slug: newSlug(s, f.name, f.city), name: f.name, city: f.city, cc, platform: f.platform, niche: f.niche, doors: f.doors, format: FORMATS[0], ev: f.ev ?? eventFor(f.niche).id, followers: f.followers, median: f.median, fit: fit.total, status: review(p, fit.total), src: f.src, by: f.by && s.creators.has(f.by) ? f.by : undefined, keyHash: sha(key), perWeek: f.perWeek, handle: f.handle || undefined, email: f.email || undefined, lang: f.lang };
+  const c = { code: newCode(s, f.name), slug: newSlug(s, f.name, f.city), name: f.name, city: f.city, cc, platform: f.platform, niche: f.niche, runs: f.runs, doors: f.doors, format: FORMATS[0], ev: f.ev ?? eventFor(f.niche).id, followers: f.followers, median: f.median, fit: fit.total, status: review(p, fit.total), src: f.src, by: f.by && s.creators.has(f.by) ? f.by : undefined, keyHash: sha(key), perWeek: f.perWeek, handle: f.handle || undefined, email: f.email || undefined, lang: f.lang };
   return { c, key, fit };
 }
 
 /* ---------- what the screens read ---------- */
 export type W = 'bp' | 'nb' | undefined;
 export const inWorld = (ev: string, w: W) => !w || eventById(ev).world === w;
+/** People by what they chose, money by the event that was sold. */
+export const forWorld = (c: Creator, w: W) => !w || runsOf(c).includes(w);
 const all = (s: State, real: boolean, w?: W) => [...s.creators.values()].filter(c => (!real || !c.demo) && inWorld(c.ev, w));
 export function lineup(s: State, scope: { city?: number; cc?: string; eu?: boolean }, n = 40, real = false, w?: W) {
   return all(s, real, w).filter(c => c.status !== 'paused' && (scope.city === undefined || c.city === scope.city) && (!scope.cc || c.cc === scope.cc) && (!scope.eu || inEurope(c.cc)))

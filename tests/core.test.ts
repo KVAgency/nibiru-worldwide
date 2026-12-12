@@ -1,7 +1,7 @@
 import { rude } from '../src/lib/clean.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { commission, levelFor } from '../src/lib/brand.ts';
+import { commission, joinRuns, levelFor, pagesOf } from '../src/lib/brand.ts';
 import { addressOf } from '../src/lib/posts.ts';
 import { apply, bySlug, dropNow, fresh, heat, linkAt, moves, newCreator, newPath, tick, totals, type Row } from '../src/lib/store.ts';
 import { IN, fitScore, readCount } from '../src/lib/score.ts';
@@ -21,15 +21,19 @@ const row = (id: number, type: string, data: object, at = 1): Row => ({ id, type
 const person = { name: 'Test Ana', city: 1, platform: 'TikTok', niche: 'travel', followers: 12000, median: 3000, perWeek: 3, doors: ['tickets'], src: 'ig-story' };
 const sale = (id: number, code: string, qty: number, more: object = {}) => row(id, 'sale', { id: 's' + id, code, ev: 'bp27', qty, eur: qty * 125, cc: 'RO', city: 'x', via: 't', ...more });
 
-test('levels change exactly at their limits', () => { for (const [t, n] of [[9, 1], [10, 2], [199, 3], [200, 4], [5000, 5]]) assert.equal(levelFor(t).n, n); });
-test('a sale across a level pays each ticket at its own rate', () => { assert.equal(commission(9, 2, 100), 11); assert.equal(commission(0, 1, 125), 6.25); });
+test('levels change exactly at their limits', () => { for (const [t, n] of [[24, 1], [25, 2], [49, 2], [50, 3], [149, 3], [150, 4], [299, 4], [300, 5], [5000, 5]]) assert.equal(levelFor(t).n, n); });
+test('several brands together: the first colours the app, songs open only for who chose them', () => {
+  const a = joinRuns(['nb', 'gr', 'nb', 'x', 'constructor']); assert.deepEqual([a.runs, a.ev, a.doors], [['nb', 'gr'], 'galaxia', ['tickets', 'songs']]); assert.deepEqual(joinRuns(undefined).runs, ['bp']); assert.deepEqual(joinRuns(['gr']).doors, ['songs', 'tickets']);
+  assert.deepEqual(pagesOf({ ...joinRuns(['bp', 'nb']), slug: 'ana' }), [{ w: 'bp', path: 'ana' }, { w: 'nb', path: 'ana/nibiru' }]); assert.deepEqual(pagesOf({ ...joinRuns(['nb', 'bp']), slug: 'ana' }).map(x => x.path), ['ana', 'ana/beach-please']);
+});
+test('a sale across a level pays each ticket at its own rate', () => { assert.equal(commission(24, 2, 100), 12.5); assert.equal(commission(0, 1, 125), 6.25); });
 test('Selly reaches the top level with two tickets', () => {
   const s = fresh(); apply(s, sale(1, 'SELLY', 2, { link: 'selly-trip' })); const c = s.creators.get('SELLY')!;
-  assert.equal(c.tickets, 500); assert.equal(levelFor(c.tickets).n, 5); assert.equal(s.links.get('selly-trip')!.tickets, 298); assert.equal(s.moments.at(-1)!.kind, 'level');
+  assert.equal(c.tickets, 300); assert.equal(levelFor(c.tickets).n, 5); assert.equal(s.links.get('selly-trip')!.tickets, 180); assert.equal(s.moments.at(-1)!.kind, 'level');
 });
 test('buying with your own link does not count', () => {
   const s = fresh(); apply(s, sale(1, 'SELLY', 2, { self: true }));
-  assert.equal(s.creators.get('SELLY')!.tickets, 498); assert.equal(s.moments.at(-1)!.kind, 'flag'); assert.equal(totals(s, true, 2).tickets, 0);
+  assert.equal(s.creators.get('SELLY')!.tickets, 298); assert.equal(s.moments.at(-1)!.kind, 'flag'); assert.equal(totals(s, true, 2).tickets, 0);
 });
 test('the invite bonus is paid once, after 3 sold tickets, one step only', () => {
   const s = fresh(), join = (id: number, name: string, by?: string) => { const c = newCreator(s, { ...person, name, by }).c; apply(s, row(id, 'join', { c })); return c.code; }, has = (code: string) => s.creators.get(code)!.tickets;
@@ -37,7 +41,7 @@ test('the invite bonus is paid once, after 3 sold tickets, one step only', () =>
   apply(s, sale(4, b, 2)); assert.equal(has(a), 0); apply(s, sale(5, b, 1)); assert.equal(has(a), 5); apply(s, sale(6, b, 4)); assert.equal(has(a), 5);
   apply(s, sale(7, d, 3)); assert.equal(has(b), 12); assert.equal(has(a), 5);
 });
-test('a mission counts once', () => { const s = fresh(); for (const i of [1, 2]) apply(s, row(i, 'mission', { code: 'SELLY', id: 'friend2' })); assert.equal(s.creators.get('SELLY')!.tickets, 501); });
+test('a mission counts once', () => { const s = fresh(); for (const i of [1, 2]) apply(s, row(i, 'mission', { code: 'SELLY', id: 'friend2' })); assert.equal(s.creators.get('SELLY')!.tickets, 301); });
 test('same lines, same world: a replay gives the same numbers', () => {
   const go = () => { let s = fresh(); const t = s.base; tick(s, t + 36e5); s = apply(s, row(1, 'drop', { id: 'd1', ev: 'kpop', title: 't', text: '', scope: 'Europe', secs: 60 }, t)); return totals(s, false, t + 61e3); };
   assert.deepEqual(go(), go());
@@ -47,7 +51,7 @@ test('a campaign only grows, and reaches most cities', () => {
   for (let t = 0; t <= 60e3; t += 5e3) { const n = dropNow(d, t).posts; assert.ok(n >= last); last = n; }
   console.log('campaign:', d.people, 'creators,', d.cities, 'cities,', dropNow(d, 60e3)); assert.ok(d.cities > 120, String(d.cities));
 });
-test('reset brings the demo world back', () => { let s = fresh(); s = apply(s, row(1, 'join', { c: newCreator(s, person).c })); s = apply(s, row(2, 'reset', {})); assert.equal(totals(s, true, 1).creators, 0); assert.equal(s.creators.get('SELLY')!.tickets, 498); });
+test('reset brings the demo world back', () => { let s = fresh(); s = apply(s, row(1, 'join', { c: newCreator(s, person).c })); s = apply(s, row(2, 'reset', {})); assert.equal(totals(s, true, 1).creators, 0); assert.equal(s.creators.get('SELLY')!.tickets, 298); });
 test('the score comes from three typed numbers and is strict', () => {
   const f = (followers: number, median: number, day: number) => fitScore({ followers, median, perWeek: day * 7 });
   for (const x of [f(600, 300, 1), f(20000, 9000, 1), f(5e6, 5e6, 9)]) { assert.equal(x.total, x.parts.reduce((a, p) => a + p.got, 0)); assert.ok(x.total <= 100); }
@@ -131,7 +135,7 @@ test('copies of a sound add up, copies of a recording do not', () => {
   assert.equal(newest(j, 'sum'), 17); assert.equal(newest(j, 'max'), 10); assert.equal(newest(null, 'sum'), undefined);
 });
 test('the season planner gives the numbers we say out loud', () => {
-  assert.deepEqual([season(PLANS.low).tickets, season(PLANS.middle).tickets, season(PLANS.high).tickets], [2000, 12000, 25000]); const x = season(PLANS.middle); assert.equal(x.sales, 1440000); assert.ok(Math.abs(x.cost - 123872) < 1); assert.ok(Math.abs(x.freshPct - 17.2) < 0.1);
+  assert.deepEqual([season(PLANS.low).tickets, season(PLANS.middle).tickets, season(PLANS.high).tickets], [2000, 12000, 25000]); const x = season(PLANS.middle); assert.equal(x.sales, 1440000); assert.ok(Math.abs(x.cost - 129572) < 1); assert.ok(Math.abs(x.freshPct - 18.0) < 0.1);
   const n = sheetNow(fresh(), false, Date.now()); assert.ok(Math.abs(n.sales - n.cost - n.left) < 1e-6); assert.ok(n.pct > 3 && n.pct < 20, String(n.pct));
 });
 test('onboarding: every step holds at most as many people as the one before', () => {

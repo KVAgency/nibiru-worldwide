@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { bySlug, linkAt, rankOf, sync } from '@/lib/store';
-import { langFor, where } from '@/lib/session';
+import { langFor, me, where } from '@/lib/session';
 import { EVENTS, STAR, eventById, levelFor } from '@/lib/brand';
 import { CITIES } from '@/lib/geo';
 import { EVENT_MEDIA } from '@/lib/media';
@@ -13,7 +13,7 @@ import { Fan } from '@/components/fan';
 
 type P = { params: Promise<{ who: string }>; searchParams: Promise<Record<string, string>> };
 export const dynamic = 'force-dynamic';
-const find = async ({ params, searchParams }: P) => { const who = decodeURIComponent((await params).who).toLowerCase(), q = await searchParams, s = await sync(), c = bySlug(s, who), l = c && (q.v ? linkAt(s, c.code, q.v) : s.links.get(q.l ?? '')), ev = EVENTS.find(e => e.id === (q.ev ?? l?.to)) ?? eventById(c?.ev); return { s, c, l, ev, q }; };
+const find = async ({ params, searchParams }: P) => { const who = decodeURIComponent((await params).who).toLowerCase(), q = await searchParams, s = await sync(), c = bySlug(s, who) ?? ((await me(s)) && bySlug(s, who)), l = c && (q.v ? linkAt(s, c.code, q.v) : s.links.get(q.l ?? '')), ev = EVENTS.find(e => e.id === (q.ev ?? l?.to)) ?? eventById(c?.ev); return { s, c, l, ev, q }; };
 export async function generateMetadata(p: P): Promise<Metadata> {
   const { c, ev, q } = await find(p); if (!c) return {};
   const lang = await langFor(q.lang), h = await headers(), base = new URL(`${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host')}`), title = c.code === STAR ? `${ev.name}. ${tr(lang, 'sample')}` : tr(lang, 'invites', { name: c.name.split(' ')[0], event: ev.name }), description = `${dates(lang, ev.from, ev.to)}. ${tr(lang, 'where')}. ${tr(lang, 'perk')}.`;
