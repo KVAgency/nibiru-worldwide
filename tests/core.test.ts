@@ -10,7 +10,7 @@ import { PLANS, season } from '../src/lib/plan.ts';
 import { sheetNow } from '../src/lib/pnl.ts';
 import { newest } from '../src/lib/sources.ts';
 import { pathNow } from '../src/lib/steps.ts';
-import { RULES, STEPS, applyLabel, factsOf, gatesOf, moneyOf, readStreams, songCard, songVideos, songsNow, verdict } from '../src/lib/label.ts';
+import { RULES, STEPS, applyLabel, factsOf, gatesOf, moneyOf, readStreams, songCard, songVideos, songsNow, verdict, broughtBy, shopOk } from '../src/lib/label.ts';
 import { ideasFor, recNow, recOf, whoFits } from '../src/lib/recs.ts';
 import { videos } from '../src/lib/hq.ts';
 import { HOOKS, lineIn, TONGUES } from '../src/lib/lines.ts';
@@ -141,3 +141,14 @@ test('the season planner gives the numbers we say out loud', () => {
 test('onboarding: every step holds at most as many people as the one before', () => {
   const s = fresh(); for (const p of ['creator', 'artist'] as const) { const x = pathNow(s, p, false, Date.now()); assert.ok(x.all > 0, p); for (let i = 1; i < 6; i++) assert.ok(x.stops[i].reach <= x.stops[i - 1].reach, `${p} ${i}`); assert.equal(x.stops.reduce((a, y) => a + y.here, 0), x.all); }
 });
+test('who brought the listeners: own link, the shop they chose, and Selly first on his song', () => {
+  const s = fresh(), t = s.tracks.get('tren')!, now = Date.now(), a = broughtBy(s, t, now); console.log('listeners:', a.slice(0, 4).map(x => [x.name, x.views, x.taps, Object.values(x.went).join('+'), x.plays].join(' ')).join(' | '));
+  assert.equal(a[0].code, 'SELLY'); for (const x of a) assert.ok(Object.values(x.went).reduce((p, y) => p + y, 0) <= x.taps, x.name);
+  apply(s, row(1, 'listen', { song: 'tren', code: 'SELLY', to: 'spotify', cc: 'RO' })); assert.equal(broughtBy(s, t, now)[0].went.spotify, 562); assert.deepEqual(broughtBy(s, t, now, 8, true), []);
+});
+test('a real song: plays are the extra streams of the week after the video', () => {
+  const s = fresh(), c = newCreator(s, { ...person, doors: ['songs'] }).c, at = Date.parse('2026-12-10'), day = (d: number) => new Date(at + d * 864e5).toISOString().slice(0, 10); apply(s, row(1, 'join', { c })); apply(s, row(2, 'track', { t: { id: 'real1', title: 'Real', by: 'etaj9', mood: '', split: [] } })); s.tracks.get('real1')!.step = 1;
+  apply(s, row(3, 'streams', { list: [-3, -2, -1, 0, 1, 2].map(d => ({ song: 'real1', cc: c.cc, day: day(d), n: d < 0 ? 100 : 400 })) })); s.posts.push({ id: 'p9', code: c.code, url: '', platform: 'TikTok', title: 'x', views: 5000, live: true, song: 'real1', status: 'counting', pay: 0, at } as never);
+  assert.equal(broughtBy(s, s.tracks.get('real1')!, at + 3 * 864e5, 8, true)[0].plays, 900);
+});
+test('only real shop links are saved', () => { assert.ok(shopOk('spotify', 'https://open.spotify.com/track/1')); for (const u of ['http://open.spotify.com/track/1', 'https://open.spotify.com.evil.com/1', 'javascript:alert(1)', '']) assert.ok(!shopOk('spotify', u), u); assert.ok(!shopOk('apple', 'https://open.spotify.com/track/1')); });

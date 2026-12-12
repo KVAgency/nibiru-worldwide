@@ -62,7 +62,7 @@ export function seedCreators(): Creator[] {
   // public numbers (YouTube API, 12 Dec 2026; TikTok and Instagram from CreatorDB, 1 Dec 2026). Clicks, tickets and money are invented.
   const me = { followers: 8687754, median: 621292, perWeek: 15 };
   out.push({ code: STAR, slug: 'selly', name: 'Selly', city: CITIES.find(c => c.name === 'Bucharest')!.i, cc: 'RO', platform: 'YouTube', niche: 'hip-hop', runs: ['bp', 'nb', 'gr'], doors: ['tickets', 'songs'], format: 'Getting there', ev: 'bp27', ...me, fit: fitScore(me).total, status: 'approved', joined: T0 - 41 * DAY, src: 'ig-comment',
-    tickets: 298, sold: 298, eur: 298 * 125, earned: commission(0, 298, 125), clicks: 11290, posts: 12, views: 3046000, missions: 4, seeded: 298, demo: true, social: [['YouTube', 3950000], ['TikTok', 2500000], ['Instagram', 2237754]] });
+    tickets: 298, sold: 298, eur: 298 * 125, earned: commission(0, 298, 125), clicks: 12430, posts: 12, views: 3046000, missions: 4, seeded: 298, demo: true, social: [['YouTube', 3950000], ['TikTok', 2500000], ['Instagram', 2237754]] });
   return out;
 }
 /** Tickets per day for the last 60 days. `hot` holds the days that stand out: price drops and announcements, by days left. */

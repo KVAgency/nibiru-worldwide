@@ -60,6 +60,7 @@ export function fresh() {
     creators, links: new Map<string, Link>([
       star('selly-trip', 'bucharest-to-the-beach', 'TikTok', 'Getting there', 'Bucharest to the beach in three hours', 4450, 178), star('selly-bio', 'bio', 'Bio', 'Getting there', 'Link in my bio', 1740, 42),
       star('selly-friends', 'who-is-coming', 'Story', 'With friends', 'Who is coming with me?', 2100, 42), star('selly-pov', 'first-bass', 'YouTube', 'Crowd POV', 'POV: first bass on the beach', 3000, 36),
+      ['selly-song', { slug: 'selly-song', path: 'ultimul-tren', code: STAR, to: 'song:tren', platform: 'TikTok', format: 'Crowd POV', title: 'Ultimul tren', clicks: 1140, tickets: 0, eur: 0, at: T0 - 5 * 864e5, demo: true } as Link],
     ]), sales: [] as Sale[], posts: [] as Post[], drops: [] as Drop[], moments: [] as Moment[],
     done: new Map<string, Set<string>>(), missions: [...MISSIONS] as Mission[], rejected: new Set<string>(), visits: {} as Record<string, { visits: number; starts: number }>,
     days: (() => { const bp = list.filter(c => eventById(c.ev).world === 'bp').reduce((a, c) => a + c.tickets, 0), x = seedDays(bp, 9, { 40: 6.5, 39: 3, 2: 8, 1: 4, 0: 2.2 }), y = seedDays(total - bp, 31, { 24: 5, 23: 2.4, 10: 4.5, 9: 2 }); return x.map((v, i) => ({ bp: v, nb: y[i] })); })(), sims: [] as { from: number; to: number; next: number }[], base: T0, real: [] as Row[], seeded: total,
@@ -74,12 +75,12 @@ export function fresh() {
   // The star is the creator the team opens first: three friends brought in, two finished missions, four posts.
   const mates = list.filter(c => c.cc === 'RO' && c.code !== STAR && !c.by), near = [mates.find(c => c.sold >= 9), mates.find(c => c.sold >= 4 && c.sold < 9), mates.find(c => c.sold === 2)]; near.forEach(c => { if (c) { c.by = STAR; c.inviteDone = c.sold >= INVITE.after; } });
   s.done.set(STAR, new Set(['first', 'avatar']));
-  ([['selly-trip', 'TikTok', 'Bucharest to the beach in three hours', 'promenade', 1240000, 0, 8], ['selly-friends', 'Instagram', 'Who is coming with me?', 'people', 610000, 0, 6], ['', 'TikTok', 'The song everybody will know by July', 'night', 96000, 48, 4], ['selly-pov', 'YouTube', 'First bass on the sand', 'crowd', 1100000, 0, 2]] as const).forEach(([link, platform, title, pic, views, pay, ago], i) => s.posts.push({ id: 'lp' + i, code: STAR, url: '', platform, title, thumb: photo(pic, true), views, live: true, link: link || undefined, song: pay ? 'granita' : undefined, status: pay ? 'paid' : 'counting', pay, at: T0 - ago * 864e5 }));
+  ([['selly-trip', 'TikTok', 'Bucharest to the beach in three hours', 'promenade', 1240000, 0, 8], ['selly-friends', 'Instagram', 'Who is coming with me?', 'people', 610000, 0, 6], ['selly-song', 'TikTok', 'The song everybody will know by July', 'night', 96000, 29, 4], ['selly-pov', 'YouTube', 'First bass on the sand', 'crowd', 1100000, 0, 2]] as const).forEach(([link, platform, title, pic, views, pay, ago], i) => s.posts.push({ id: 'lp' + i, code: STAR, url: '', platform, title, thumb: photo(pic, true), views, live: true, link: link || undefined, song: pay ? 'tren' : undefined, status: pay ? 'paid' : 'counting', pay, at: T0 - ago * 864e5 }));
   { const w = news('artist', 'en', eventById('bp27').name); s.drops.push(makeDrop(s as State, { id: 0, type: 'drop', at: T0 - 3 * 36e5, data: { id: 'first', ev: 'bp27', kind: 'artist', title: w.title, text: w.text, scope: 'Europe', secs: 60 } })); }
   return s;
 }
 export type State = ReturnType<typeof fresh>;
-const SHAPE = 26;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
+const SHAPE = 27;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
 type G = { shape: number; log: Log; s: State; last: number; seen: Set<number>; synced: number; busy: Promise<void> | null };
 const g = globalThis as unknown as { __ww?: G };
 const box = () => (g.__ww?.shape === SHAPE ? g.__ww : (g.__ww = { shape: SHAPE, log: makeLog(), s: fresh(), last: 0, seen: new Set(), synced: 0, busy: null }));

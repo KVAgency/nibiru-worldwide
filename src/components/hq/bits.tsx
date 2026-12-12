@@ -51,6 +51,8 @@ export const Err = ({ text }: { text: string }) => (text ? <p className="mb-4 ro
 /* ---------- people ---------- */
 const MAT = ['', 'linear-gradient(135deg,#3b3f47,#15161a)', 'linear-gradient(135deg,color-mix(in oklab,var(--a),#fff 25%),color-mix(in oklab,var(--a),#000 25%))', 'linear-gradient(135deg,#f5f7fa,#8d939b)', 'linear-gradient(135deg,#ffe9a6,#b8791f)', 'linear-gradient(135deg,#ff9de6,#7fe3ff 45%,#fff59d)'];
 export const Swatch = ({ n, s = 12 }: { n: number; s?: number }) => <i className="inline-block shrink-0 rounded-[3px]" style={{ width: s * 0.72, height: s, background: MAT[n], boxShadow: 'inset 0 0 0 1px rgb(255 255 255/.28)' }} />;
+/** The public profile behind a username. */
+export const profileUrl = (platform: string, handle: string) => (platform === 'TikTok' ? `https://www.tiktok.com/@${handle}` : platform === 'YouTube' ? `https://www.youtube.com/@${handle}` : `https://www.instagram.com/${handle}/`);
 export const Level = ({ n }: { n: number }) => <span className="inline-flex items-center gap-2 whitespace-nowrap text-[14px]"><Swatch n={n} s={15} />{LEVELS[n - 1].name}</span>;
 export function Score({ v, s = 34 }: { v: number; s?: number }) { const r = s / 2 - 2.5, c = 2 * Math.PI * r; return <span className="relative inline-grid place-items-center" style={{ width: s, height: s }} title={`Score ${v} of 100`}><svg width={s} height={s} className="-rotate-90"><circle cx={s / 2} cy={s / 2} r={r} fill="none" stroke="#24262c" strokeWidth="3" /><circle cx={s / 2} cy={s / 2} r={r} fill="none" stroke="var(--a)" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${(c * v) / 100} ${c}`} /></svg><b className="tab absolute font-semibold" style={{ fontSize: s * 0.36 }}>{v}</b></span>; }
 const BRAND: Record<string, React.ReactNode> = {

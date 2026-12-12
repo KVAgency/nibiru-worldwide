@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { CITIES, type Lang } from '@/lib/geo';
 import { CITY_GOAL, PLATFORMS, WORLDS, joinRuns, pagesOf, type World } from '@/lib/brand';
-import { IN, PROVE, readCount, type Part } from '@/lib/score';
+import { IN, PROVE, type Part } from '@/lib/score';
 import { Score } from './score';
 import { num, tr, type Key } from '@/lib/i18n';
 import { aw } from '@/lib/app-words';
 import { photo } from '@/lib/media';
+import { CountField } from './count-field';
 import { CityField, Seats } from './landing';
 import { Pages, Pass } from './pass';
 import { Plat } from './hq/bits';
@@ -18,11 +19,6 @@ const HEAD: Key[] = ['who', 'run', 'nums', 'q2', 'q1'];
 const LOGO: Record<World, React.ReactNode> = { bp: <img src="/marks/bp.svg" alt="Beach, Please!" className="h-[46px]" />, nb: <img src="/marks/nibiru.svg" alt="NIBIRU" className="h-[21px]" />, gr: <span className="text-[23px] font-semibold leading-none tracking-tight">Global Records</span> };
 type Done = { code: string; slug: string; login: string; status: string; fit: { total: number; parts: Part[] } };
 
-/** A number typed the way people write it. It shows in full when they leave the field. */
-function Count({ lang, label, value, set }: { lang: Lang; label: string; value: number; set: (n: number) => void }) {
-  const [s, put] = useState(value ? num(value, lang) : '');
-  return <label className="block font-semibold">{label}<input className="field tab mt-3 !min-h-[60px] !text-[21px] font-semibold" inputMode="numeric" autoComplete="off" maxLength={14} placeholder="0" value={s} onChange={ev => { put(ev.target.value); set(Math.min(5e8, readCount(ev.target.value))); }} onBlur={() => put(value ? num(value, lang) : '')} /></label>;
-}
 const PICK = 'group relative isolate flex overflow-hidden rounded-[26px] text-left outline-offset-2 transition aria-pressed:outline aria-pressed:outline-[3px] aria-pressed:outline-[var(--a)]';
 const Back = ({ p }: { p: string }) => <><img src={photo(p)} alt="" className="absolute inset-0 -z-20 size-full object-cover transition duration-700 group-hover:scale-105" /><i className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/.25),rgb(0_0_0/.82))]" /></>;
 
@@ -47,7 +43,7 @@ export function Join({ lang, cc, name: n0, city: c0, run: r0, per, test }: { lan
             {step === 1 && <div className="grid gap-3">{(['bp', 'nb', 'gr'] as World[]).map(w => <button key={w} type="button" data-world={w} aria-pressed={f.runs.includes(w)} className={`${PICK} min-h-[158px] flex-col justify-between gap-6 p-5 sm:p-6`} onClick={() => flip(w)}><i aria-hidden className={`absolute right-4 top-4 grid size-9 place-items-center rounded-full transition sm:right-5 sm:top-5 ${f.runs.includes(w) ? 'bg-a text-black' : 'bg-black/40 shadow-[inset_0_0_0_2px_rgb(255_255_255/.7)]'}`}>{f.runs.includes(w) && <Icon n="check" s={20} />}</i><Back p={{ bp: 'aerial', nb: 'nebula', gr: 'sunset' }[w]} /><span className="flex min-h-[46px] items-center">{LOGO[w]}</span><span><b className="block text-[18px] font-semibold leading-snug">{t(({ bp: 'bpd', nb: 'nbd', gr: 'grd' } as const)[w])}</b><span className="mt-1 block text-[15.500px] font-semibold text-a">{w === 'gr' ? t('pays', { n: test }) : t('payt')}</span></span></button>)}</div>}
             {step === 2 && <><div className="flex flex-wrap gap-2">{PLATFORMS.map(p => <button key={p} type="button" className="chip" aria-pressed={f.platform === p} onClick={() => put({ platform: p })}><Plat p={p} />{p}</button>)}</div><input className="field mt-3 !min-h-[60px] !text-[19px]" autoFocus maxLength={40} autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-label={`${f.platform} username`} placeholder={`@ ${f.platform}`} value={f.handle} onChange={ev => put({ handle: ev.target.value })} />
               <p className="mt-7 font-semibold" id="aday">{t('aday')}</p><div className="mt-3 grid grid-cols-6 gap-2" role="group" aria-labelledby="aday">{DAY.map(([l, v]) => <button key={v} type="button" className="chip !min-h-[52px] !justify-center !px-0 !text-[17px]" aria-pressed={f.perWeek === v} onClick={() => put({ perWeek: v })}>{l}</button>)}</div>
-              <div className="mt-7 grid gap-5 sm:grid-cols-2"><Count lang={lang} label={t('followers')} value={f.followers} set={n => put({ followers: n })} /><Count lang={lang} label={t('views')} value={f.median} set={n => put({ median: n })} /></div><p className="mt-4 text-[15px] text-soft">{t('checked')}</p></>}
+              <div className="mt-7 grid gap-5 sm:grid-cols-2"><CountField lang={lang} label={t('followers')} value={f.followers} set={n => put({ followers: n })} /><CountField lang={lang} label={t('views')} value={f.median} set={n => put({ median: n })} /></div><p className="mt-4 text-[15px] text-soft">{t('checked')}</p></>}
             {step === 3 && <><CityField lang={lang} cc={cc} value={f.city} onPick={i => put({ city: i })} big />{f.city !== undefined && <div className="mt-7" key={f.city}><Seats lang={lang} i={f.city} small /></div>}</>}
             {step === 4 && <><input className="field !min-h-[62px] !text-[20px]" autoFocus maxLength={24} autoComplete="nickname" aria-label={t('q1')} placeholder={t('ph')} value={f.name} onChange={ev => put({ name: ev.target.value })} /><input className="field mt-3" type="email" inputMode="email" autoComplete="email" maxLength={90} aria-label="Email" placeholder="Email" value={f.email} onChange={ev => put({ email: ev.target.value })} /><label className="mt-6 flex cursor-pointer items-start gap-4 text-[15.500px] text-soft"><input type="checkbox" className="mt-0.5 size-6 shrink-0 accent-[var(--a)]" checked={f.adult} onChange={ev => put({ adult: ev.target.checked })} /><span>{t('consent')}</span></label><div className="mt-24 flex justify-center md:hidden">{pass("190px")}</div></>}
           </div>

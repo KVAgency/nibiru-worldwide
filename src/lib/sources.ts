@@ -13,6 +13,7 @@ export function sources(s: State, now: number): Source[] {
   const web = !!process.env.VERCEL, fresh = s.streams.some(x => now - Date.parse(x.day) < 4 * DAY);
   return [
     { id: 'taps', what: 'Visits and taps', from: 'Our own links', when: 'Live', on: true, needs: '' },
+    { id: 'listen', what: 'Who went on to Spotify, Apple Music or YouTube Music', from: 'Each creator’s own song link', when: 'Live', on: true, needs: '' },
     { id: 'tickets', what: 'Tickets and sales', from: 'The ticket shop reports every order', when: 'Live', on: !web || !!process.env.WEBHOOK_KEY, needs: 'The shop’s secret key' },
     { id: 'youtube', what: 'YouTube views', from: 'YouTube’s official API', when: 'Every night', on: !!process.env.YOUTUBE_API_KEY, needs: 'A free key from Google' },
     { id: 'streams', what: 'Streams by country', from: 'The label’s distributor, the report they are paid from', when: 'Every night', on: fresh, needs: 'The daily file, sent to us or loaded here' },

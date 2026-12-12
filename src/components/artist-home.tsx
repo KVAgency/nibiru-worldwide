@@ -1,10 +1,11 @@
 'use client';
 // The artist's own page: where the song stands, what the next step asks, which creators to repost, what came in.
+import { WhoBrought } from './brought';
 import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '@/lib/geo';
 import { STEPS, type Gate, type SongVideo } from '@/lib/label';
 import { artistWords, put } from '@/lib/artist-words';
-import { eur, num, short } from '@/lib/i18n';
+import { eur, num, short, brief } from '@/lib/i18n';
 import { photo } from '@/lib/media';
 import { Climb, Vinyl } from './artist-send';
 import { toneOf } from './hq/content';
@@ -43,7 +44,7 @@ function Song({ s, now, rules, lang, repost }: { s: any; now: number; rules: any
       <section className="grid grid-cols-1 gap-x-14 gap-y-10 pb-16 pt-8 md:pt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center">
         <div><p className="text-[18px] text-white/75">{s.artist}</p><h1 className="big mt-2 text-[clamp(3rem,6vw,5.6rem)]">{s.title}</h1><p className={`mt-5 text-[19px] font-semibold ${s.stopped ? 'text-soft' : 'text-a'}`}>{live && <>{w.step[goal]}. </>}{state}</p>
           <Player id={s.sound ? `a-${s.id}` : s.id} label={w.play} stop={w.stop} className="mt-7" />
-          {live && <dl className="mt-9 grid grid-cols-3 gap-4">{([[f.paid + f.free, w.made], [f.views, w.views], [streams, w.streams]] as [number, string][]).map(([n, k]) => <div key={k}><dd className="big text-[clamp(2rem,3.6vw,3.2rem)]"><Count n={n} f={x => short(Math.round(x))} /></dd><dt className="mt-1 text-[15px] text-soft">{k}</dt></div>)}</dl>}{live && !s.demo && s.ran?.length > 0 && <p className="mt-5 text-[14px] text-dim">{w.fleet}</p>}</div>
+          {live && <dl className="mt-9 grid grid-cols-3 gap-4">{([[f.paid + f.free, w.made], [f.views, w.views], [streams, w.streams]] as [number, string][]).map(([n, k]) => <div key={k}><dd className="big text-[clamp(2rem,3.6vw,3.2rem)]"><Count n={n} f={x => brief(x, lang)} /></dd><dt className="mt-1 text-[15px] text-soft">{k}</dt></div>)}</dl>}{live && !s.demo && s.ran?.length > 0 && <p className="mt-5 text-[14px] text-dim">{w.fleet}</p>}</div>
         <div className={s.stopped ? 'opacity-45 grayscale' : ''}><Climb lang={lang} at={at} look={on} pick={i => setLook(i === at ? null : i)} id={s.id} className="h-[330px] md:h-[480px]" /><div className="border-t border-edge2 pt-5 md:min-h-[92px]" aria-live="polite"><p className="text-[19px] font-semibold">{w.where[on]}</p><p className="mt-1 text-[17px] text-soft">{on < 4 ? put(w.pay, { x: eur(STEPS[on].budget, lang) }) : w.last}</p></div></div>
       </section>
 
@@ -54,6 +55,8 @@ function Song({ s, now, rules, lang, repost }: { s: any; now: number; rules: any
       {live && s.videos.length > 0 && <section className="grid grid-cols-1 gap-x-8 gap-y-7 pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
         <div><h2 className="big text-[clamp(2.1rem,4vw,3.4rem)]">{w.repost}</h2><p className="mt-3 max-w-[24rem] text-[17px] leading-relaxed text-soft">{put(w.repostwhy, { x: rules.repost })}</p>{s.reposted.length > 0 && <div className="rows mt-6 max-lg:hidden">{s.reposted.map((v: SongVideo) => <p key={v.id} className="flex items-center gap-3 py-3 text-[15.5px]"><Icon n="check" s={17} className="text-a" /><span className="min-w-0 flex-1 truncate">{v.name}</span>{!!v.repost?.views && <span className="tab text-soft">+{short(v.repost.views)}</span>}</p>)}</div>}</div>
         <div className="noscroll -mx-5 grid snap-x auto-cols-[68%] grid-flow-col gap-4 overflow-x-auto px-5 sm:auto-cols-[40%] md:mx-0 md:auto-cols-fr md:px-0">{s.videos.map((v: SongVideo) => <Card key={v.id} v={v} lang={lang} go={repost} />)}</div></section>}
+
+      {live && s.who.length > 0 && <section className="pb-20"><h2 className="big mb-7 text-[clamp(2.1rem,4vw,3.4rem)]">{w.who}</h2><WhoBrought list={s.who} lang={lang} w={{ views: w.wviews, taps: w.wtaps, plays: w.wplays }} /></section>}
 
       {live && (streams > 0 || m.artist > 0) && <section className="grid grid-cols-1 gap-x-16 gap-y-12 pb-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div><h2 className="text-[19px] font-semibold">{w.got}</h2><p className="big mt-2 text-[clamp(4rem,8vw,7rem)] text-a"><Count n={m.artist} f={x => eur(Math.round(x), lang)} /></p><dl className="rows mt-5 max-w-[420px]">{([[w.fromstreams, fromStreams], [w.fromshows, m.artist - fromStreams]] as [string, number][]).filter(([, v], i) => !i || v > 0.5).map(([k, v]) => <div key={k} className="flex justify-between py-3 text-[17px]"><dt className="text-soft">{k}</dt><dd className="tab font-semibold">{eur(Math.round(v), lang)}</dd></div>)}</dl></div>

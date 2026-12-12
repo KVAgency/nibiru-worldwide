@@ -7,12 +7,12 @@ import { STAGES, STAGE_NAME, type Stage } from '@/lib/names';
 import { parseLeads } from '@/lib/leads';
 import { fitScore } from '@/lib/score';
 import { short } from '@/lib/i18n';
-import { Empty, Err, Head, Plat, Score, Seg, Sheet, Wait, n0, toast, useHq, usePart } from './bits';
+import { Empty, Err, Head, Plat, Score, Seg, Sheet, Wait, n0, toast, useHq, usePart, profileUrl } from './bits';
 
 const DAY = 864e5, PER_DAY = 30;                                       // platforms slow down accounts that write to many strangers
 const lateBy = (l: Lead, now: number) => (l.due ? Math.floor((now - l.due) / DAY) : 0);
 const when = (l: Lead, now: number) => { if (!l.due) return null; const d = Math.round((l.due - now) / DAY); return d < -0.5 ? [`${-d} ${d === -1 ? 'day' : 'days'} late`, 'bad'] : d <= 0 ? ['today', 'warn'] : [`in ${d} ${d === 1 ? 'day' : 'days'}`, '']; };
-const open = (l: Lead) => (l.platform === 'TikTok' ? `https://www.tiktok.com/@${l.handle}` : l.platform === 'YouTube' ? `https://www.youtube.com/@${l.handle}` : `https://www.instagram.com/${l.handle}/`);
+const open = (l: Lead) => profileUrl(l.platform, l.handle);
 
 export function Outreach() {
   const { origin, pulse, person } = useHq(), { data: d, error, reload } = usePart<{ now: number; n: Record<Stage, number>; due: number; per: number[]; leads: Lead[] }>('leads', '', 8000), [tab, setTab] = useState<'due' | Stage>('due'), [q, setQ] = useState(''), [id, setId] = useState(''), [lang, setLang] = useState<Lang | ''>(''), [text, setText] = useState(''), [add, setAdd] = useState(false), [note, setNote] = useState('');

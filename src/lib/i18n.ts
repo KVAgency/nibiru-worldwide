@@ -60,6 +60,8 @@ const T = {
   summer: ['Seven events, one beach', 'Șapte evenimente, o singură plajă', 'Hét esemény, egy tengerpart', 'Седем събития, един плаж', 'Sieben Events, ein Strand', 'Sette eventi, una spiaggia', 'Sept événements, une plage', 'Siete eventos, una playa', 'Siedem wydarzeń, jedna plaża'],
   where: ['Costinești, Romania, on the Black Sea', 'Costinești, pe litoral', 'Costinești, Románia, a Fekete-tengernél', 'Костинещ, Румъния, на Черно море', 'Costinești, Rumänien, am Schwarzen Meer', 'Costinești, Romania, sul Mar Nero', 'Costinești, Roumanie, au bord de la mer Noire', 'Costinești, Rumanía, en el mar Negro', 'Costinești, Rumunia, nad Morzem Czarnym'],
   listen: ['Listen', 'Ascultă', 'Hallgasd meg', 'Слушай', 'Anhören', 'Ascolta', 'Écouter', 'Escuchar', 'Posłuchaj'],
+  whole: ['Listen to the whole song', 'Ascultă toată piesa', 'Hallgasd meg az egész dalt', 'Чуй цялата песен', 'Den ganzen Song hören', 'Ascolta il brano intero', 'Écouter le titre en entier', 'Escucha la canción entera', 'Posłuchaj całej piosenki'],
+  counted: ['Sample song. Your tap is counted.', 'Piesă de probă. Apăsarea ta a fost numărată.', 'Mintadal. A koppintásod beszámít.', 'Примерна песен. Докосването ти е отчетено.', 'Beispielsong. Dein Tipp wurde gezählt.', 'Brano di prova. Il tuo tocco è stato contato.', 'Titre d’exemple. Ton clic est compté.', 'Canción de muestra. Tu toque se ha contado.', 'Piosenka przykładowa. Twoje kliknięcie zostało policzone.'],
   stop: ['Stop', 'Oprește', 'Állítsd meg', 'Спри', 'Stopp', 'Ferma', 'Arrêter', 'Parar', 'Zatrzymaj'],
   usesong: ['Use this song and get paid', 'Folosește piesa și câștigă', 'Használd a dalt, és keress vele', 'Използвай песента и спечели', 'Nutze den Song und verdiene Geld', 'Usa la canzone e guadagna', 'Utilise ce titre et gagne de l’argent', 'Usa la canción y gana dinero', 'Użyj piosenki i zarabiaj'],
   ticket: ['Your ticket', 'Biletul tău', 'A jegyed', 'Твоят билет', 'Dein Ticket', 'Il tuo biglietto', 'Ton billet', 'Tu entrada', 'Twój bilet'],
@@ -75,6 +77,8 @@ export const dec = (n: number, l: Lang = 'en', k = 1) => (l === 'en' ? n.toFixed
 /** 7.5% in English, 7,5% in the other eight languages. */
 export const share = (n: number, l: Lang = 'en') => `${l === 'en' ? n : String(n).replace('.', ',')}%`;
 export const eur = (n: number, l: Lang = 'en') => { const x = n % 1 && n < 1000 ? dec(n, l, 2) : num(n, l); return l === 'en' ? '€' + x : x + ' €'; };
+/** Small numbers in full, the way the language writes them. Big ones short. */
+export const brief = (n: number, lang: Lang) => (n < 1e4 ? num(Math.round(n), lang) : short(n));
 export const short = (n: number) => (n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : num(n));
 
 // Prepared video ideas per language: [getting there, what it costs, crowd POV, caption]

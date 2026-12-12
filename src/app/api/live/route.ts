@@ -12,7 +12,7 @@ import { answer, match } from '@/lib/collab';
 import { byCountry, costsNow, levelFlow, sheetNow, worlds } from '@/lib/pnl';
 import { pathNow, type PathId } from '@/lib/steps';
 import { sources } from '@/lib/sources';
-import { STEPS, biggerFor, rulesNow, songCard, songOf, songVideos, songsNow } from '@/lib/label';
+import { STEPS, biggerFor, broughtBy, rulesNow, songCard, songOf, songVideos, songsNow } from '@/lib/label';
 
 export const dynamic = 'force-dynamic';
 export async function GET(req: NextRequest) {
@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
     const r = rulesNow(s), all = [...s.tracks.values()].filter(t => !real || !t.demo).map(t => songCard(s, t, now, real)), on = all.filter(x => x.step > 0 && !x.stopped), sum = (f: (x: (typeof all)[number]) => number, l = all) => l.reduce((a, x) => a + f(x), 0);
     return send({ rules: r, songs: on, fresh: all.filter(x => !x.step && !x.stopped), stopped: all.filter(x => x.stopped), sum: { views: sum(x => x.f.views), taps: sum(x => x.f.taps), streams: sum(x => x.f.streams.reduce((a, y) => a + y.n, 0)), free: sum(x => x.f.free), paid: sum(x => x.f.paid), tickets: sum(x => x.f.tickets), sales: sum(x => x.f.sales), into: sum(x => x.m.into + (x.f.shows * r.show * (100 - r.showCut)) / 100), creators: sum(x => x.m.spent + x.m.share), artists: sum(x => x.m.artist), dist: sum(x => x.m.dist), others: sum(x => x.m.parts.filter(p => p.role !== 'Label' && p.role !== 'Artist').reduce((a, p) => a + p.eur, 0)), left: sum(x => x.m.left) }, reposts: s.reposts.filter(x => x.status === 'asked').map(x => ({ ...x, title: songOf(s, x.song)?.title ?? '', name: s.creators.get(x.code)?.name ?? x.code })) });
   }
-  if (part === 'song') { const t = s.tracks.get(q.get('id') ?? ''); if (!t) return NextResponse.json({ error: 'Unknown song' }, { status: 404 }); const b = biggerFor(s, t); return send({ rules: rulesNow(s), song: songCard(s, t, now, real), videos: songVideos(s, t, now, 12), bigger: b ? s.artists.get(b.by)?.name : null, about: (({ keyHash, email, ...a }) => a)(s.artists.get(t.by) ?? ({} as any)) }); }
+  if (part === 'song') { const t = s.tracks.get(q.get('id') ?? ''); if (!t) return NextResponse.json({ error: 'Unknown song' }, { status: 404 }); const b = biggerFor(s, t); return send({ rules: rulesNow(s), song: songCard(s, t, now, real), videos: songVideos(s, t, now, 12), who: t.step ? broughtBy(s, t, now, 8, real) : [], bigger: b ? s.artists.get(b.by)?.name : null, about: (({ keyHash, email, ...a }) => a)(s.artists.get(t.by) ?? ({} as any)) }); }
   if (part === 'numbers') { const c = costsNow(s); return send({ costs: c, sheet: sheetNow(s, real, now, w), levels: levelFlow(s, real, now), countries: byCountry(s, real, w), worlds: worlds(s, real, now), label: [...s.tracks.values()].filter(t => t.step && (!real || !t.demo)).map(t => songCard(s, t, now, real).m).reduce((a, m) => ({ into: a.into + m.into, left: a.left + m.left }), { into: 0, left: 0 }), visits: funnel(s, real).reduce((a, x) => a + x.visits, 0) }); }
   if (part === 'sources') return send({ list: sources(s, now), night: s.night, names: Object.fromEntries([...s.tracks.values()].map(t => [t.id, t.title])) });
   if (part === 'start') return send({ paths: (['creator', 'artist'] as PathId[]).map(p => { const x = pathNow(s, p, real, now); return { ...x, late: x.stuck.length, stuck: x.stuck.slice(0, 40) }; }) });

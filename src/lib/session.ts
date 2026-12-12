@@ -4,7 +4,7 @@ import type { Creator } from './seed.ts';
 import { bySlug, sha, storage, write, type State } from './store.ts';
 import { FORMATS, joinRuns } from './brand.ts';
 import { fitScore, review } from './score.ts';
-import type { Track } from './label.ts';
+import { ROLES, type Artist, type Part, type Track } from './label.ts';
 import { CITIES, COUNTRIES, pickLang } from './geo.ts';
 
 export const MONTH = 30 * 24 * 3600;
@@ -23,8 +23,21 @@ export async function me(s: State) {
   if (!c && key && storage() !== 'postgres') { const card = readCard(jar.get('ww_card')?.value); if (card?.code === code && card.keyHash === sha(key)) { if (bySlug(s, card.slug)) card.slug = ''; c = (await write('join', { c: card })).creators.get(code); } }
   return c?.keyHash && key && c.keyHash === sha(key) ? c : undefined;
 }
+/** The artist and the first song, without the sound: a copy that never heard the file plays a sketch. */
+export const keepSong = (r: NextResponse, a?: Artist, t?: Track) => { if (storage() === 'postgres' || !a || !t) return; const { id, name, city, genre, followers, listeners, handle, email, keyHash, lang } = a, { title, mood, split, sure, isrc } = t; r.cookies.set('ww_song', Buffer.from(JSON.stringify({ a: { id, name, city, genre, followers, listeners, handle, email, keyHash, lang }, t: { id: t.id, title, mood, split, sure, isrc } })).toString('base64url'), cookieOpts); };
+function readSongCard(v?: string) {
+  try {
+    const { a, t } = JSON.parse(Buffer.from(v ?? '', 'base64url').toString()), id = text(a.id, 20), split = (t.split as Part[]).slice(0, 9).map(p => ({ name: text(p.name, 40), role: ROLES.includes(p.role) ? p.role : ROLES[3], pct: int(p.pct, 0, 100), ok: !!p.ok })), isrc = text(t.isrc, 12);
+    if (!id || split.reduce((x, p) => x + p.pct, 0) !== 100) return undefined;
+    return { a: { id, name: text(a.name, 40), city: text(a.city, 40), genre: text(a.genre, 30), followers: int(a.followers, 0, 1e9), listeners: int(a.listeners, 0, 1e9), handle: text(a.handle, 60) || undefined, email: text(a.email, 120) || undefined, keyHash: text(a.keyHash, 64), lang: text(a.lang, 2) }, t: { id: text(t.id, 12), title: text(t.title, 60), mood: text(t.mood, 70), by: id, split, ...(Array.isArray(t.sure) ? { sure: t.sure.slice(0, 3).map((x: unknown) => text(x, 20)) } : {}), ...(isrc ? { isrc } : {}) } };
+  } catch { return undefined; }
+}
 /** The signed-in artist, the same way with a cookie of its own. */
-export async function myArtist(s: State) { const [id, key] = ((await cookies()).get('ww_artist')?.value ?? '').split('~'), a = s.artists.get(id ?? ''); return a?.keyHash && key && !a.left && a.keyHash === sha(key) ? a : undefined; }
+export async function myArtist(s: State) {
+  const jar = await cookies(), [id, key] = (jar.get('ww_artist')?.value ?? '').split('~'); let a = s.artists.get(id ?? '');
+  if (!a && key && storage() !== 'postgres') { const x = readSongCard(jar.get('ww_song')?.value); if (x?.a.id === id && x.a.keyHash === sha(key)) { if (!s.tracks.has(x.t.id)) await write('track', { t: x.t }); a = (await write('artist', { a: x.a })).artists.get(id); } }
+  return a?.keyHash && key && !a.left && a.keyHash === sha(key) ? a : undefined;
+}
 /** The end of the link where a co-writer says yes. It stops working when the artist leaves or the share changes. */
 export const splitSig = (s: State, t: Track, i: number) => sha(`${s.artists.get(t.by)?.keyHash ?? 'sample'}:${t.id}:${i}:${t.split[i]?.name}:${t.split[i]?.pct}`).slice(0, 10);
 export function newArtistId(s: State, name: string) { const b = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14) || 'artist'; let id = b; for (let i = 2; s.artists.has(id); i++) id = b + i; return id; }

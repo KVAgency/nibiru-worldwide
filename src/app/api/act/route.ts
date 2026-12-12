@@ -4,7 +4,7 @@ import { addressOf, readPost } from '@/lib/posts';
 import { latin, newCreator, newId, newPath, sync, write } from '@/lib/store';
 import { CITIES, LANGS, countryName } from '@/lib/geo';
 import { EVENTS, FORMATS, PHOTO, PLATFORMS, STAR, eventById, joinRuns, nowCode } from '@/lib/brand';
-import { STEPS, openIn, readStreams, rulesNow, songOf, songVideos, songsNow } from '@/lib/label';
+import { SHOPS, SHOP_IDS, STEPS, openIn, readStreams, rulesNow, shopOk, songOf, songVideos, songsNow, type Shop } from '@/lib/label';
 import { PLANS, collabText, match, type Plan } from '@/lib/collab';
 import { costsNow } from '@/lib/pnl';
 import { night } from '@/lib/sources';
@@ -143,6 +143,7 @@ export async function POST(req: NextRequest) {
     case 'songcount': if (!s.tracks.has(b.id)) return no('Unknown song.'); await write('songcount', { id: b.id, videos: int(b.videos, 0, 1e8) }); return ok();
     case 'loadnow': { const n = await night(req.nextUrl.origin); return ok({ climb: n.climb.length, stop: n.stop.length, songs: n.songs, youtube: n.youtube }); }
     case 'songcode': { const v = text(b.isrc, 20).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!s.tracks.has(b.id)) return no('Unknown song.'); if (v && !/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(v)) return no('An ISRC has 12 characters, for example ROABC2600001.'); await write('trackset', { id: b.id, isrc: v }); return ok(); }
+    case 'songout': { if (!s.tracks.has(b.id)) return no('Unknown song.'); const out: Partial<Record<Shop, string>> = {}; for (const k of SHOP_IDS) { const u = text(b[k], 300); if (u && !shopOk(k, u)) return no(`This is not a ${SHOPS[k][0]} link.`); if (u) out[k] = u; } await write('trackset', { id: b.id, out }); return ok(); }
     case 'songshow': if (!s.tracks.has(b.id)) return no('Unknown song.'); await write('show', { id: b.id }); return ok();
     case 'songrules': { const now = rulesNow(s), next = Object.fromEntries(Object.keys(now).map(x => [x, Number.isFinite(+b.rules?.[x]) ? Math.min(10000, Math.max(0, +b.rules[x])) : now[x as 'half']])) as typeof now; if (next.dist + next.share > 90) return no('Distribution and creators together cannot take more than 90%.'); await write('conf', { song: next }); return ok(); }
     case 'songstreams': { const r = readStreams(text2(b.text, 400000), s); if (!r.list.length) return no('No line fits. Write: song, country, day, streams. Example: valuri, RO, 2026-12-11, 1840'); await write('streams', { list: r.list }); return ok({ n: r.list.length, bad: r.bad }); }

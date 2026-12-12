@@ -9,7 +9,7 @@ import { SOURCES } from '@/lib/seed-names';
 import { GRADE_NAME, type Grade } from '@/lib/names';
 import { cover } from '@/lib/media';
 import { short } from '@/lib/i18n';
-import { Drawer, Empty, Err, Head, Level, Plat, Range, Score, Seg, Wait, eur0, n0, pct1, toast, useHq, usePart } from './bits';
+import { Drawer, Empty, Err, Head, Level, Plat, Range, Score, Seg, Wait, eur0, n0, pct1, toast, useHq, usePart, profileUrl } from './bits';
 
 const SORT: [string, string][] = [['tickets', 'Most tickets'], ['score', 'Best score'], ['rate', 'Best at selling'], ['views', 'Most views'], ['earned', 'Earned most'], ['joined', 'Newest']];
 export const STATUS: Record<string, [string, string]> = { approved: ['Active', ''], check: ['To check', 'warn'], paused: ['Paused', 'bad'] };
@@ -55,7 +55,7 @@ export function Person({ code, onClose }: { code: string; onClose: () => void })
           <Pass name={c.name} city={c.city} spot={Math.min(10, d.c.spot)} code={c.code} level={c.level} w={178} strap={false} className="shrink-0" />
           <div className="min-w-0 flex-1">
             <h2 className="big pr-10 text-[34px]">{c.name}</h2>
-            <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14.5px] text-soft"><span className="flex items-center gap-1.5"><Plat p={c.platform} />{c.handle ? `@${c.handle}` : c.platform}</span><span>{c.niche}</span><span>{LANG_NAME[(c.lang ?? langOf(c.cc)) as 'en']}</span></p><p className="mt-3 flex flex-wrap gap-1.5">{runsOf(c).map(w => <span key={w} className="tag" style={{ color: ACCENT[w] }}>{WORLDS[w]}</span>)}</p>
+            <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14.5px] text-soft"><span className="flex items-center gap-1.5"><Plat p={c.platform} />{c.handle && !c.demo ? <a href={profileUrl(c.platform, c.handle)} target="_blank" rel="noreferrer" className="font-semibold text-text underline decoration-white/30 underline-offset-4 hover:decoration-a">@{c.handle}</a> : c.handle ? `@${c.handle}` : c.platform}</span><span>{c.niche}</span><span>{LANG_NAME[(c.lang ?? langOf(c.cc)) as 'en']}</span></p><p className="mt-3 flex flex-wrap gap-1.5">{runsOf(c).map(w => <span key={w} className="tag" style={{ color: ACCENT[w] }}>{WORLDS[w]}</span>)}</p>
             <dl className="mt-5 grid grid-cols-3 gap-y-4">{[['Tickets', n0(c.sold)], ['Sales', eur0(c.eur)], ['Earned', eur0(c.earned)], ['Clicks', n0(c.clicks)], ['Per 100 clicks', c.clicks ? pct1(c.sold / c.clicks) : '0'], ['To pay', eur0(d.due?.due ?? 0)]].map(([k, v]) => <div key={k}><dd className="tab text-[20px] font-semibold">{v}</dd><dt className="text-[13px] text-soft">{k}</dt></div>)}</dl>
             <div className="mt-5 flex flex-wrap gap-2">
               {c.status === 'check' && <button type="button" className="btn s" onClick={() => run('status', { code, status: 'approved' }, `${c.name} is in`)}>Approve</button>}
