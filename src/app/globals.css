@@ -55,6 +55,7 @@
 .drawer { inset: 0 0 0 auto; width: min(var(--dw, 600px), 100vw); height: 100dvh; overflow-y: auto; box-shadow: -1px 0 0 var(--color-edge2), -40px 0 120px #000; animation: side 0.32s cubic-bezier(0.2, 0.9, 0.3, 1); }
 .sheet { inset: 50% auto auto 50%; translate: -50% -50%; width: min(var(--dw, 640px), calc(100vw - 24px)); max-height: calc(100dvh - 48px); overflow-y: auto; border-radius: 22px; box-shadow: 0 0 0 1px var(--color-edge2), 0 60px 160px #000; animation: pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
 @keyframes side { from { transform: translateX(60px); opacity: 0; } }
+.stair { margin-top: 0; } @media (min-width: 768px) { .stair { margin-top: var(--up); } }
 .rows > * + * { border-top: 1px solid var(--color-edge); }
 .table { width: 100%; border-collapse: collapse; font-size: 14.5px; } .table th { text-align: left; font-weight: 500; color: var(--color-dim); font-size: 13px; padding: 0 12px 10px; white-space: nowrap; } .table td { padding: 11px 12px; border-top: 1px solid var(--color-edge); white-space: nowrap; } .table tbody tr { transition: background 0.12s; } .table tbody tr[tabindex]:hover { background: rgb(255 255 255 / 0.04); cursor: pointer; } .table .r { text-align: right; } .table th:first-child, .table td:first-child { padding-left: 4px; }
 

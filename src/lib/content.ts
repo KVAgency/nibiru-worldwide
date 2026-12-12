@@ -15,21 +15,6 @@ export const CLIPS: Clip[] = [
 export const bestBeat = (c: Clip) => c.beats.reduce((a, b) => (b.energy > a.energy ? b : a));
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-export type Song = { id: string; title: string; artist: string; tier: 1 | 2 | 3; mood: string; pay: number; tone: string };
-// Invented songs and artists. Real ones come from the label, with their permission.
-export const SONGS: Song[] = [
-  { id: 'valuri', title: 'Valuri', artist: 'Sample artist A', tier: 1, mood: 'Slow, good for sunset shots', pay: 15, tone: 'aqua' },
-  { id: 'nisip', title: 'Nisip în pantofi', artist: 'Sample artist B', tier: 1, mood: 'Funny, good for day-in-my-life videos', pay: 15, tone: 'sun' },
-  { id: 'granita', title: 'Fără graniță', artist: 'Sample artist C', tier: 2, mood: 'Fast, good for travel cuts', pay: 25, tone: 'buoy' },
-  { id: 'midnight', title: 'Midnight in Constanța', artist: 'Sample artist D', tier: 3, mood: 'Big chorus, good for crowd videos', pay: 40, tone: 'pink' },
-];
-export const TIERS = {
-  1: { name: 'Home', where: 'Romania and Moldova', cc: ['RO', 'MD'] },
-  2: { name: 'Neighbours', where: 'Romania, Moldova, Bulgaria, Hungary, Serbia, Slovakia', cc: ['RO', 'MD', 'BG', 'HU', 'RS', 'SK'] },
-  3: { name: 'Europe', where: 'Every country in Europe', cc: null as string[] | null },
-} as const;
-export const songOpen = (s: Song, cc: string) => { const t = TIERS[s.tier].cc as readonly string[] | null; return !t || t.includes(cc); };
-
 export type Mission = { id: string; title: string; detail: string; every: 'This week' | 'This month'; goal: number; tickets: number; eur: number; go: 'links' | 'clips' | 'songs' | 'invite' | 'avatar' };
 export const MISSIONS: Mission[] = [
   { id: 'first', title: 'Post your first video', detail: 'Make one link, post the video, put the link in your bio or story.', every: 'This week', goal: 1, tickets: 1, eur: 0, go: 'links' },

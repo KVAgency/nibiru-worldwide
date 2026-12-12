@@ -1,6 +1,6 @@
 // An artist and the best creators for the song, country by country. Nobody is added without a yes.
 import { CITIES, LANGS, type Lang } from './geo.ts';
-import { SONGS, songOpen, type Song } from './content.ts';
+import { openIn } from './label.ts';
 import { hash, rng } from './rand.ts';
 import type { Creator } from './seed.ts';
 
@@ -9,12 +9,14 @@ export type Plan = (typeof PLANS)[number];
 export type Collab = { id: string; song: string; plan: Plan; eur: number; at: number; secs: number; asked: string[]; said: Record<string, 'yes' | 'no'> };
 export type Answer = 'waiting' | 'yes' | 'no' | 'posted';
 // Which creators carry which kind of song. Every song has its own three.
-const STYLE: Record<string, string[]> = { valuri: ['travel', 'lifestyle', 'retro'], nisip: ['comedy', 'lifestyle', 'dance'], granita: ['travel', 'dance', 'electronic'], midnight: ['hip-hop', 'electronic', 'travel'] };
+const STYLE: Record<string, string[]> = { valuri: ['travel', 'lifestyle', 'retro'], nisip: ['comedy', 'lifestyle', 'dance'], granita: ['travel', 'dance', 'electronic'], midnight: ['hip-hop', 'electronic', 'travel'], tren: ['travel', 'electronic', 'lifestyle'], sare: ['lifestyle', 'travel', 'retro'], bilete: ['comedy', 'lifestyle', 'hip-hop'], lumini: ['rock', 'travel', 'lifestyle'], telefon: ['hip-hop', 'dance', 'comedy'] };
+export type SongFit = { id: string; step: number; fits?: string[] };
+export const stylesOf = (song: SongFit) => song.fits ?? STYLE[song.id] ?? ['lifestyle', 'travel', 'dance'];
 const short = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n));
 /** 0 to 100: style 35, results 25, views 25, uses songs already 15. At most two creators per city, so the song travels. */
-export function match(list: Creator[], song: Song, n = 40) {
+export function match(list: Creator[], song: SongFit, n = 40) {
   const town = new Map<number, number>(), out: { code: string; name: string; cc: string; city: string; niche: string; median: number; score: number; why: string }[] = [];
-  const all = list.filter(c => c.status === 'approved' && songOpen(song, c.cc)).map(c => { const i = (STYLE[song.id] ?? []).indexOf(c.niche), style = i < 0 ? 12 : 35 - i * 4, rate = c.clicks > 150 ? Math.min(1, c.tickets / c.clicks / 0.05) : 0.35, views = Math.min(1, Math.log10(Math.max(10, c.median)) / 5), uses = c.doors.includes('songs'); return { c, i, uses, score: Math.round(style + rate * 25 + views * 25 + (uses ? 15 : 0)) }; }).sort((a, b) => b.score - a.score || b.c.median - a.c.median);
+  const all = list.filter(c => c.status === 'approved' && openIn(song, c.cc)).map(c => { const i = stylesOf(song).indexOf(c.niche), style = i < 0 ? 12 : 35 - i * 4, rate = c.clicks > 150 ? Math.min(1, c.tickets / c.clicks / 0.05) : 0.35, views = Math.min(1, Math.log10(Math.max(10, c.median)) / 5), uses = c.doors.includes('songs'); return { c, i, uses, score: Math.round(style + rate * 25 + views * 25 + (uses ? 15 : 0)) }; }).sort((a, b) => b.score - a.score || b.c.median - a.c.median);
   for (const { c, i, uses, score } of all) { const k = town.get(c.city) ?? 0; if (k >= 2) continue; town.set(c.city, k + 1); out.push({ code: c.code, name: c.name, cc: c.cc, city: CITIES[c.city].name, niche: c.niche, median: c.median, score, why: [i >= 0 ? `films ${c.niche}` : '', `${short(c.median)} views`, uses ? 'uses songs' : ''].filter(Boolean).join(', ') }); if (out.length >= n) break; }
   return { fit: all.filter(x => x.i >= 0).length, all: all.length, list: out };
 }
@@ -24,7 +26,6 @@ export function answer(x: Collab, c: Creator, now: number): { a: Answer; views: 
   const r = rng(hash(x.id + c.code)), t1 = x.at + (0.06 + r() * 0.5) * x.secs * 1000, yes = r() < 0.76, t2 = t1 + (0.1 + r() * 0.32) * x.secs * 1000, does = r() < 0.88, v = c.median * (0.7 + r() * 1.1);
   return now < t1 ? { a: 'waiting', views: 0 } : !yes ? { a: 'no', views: 0 } : now < t2 || !does ? { a: 'yes', views: 0 } : { a: 'posted', views: Math.round(v * Math.min(1, (now - t2) / (x.secs * 250))) };
 }
-export const songById = (id: string) => SONGS.find(s => s.id === id);
 
 const L = (l: Lang) => LANGS.indexOf(l), put = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const ASK = ['{artist} wants to work with you', '{artist} vrea să lucreze cu tine', '{artist} veled szeretne dolgozni', '{artist} иска да работи с теб', '{artist} will mit dir arbeiten', '{artist} vuole lavorare con te', '{artist} veut travailler avec toi', '{artist} quiere trabajar contigo', '{artist} chce z tobą pracować'];

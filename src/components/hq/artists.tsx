@@ -4,7 +4,7 @@ import { Count, Face, Flag, Icon, act, ago } from '@/components/ui';
 import { PLANS, collabText, type Answer, type Plan } from '@/lib/collab';
 import { photo } from '@/lib/media';
 import { short } from '@/lib/i18n';
-import { Disc, TONE } from './content';
+import { Disc, toneOf } from './content';
 import { Err, Head, Score, Wait, n0, toast, useHq, usePart } from './bits';
 
 type Pick = { code: string; name: string; cc: string; city: string; niche: string; median: number; score: number; why: string };
@@ -21,7 +21,7 @@ export function Artists() {
   return (
     <>
       <Head title="Artists" /><Err text={error} />
-      <div className="noscroll -mx-4 flex gap-4 overflow-x-auto px-4 py-1.5 md:-mx-1.5 md:grid md:grid-cols-2 md:px-1.5 xl:grid-cols-4">{d.songs.map(x => <button key={x.id} type="button" aria-pressed={x.id === song} onClick={() => setSong(x.id)} className="group relative isolate flex aspect-[4/5] w-[230px] shrink-0 flex-col justify-end overflow-hidden rounded-[24px] p-5 text-left opacity-60 transition hover:opacity-90 aria-pressed:opacity-100 aria-pressed:shadow-[0_0_0_2px_#000,0_0_0_4.500px_var(--a)] md:w-auto"><img src={photo(TONE[x.id]?.[2] ?? 'galmoon')} alt="" className="absolute inset-0 -z-20 size-full object-cover" /><i className="absolute inset-0 -z-10" style={{ background: `linear-gradient(180deg, ${TONE[x.id]?.[1]}55, rgb(0 0 0/.25) 35%, rgb(0 0 0/.92))` }} /><Disc id={x.id} className="!absolute right-4 top-4 !w-[86px] shadow-2xl" /><b className="big text-[34px]">{x.artist}</b><span className="mt-1.5 text-[16px] font-medium">{x.title}</span><span className="mt-2.5 flex min-h-5 flex-wrap items-center gap-1.5 text-[14px] text-white/80">{x.cc ? x.cc.map((k: string) => <Flag key={k} cc={k} w={19} />) : 'All of Europe'}</span><span className="mt-2.5 text-[14px] text-white/80"><b className="tab text-[17px] text-white">{n0(x.fit)}</b> creators with the right style</span></button>)}</div>
+      <div className="noscroll -mx-4 flex gap-4 overflow-x-auto px-4 py-1.5 md:-mx-1.5 md:px-1.5">{d.songs.map(x => <button key={x.id} type="button" aria-pressed={x.id === song} onClick={() => setSong(x.id)} className="group relative isolate flex aspect-[4/5] w-[230px] shrink-0 md:w-[252px] flex-col justify-end overflow-hidden rounded-[24px] p-5 text-left opacity-60 transition hover:opacity-90 aria-pressed:opacity-100 aria-pressed:shadow-[0_0_0_2px_#000,0_0_0_4.500px_var(--a)]"><img src={photo(toneOf(x.id)[2])} alt="" className="absolute inset-0 -z-20 size-full object-cover" /><i className="absolute inset-0 -z-10" style={{ background: `linear-gradient(180deg, ${toneOf(x.id)[1]}55, rgb(0 0 0/.25) 35%, rgb(0 0 0/.92))` }} /><Disc id={x.id} className="!absolute right-4 top-4 !w-[86px] shadow-2xl" /><b className="big text-[34px]">{x.artist}</b><span className="mt-1.5 text-[16px] font-medium">{x.title}</span><span className="mt-2.5 flex min-h-5 flex-wrap items-center gap-1.5 text-[14px] text-white/80">{x.cc ? x.cc.map((k: string) => <Flag key={k} cc={k} w={19} />) : 'All of Europe'}</span><span className="mt-2.5 text-[14px] text-white/80"><b className="tab text-[17px] text-white">{n0(x.fit)}</b> creators with the right style</span></button>)}</div>
 
       <div className="mt-10 grid grid-cols-1 gap-x-14 gap-y-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div className="space-y-8">

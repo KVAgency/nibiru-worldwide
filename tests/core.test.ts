@@ -5,7 +5,12 @@ import { clipPay, commission, levelFor } from '../src/lib/brand.ts';
 import { addressOf } from '../src/lib/posts.ts';
 import { apply, dropNow, fresh, heat, moves, newCreator, tick, totals, type Row } from '../src/lib/store.ts';
 import { fitScore } from '../src/lib/score.ts';
-import { answer, collabText, match, songById } from '../src/lib/collab.ts';
+import { answer, collabText, match } from '../src/lib/collab.ts';
+import { PLANS, season } from '../src/lib/plan.ts';
+import { sheetNow } from '../src/lib/pnl.ts';
+import { newest } from '../src/lib/sources.ts';
+import { pathNow } from '../src/lib/steps.ts';
+import { RULES, STEPS, applyLabel, factsOf, gatesOf, moneyOf, readStreams, songCard, songsNow, verdict } from '../src/lib/label.ts';
 import { adNow, adRows } from '../src/lib/adrun.ts';
 import { adText, AD_LANGS } from '../src/lib/ads.ts';
 import { LANGS } from '../src/lib/geo.ts';
@@ -50,7 +55,7 @@ test('post links are recognised, others refused', () => {
 test('recommendations come from the table', () => { const s = fresh(), m = moves(s); assert.equal(m.length, 3); assert.equal(heat(s).length, 10); console.log(m.map(x => `${x.title} | ${x.why}`).join('\n')); });
 
 test('an artist gets creators only where the song is open, at most two per city', () => {
-  const s = fresh(), song = songById('granita')!, m = match([...s.creators.values()], song, 40), open = ['RO', 'MD', 'BG', 'HU', 'RS', 'SK'];
+  const s = fresh(), song = { id: 'granita', step: 3 }, m = match([...s.creators.values()], song, 40), open = ['RO', 'MD', 'BG', 'HU', 'RS', 'SK'];
   assert.equal(m.list.length, 40); assert.ok(m.list.every(x => open.includes(x.cc))); const town: Record<string, number> = {}; for (const x of m.list) town[x.city] = (town[x.city] ?? 0) + 1; assert.ok(Math.max(...Object.values(town)) <= 2);
   assert.ok(m.list.every((x, i) => !i || m.list[i - 1].score >= x.score));
 });
@@ -73,4 +78,33 @@ test('insults stay off the big screen, normal names pass', () => {
   const turn = (s: string) => s.replace(/[a-zA-Z]/g, c => { const b = c < 'a' ? 65 : 97; return String.fromCharCode(((c.charCodeAt(0) - b + 13) % 26) + b); });
   for (const n of ['Qvpx', 'S h p x', 'Z.H.V.R', 'Chynnn', 'Cravf Obl', 'shpx3e']) assert.equal(rude(turn(n)), true, n);
   for (const n of ['Lena Films', 'Alexandru Pop', 'Ana Maria', 'Futura Beats', 'Analia', 'Sexton Mihai', 'Curvature', 'Dickson', 'Sussex Boys', 'Mikołaj', 'Apulia Nights', 'Ştefan', 'Cocktail Club']) assert.equal(rude(n), false, n);
+});
+
+test('every song splits to 100, climbs only through open gates, and its money adds up', () => {
+  const s = fresh(), now = Date.now();
+  for (const t of s.tracks.values()) {
+    assert.equal(t.split.reduce((a, p) => a + p.pct, 0), 100, t.id); const x = songCard(s, t, now), m = x.m;
+    assert.ok(Math.abs(m.into - (m.streams + m.tickets + m.shows)) < 1e-6); assert.ok(m.price <= RULES.cap, `${t.id} pays ${m.price}`);
+    assert.ok(Math.abs(m.into - m.spent - m.dist - m.share - m.parts.filter(p => p.role !== 'Label').reduce((a, p) => a + p.eur, 0) - m.left) < 1e-6, `${t.id} leaks money`);
+    if (x.say === 'climb') assert.ok(x.gates.every(g => g.ok), t.id);
+  }
+  assert.ok(songsNow(s).every(x => x.step > 0)); assert.equal(STEPS.length, 5);
+});
+test('a song never pays creators more than half of what its views are worth', () => {
+  const s = fresh(), t = s.tracks.get('tren')!, f = factsOf(s, t, Date.now()), m = moneyOf(f, t); assert.ok(m.price <= (m.worth * RULES.half) / 100 + 0.005); assert.ok(gatesOf(f, m, 3).length === 3); assert.ok(['climb', 'wait'].includes(verdict(t, gatesOf(f, m, 3), Date.now())));
+});
+test('a streams report is read line by line, and the same day is never counted twice', () => {
+  const s = fresh(), r = readStreams('song,country,day,streams\ntren,HU,2026-12-11,620,0.98\nUltimul tren;RO;2026-12-11;1 500\nnothing,RO,2026-12-11,5\ntren,XX,2026-12-11,5', s); assert.equal(r.list.length, 2); assert.equal(r.list[1].n, 1500); assert.equal(r.bad, 3);
+  const total = () => factsOf(s, s.tracks.get('tren')!, 2e12, true).streams.reduce((a, x) => a + x.n, 0); applyLabel(s, row(1, 'streams', { list: r.list })); assert.equal(total(), 2120); applyLabel(s, row(2, 'streams', { list: r.list })); assert.equal(total(), 2120);
+});
+test('copies of a sound add up, copies of a recording do not', () => {
+  const j = { items: [{ date: '2', plots: [{ identifier: 'a', value: 10 }, { identifier: 'b', value: 5 }] }, { date: '1', plots: [{ identifier: 'a', value: 9 }, { identifier: 'c', value: 2 }] }] };
+  assert.equal(newest(j, 'sum'), 17); assert.equal(newest(j, 'max'), 10); assert.equal(newest(null, 'sum'), undefined);
+});
+test('the season planner gives the numbers we say out loud', () => {
+  assert.deepEqual([season(PLANS.low).tickets, season(PLANS.middle).tickets, season(PLANS.high).tickets], [2000, 12000, 25000]); const x = season(PLANS.middle); assert.equal(x.sales, 1440000); assert.ok(Math.abs(x.cost - 138215) < 1); assert.ok(Math.abs(x.freshPct - 19.2) < 0.1);
+  const n = sheetNow(fresh(), false, Date.now()); assert.ok(Math.abs(n.sales - n.cost - n.left) < 1e-6); assert.ok(n.pct > 3 && n.pct < 20, String(n.pct));
+});
+test('onboarding: every step holds at most as many people as the one before', () => {
+  const s = fresh(); for (const p of ['creator', 'clipper', 'artist'] as const) { const x = pathNow(s, p, false, Date.now()); assert.ok(x.all > 0, p); for (let i = 1; i < 6; i++) assert.ok(x.stops[i].reach <= x.stops[i - 1].reach, `${p} ${i}`); assert.equal(x.stops.reduce((a, y) => a + y.here, 0), x.all); }
 });

@@ -52,8 +52,8 @@ export function seedCreators(): Creator[] {
   const boost: Record<string, number> = { GB: 0.9, RO: 0.8, HU: 0.7, DE: 0.5, BG: 0.5, IT: 0.3, PL: 0.3 };
   const order = out.map(c => ({ c, w: Math.log(c.median) * 0.55 + (boost[c.cc] ?? 0) + normal(r) * 1.5 })).sort((a, b) => b.w - a.w);
   order.forEach(({ c }, i) => {
-    c.tickets = c.sold = Math.max(0, Math.round(470 / Math.pow(i + 1.6, 0.86) - 0.55 + (r() - 0.5) * 0.7));
-    c.seeded = c.tickets; c.posts = c.tickets ? 1 + Math.floor(r() * 7) : Math.floor(r() * 3); c.views = Math.round(c.posts * c.median * (0.6 + r() * 0.8));
+    c.tickets = c.sold = Math.max(0, Math.round(560 / Math.pow(i + 1.6, 0.92) - 1.25 + (r() - 0.5) * 0.7));
+    c.seeded = c.tickets; c.posts = c.tickets ? 1 + Math.floor(r() * 7) : r() < 0.34 ? 1 + Math.floor(r() * 2) : 0; c.views = Math.round(c.posts * c.median * (0.6 + r() * 0.8));
     const e = eventById(c.ev); c.eur = c.tickets * e.eur; c.earned = commission(0, c.tickets, e.eur);
     c.clicks = Math.round(c.tickets / convOf(c.cc, c.format) + c.posts * (4 + r() * 30)); c.missions = c.posts ? Math.floor(r() * 5) : 0; c.views = Math.max(c.views, Math.round(c.clicks * (17 + r() * 26)));
   });

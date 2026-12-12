@@ -15,6 +15,7 @@ const W = {
   tickets: ['Tickets', 'Bilete', 'Jegyek', 'Билети', 'Tickets', 'Biglietti', 'Billets', 'Entradas', 'Bilety'],
   clicks: ['Clicks', 'Clicuri', 'Kattintások', 'Кликове', 'Klicks', 'Clic', 'Clics', 'Clics', 'Kliknięcia'],
   tonext: ['{level} in {x}', '{level} peste {x}', 'Még {x}: {level}', '{level} след {x}', '{level} in {x}', '{level} tra {x}', '{level} dans {x}', '{level} en {x}', '{level} za {x}'],
+  per1000: ['{x} for 1,000 views', '{x} la 1.000 de vizualizări', '{x} / 1000 megtekintés', '{x} за 1000 гледания', '{x} pro 1.000 Aufrufe', '{x} ogni 1.000 visualizzazioni', '{x} pour 1 000 vues', '{x} por 1.000 visitas', '{x} za 1000 wyświetleń'],
   pervideo: ['{x} a video', '{x} pe video', '{x} / videó', '{x} на видео', '{x} pro Video', '{x} a video', '{x} par vidéo', '{x} por vídeo', '{x} za film'],
   openin: ['Open in', 'Deschisă în', 'Elérhető itt', 'Отворена в', 'Offen in', 'Aperta in', 'Ouvert en', 'Abierta en', 'Otwarta w'],
   review: ['What can I do better?', 'Ce pot face mai bine?', 'Mit csináljak jobban?', 'Какво мога да подобря?', 'Was kann ich besser machen?', 'Cosa posso fare meglio?', 'Que puis-je améliorer ?', '¿Qué puedo mejorar?', 'Co mogę zrobić lepiej?'],

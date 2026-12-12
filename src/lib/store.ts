@@ -15,14 +15,15 @@ import { fitScore, review } from './score.ts';
 import { rng, hash, normal } from './rand.ts';
 import { seedLeads, videos } from './hq.ts';
 import type { Ad } from './adrun.ts';
-import { match, songById, type Collab } from './collab.ts';
+import { match, type Collab } from './collab.ts';
+import { applyLabel, seedLabel, songOf } from './label.ts';
 import { GAPS, type Lead } from './outreach.ts';
 import type { Stage } from './names.ts';
 
 export type Row = { id: number; type: string; data: Record<string, any>; at: number };
-export type Sale = { id: string; code: string; link?: string; ev: string; qty: number; eur: number; cc: string; city: string; via: string; at: number; demo: boolean; self?: boolean; paid?: number };
+export type Sale = { id: string; code: string; link?: string; ev: string; qty: number; eur: number; cc: string; city: string; via: string; at: number; demo: boolean; self?: boolean; paid?: number; song?: string };
 export type Link = { slug: string; code: string; to: string; platform: string; format: string; title: string; clicks: number; tickets: number; eur: number; at: number; demo?: boolean };
-export type Post = { id: string; code: string; url: string; platform: string; title: string; thumb?: string; views: number; live: boolean; link?: string; clip?: string; status: 'counting' | 'paid'; pay: number; at: number };
+export type Post = { id: string; code: string; url: string; platform: string; title: string; thumb?: string; views: number; live: boolean; link?: string; clip?: string; song?: string; status: 'counting' | 'paid'; pay: number; at: number };
 export type Drop = { id: string; ev: string; kind?: string; words?: Record<string, [string, string]>; title: string; text: string; scope: string; at: number; secs: number; people: number; wave: number[]; curve: { posts: number[]; views: number[]; tickets: number[] }; cities: number };
 export type Moment = { kind: 'join' | 'level' | 'post' | 'clip' | 'drop' | 'flag'; text: string; at: number; code?: string; city?: number; demo: boolean };
 export type Mail = { id: string; to: string; code?: string; flow: string; subject: string; body: string; status: 'waiting' | 'sent' | 'failed' | 'app'; why?: string; at: number };
@@ -65,12 +66,12 @@ export function fresh() {
     days: (() => { const bp = list.filter(c => eventById(c.ev).world === 'bp').reduce((a, c) => a + c.tickets, 0), x = seedDays(bp, 9, { 40: 6.5, 39: 3, 2: 8, 1: 4, 0: 2.2 }), y = seedDays(total - bp, 31, { 24: 5, 23: 2.4, 10: 4.5, 9: 2 }); return x.map((v, i) => ({ bp: v, nb: y[i] })); })(), sims: [] as { from: number; to: number; next: number }[], base: T0, real: [] as Row[], seeded: total,
     leads: new Map<string, Lead>(seedLeads(list).map(l => [l.id, l])), rights: new Map<string, { status: 'asked' | 'yes' | 'no'; at: number; code?: string }>(), ads: [] as Ad[], payouts: new Map<string, { paid: number; ok: boolean }>(),
     notes: [] as { code: string; text: string; at: number }[], mails: [] as Mail[], subs: new Map<string, Sub>(), conf: {} as Record<string, any>,
-    ideas: [...IDEAS], lines: new Map<string, Record<string, Record<string, string>>>(), collabs: [] as Collab[], ai: { day: '', n: 0 },
+    ...seedLabel(T0), rules: new Map<string, number>(), nudges: new Map<string, number>(), night: null as null | { at: number; youtube: number; songs: number; climb: string[]; stop: string[]; wrote: number }, ideas: [...IDEAS], lines: new Map<string, Record<string, Record<string, string>>>(), collabs: [] as Collab[], ai: { day: '', n: 0 },
   };
   // One finished ad run and a few answers about ad rights, so the Winners page has a history on the first visit.
   const won = videos(s as State).filter(v => v.demo && v.grade === 'winner' && v.code !== 'LENA-7K').sort((x, y) => y.gain - x.gain), v = won[0];
   ([['yes', 0], ['yes', 1], ['asked', 2], ['yes', 4], ['asked', 5], ['yes', 7]] as const).forEach(([status, i]) => { if (won[i]) s.rights.set(won[i].id, { status, at: T0 - (i + 2) * 36e5 }); });
-  { const song = songById('granita')!; s.collabs.push({ id: 'c1', song: song.id, plan: 'duet', eur: 60, at: T0 - 6 * 864e5, secs: 3 * 86400, asked: match(list, song, 14).list.map(x => x.code), said: {} }); }
+  { const song = { id: 'granita', step: 3 }; s.collabs.push({ id: 'c1', song: song.id, plan: 'duet', eur: 60, at: T0 - 6 * 864e5, secs: 3 * 86400, asked: match(list, song, 14).list.map(x => x.code), said: {} }); }
   // Lena is the creator the team opens first: three friends she brought in, two finished missions, four posts.
   const mates = list.filter(c => c.cc === 'GB' && c.code !== 'LENA-7K' && !c.by), near = [mates.find(c => c.sold >= 9), mates.find(c => c.sold >= 4 && c.sold < 9), mates.find(c => c.sold === 2)]; near.forEach(c => { if (c) { c.by = 'LENA-7K'; c.inviteDone = c.sold >= INVITE.after; } });
   s.done.set('LENA-7K', new Set(['first', 'clip3']));
@@ -80,7 +81,7 @@ export function fresh() {
   return s;
 }
 export type State = ReturnType<typeof fresh>;
-const SHAPE = 17;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
+const SHAPE = 18;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
 type G = { shape: number; log: Log; s: State; last: number; seen: Set<number>; synced: number; busy: Promise<void> | null };
 const g = globalThis as unknown as { __ww?: G };
 const box = () => (g.__ww?.shape === SHAPE ? g.__ww : (g.__ww = { shape: SHAPE, log: makeLog(), s: fresh(), last: 0, seen: new Set(), synced: 0, busy: null }));
@@ -137,7 +138,7 @@ export function apply(s: State, r: Row): State {
     case 'sale': addSale(s, { ...(d as Sale), at, demo: false }); break;
     case 'post': { const c = s.creators.get(d.code); s.posts.push({ ...(d as Post), status: 'counting', pay: 0, at }); if (c) { c.posts++; c.views += d.views ?? 0; say('post', `${c.name} posted on ${d.platform}`, c); } break; }
     case 'views': { const p = s.posts.find(x => x.id === d.id), c = p && s.creators.get(p.code); if (p && c) { c.views += d.views - p.views; p.views = d.views; } break; }
-    case 'pay': { const p = s.posts.find(x => x.id === d.id), c = p && s.creators.get(p.code); if (p && c && p.status === 'counting') { p.status = 'paid'; p.pay = clipPay(p.views); c.earned += p.pay; } break; }
+    case 'pay': { const p = s.posts.find(x => x.id === d.id), c = p && s.creators.get(p.code); if (p && c && p.status === 'counting') { p.status = 'paid'; p.pay = d.eur ?? clipPay(p.views); c.earned += p.pay; } break; }
     case 'licence': { const c = s.creators.get(d.code); s.licences.push({ ...(d as Licence), at }); if (c) say('clip', `${c.name} took a clip`, c); break; }
     case 'mission': {
       const c = s.creators.get(d.code), m = s.missions.find(x => x.id === d.id); if (!c || !m) break;
@@ -148,9 +149,12 @@ export function apply(s: State, r: Row): State {
     case 'ideas': s.ideas.push(...(d.list as typeof s.ideas)); break;
     case 'lines': s.lines.set(d.id, d.lines); break;
     case 'ai': { const day = new Date(at).toISOString().slice(0, 10); if (s.ai.day !== day) s.ai = { day, n: 0 }; s.ai.n++; break; }
-    case 'collab': { s.collabs.push({ ...(d as Collab), at, said: {} }); say('drop', `${songById(d.song)?.artist ?? 'An artist'} asked ${d.asked.length} creators`); break; }
+    case 'collab': { s.collabs.push({ ...(d as Collab), at, said: {} }); say('drop', `${songOf(s, d.song)?.artist ?? 'An artist'} asked ${d.asked.length} creators`); break; }
     case 'collabsay': { const x = s.collabs.find(y => y.id === d.id); if (x) x.said[d.code] = d.yes ? 'yes' : 'no'; break; }
     case 'leave': { const c = s.creators.get(d.code); if (!c) break; Object.assign(c, { name: 'Former creator', left: true, status: 'paused', email: undefined, handle: undefined, keyHash: undefined }); s.mails = s.mails.filter(m => m.code !== c.code); s.moments = s.moments.filter(m => m.code !== c.code); for (const [id, x] of s.subs) if (x.code === c.code) s.subs.delete(id); break; }
+    case 'rules': s.rules.set(d.code, at); break;
+    case 'nudge': s.nudges.set(d.code, at); break;
+    case 'night': s.night = { ...(d as any), at }; break;
     case 'status': { const c = s.creators.get(d.code); if (c) c.status = d.status; break; }
     case 'drop': { const x = makeDrop(s, r); s.drops.push(x); say('drop', `Campaign sent: ${x.title}`); break; }
     case 'leads': for (const l of d.list as Lead[]) if (!s.leads.has(l.id)) s.leads.set(l.id, { ...l, at }); break;
@@ -167,6 +171,7 @@ export function apply(s: State, r: Row): State {
     case 'sub': s.subs.set(d.id, { ...(d as Sub), at }); break;
     case 'unsub': s.subs.delete(d.id); break;
     case 'conf': Object.assign(s.conf, d); break;
+    default: applyLabel(s, r); break;
     case 'sim': if (d.on) s.sims.push({ from: at, to: at + 10 * 60e3, next: at }); else for (const w of s.sims) w.to = Math.min(w.to, at); break;
   }
   return s;

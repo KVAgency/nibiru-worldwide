@@ -5,7 +5,7 @@ import { Copy, Film, Icon, ago } from '@/components/ui';
 import { askAI, Plat, Range, Sheet, toast } from '@/components/hq/bits';
 import { Energy, beatMedia } from '@/components/hq/content';
 import { ACCENT, CLIP, EVENTS, FORMATS, eventById } from '@/lib/brand';
-import { CLIPS, SONGS, bestBeat, clock } from '@/lib/content';
+import { CLIPS, bestBeat, clock } from '@/lib/content';
 import { countryName } from '@/lib/geo';
 import { CLIP_MEDIA, EVENT_MEDIA, cover, mediaFor, photo } from '@/lib/media';
 import { advice, kindName } from '@/lib/app-words';
@@ -22,7 +22,7 @@ export async function share(url: string, text: string, say: (s: string) => void,
 
 /** One link for one video: that is how every ticket finds its video. */
 export function NewLink({ start, onClose }: { start: Partial<Draft>; onClose: () => void }) {
-  const { d, lang, t, act, reload, origin } = useMe(), song = start.to?.startsWith('song:') ? SONGS.find(x => 'song:' + x.id === start.to) : undefined, [f, set] = useState<Draft>({ to: start.to ?? d.drop?.ev ?? d.me.ev, format: start.format ?? d.top ?? FORMATS[0], platform: start.platform ?? d.me.platform, title: start.title ?? '' }), [busy, setBusy] = useState(false), [url, setUrl] = useState(''), [qr, setQr] = useState(''), ev = eventById(f.to);
+  const { d, lang, t, act, reload, origin } = useMe(), song = start.to?.startsWith('song:') ? (d.songs as { id: string; title: string }[]).find(x => 'song:' + x.id === start.to) : undefined, [f, set] = useState<Draft>({ to: start.to ?? d.drop?.ev ?? d.me.ev, format: start.format ?? d.top ?? FORMATS[0], platform: start.platform ?? d.me.platform, title: start.title ?? '' }), [busy, setBusy] = useState(false), [url, setUrl] = useState(''), [qr, setQr] = useState(''), ev = eventById(f.to);
   const make = async () => { setBusy(true); const w = song ? song.title : adText(lang, hookOf(f.format)).hook, r = await act('link', { ...f, title: f.title || w }); setBusy(false); if (r.error) return toast(r.error, true); const u = `${origin}/l/${r.link.slug}`; setUrl(u); setQr(await QRCode.toDataURL(u, { margin: 1, width: 640 })); reload(); };
   const w = words(lang, f.format, { city: d.me.cityName, event: ev.name, dates: dates(lang, ev.from, ev.to), link: url });
   return (

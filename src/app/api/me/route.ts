@@ -7,9 +7,9 @@ import type { Creator } from '@/lib/seed';
 import { hash, rng } from '@/lib/rand';
 import { isTeam, langFor, me } from '@/lib/session';
 import { liveScore } from '@/lib/score';
-import { adEarn, dues, rightOf, songsNow, videos } from '@/lib/hq';
+import { adEarn, dues, rightOf, videos } from '@/lib/hq';
+import { STEPS, openIn, rulesNow, songsNow } from '@/lib/label';
 import { adNow } from '@/lib/adrun';
-import { TIERS, songOpen } from '@/lib/content';
 import { news } from '@/lib/news';
 import { aiOn } from '@/lib/ai';
 import { collabText } from '@/lib/collab';
@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
     won: mine.flatMap(v => { const r = rightOf(s, v, now); if (!r || r.status === 'no') return []; const a = [...s.ads].reverse().find(x => x.video === v.id), n = a && adNow(a, now); return [{ id: v.id, hook: v.hook, media: v.media, ev: v.ev, times: v.times, tickets: v.tickets, status: r.status, ad: a && n ? { langs: a.langs.length, done: n.done, stopped: !!a.stopped, tickets: n.tickets, seen: n.seen, creator: two(n.creator) } : null }]; }),
     sales: [...s.sales.filter(x => x.code === c.code && !x.self).slice(-12).reverse().map(x => ({ id: x.id, at: x.at, cc: x.cc, qty: x.qty, ev: x.ev, paid: x.paid ?? 0, link: x.link })), ...(c.demo && c.sold > 5 ? before(c) : [])].slice(0, 12),
     posts: posts.map(p => ({ ...p, worth: Math.min(CLIP.cap, two((p.views / 1000) * CLIP.eurPer1000)) })), licences: s.licences.filter(l => l.code === c.code).reverse(),
-    missions: s.missions.map(m => ({ ...m, done: done?.has(m.id) ?? false })), songs: songsNow(s).filter(x => songOpen(x, c.cc)), locked: songsNow(s).filter(x => !songOpen(x, c.cc)).map(x => ({ id: x.id, title: x.title, artist: x.artist, pay: x.pay, cc: TIERS[x.tier].cc })),
+    missions: s.missions.map(m => ({ ...m, done: done?.has(m.id) ?? false })), songs: songsNow(s).filter(x => openIn(x, c.cc) && (!x.perVideo || x.count < rulesNow(s).seats + 5 || s.collabs.some(y => y.song === x.id && y.asked.includes(c.code)))), share: rulesNow(s).share, repost: rulesNow(s).repost, reposts: s.reposts.filter(x => x.code === c.code && x.status === 'done').slice(-3).reverse().map(x => ({ id: x.id, by: x.by, song: s.tracks.get(x.song)?.title ?? '', at: x.at })), locked: songsNow(s).filter(x => !openIn(x, c.cc)).map(x => ({ id: x.id, title: x.title, artist: x.artist, pay: x.pay, cc: STEPS[x.step - 1].cc })),
     friends: friends.map(x => ({ name: x.name, city: CITIES[x.city].name, cc: x.cc, sold: x.sold })), here: [...s.creators.values()].filter(x => x.city === c.city).length,
     level: s.moments.filter(m => m.code === c.code && m.kind === 'level').at(-1)?.at ?? 0, mails: s.mails.filter(m => m.code === c.code && m.flow === 'team').slice(-5).reverse().map(m => ({ id: m.id, body: m.body, at: m.at })),
     money: { earned: two(c.earned + ads), paid: due?.paid ?? 0, due: due?.due ?? 0, ok: due?.status === 'approved', by: { tickets: two(Math.max(0, c.earned - clips - tasks - inv)), clips, missions: tasks, friends: inv, ads } },

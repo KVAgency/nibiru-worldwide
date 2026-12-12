@@ -3,7 +3,7 @@ import { CITIES, COUNTRIES, inEurope } from './geo.ts';
 import { FORMATS, NICHES, eventById } from './brand.ts';
 import { mediaFor, type Media } from './media.ts';
 import { hash, normal, pick, rng } from './rand.ts';
-import { CLIPS, SONGS, songOpen } from './content.ts';
+import { CLIPS } from './content.ts';
 import { T0, type Creator } from './seed.ts';
 import { convOf } from './market.ts';
 import type { State } from './store.ts';
@@ -83,14 +83,6 @@ export function dues(s: State, real: boolean): Due[] {
 const demoPaid = (c: Creator) => { const days = Math.max(0, (Date.UTC(2026, 11, 1) - c.joined) / 864e5), all = Math.max(1, (T0 - c.joined) / 864e5); return Math.round(((c.earned * Math.min(1, days / all)) / 1.6) * 100) / 100; };
 
 /* ---------- songs and clips ---------- */
-/** The team opens a song country by country. Their choice wins over the starting tier. */
-export const songsNow = (s: State) => SONGS.map(x => ({ ...x, tier: ((s.conf.tier ?? {})[x.id] ?? x.tier) as 1 | 2 | 3 }));
-export function songStats(s: State, real: boolean) {
-  const by = songsNow(s).map(x => ({ ...x, videos: 0, views: 0, opens: 0, cc: {} as Record<string, number> }));
-  if (!real) for (const c of s.creators.values()) { if (!c.demo || !c.posts) continue; const h = hash('song' + c.code); if (h % 10 > 2) continue; const open = SONGS.map((x, i) => (songOpen(x, c.cc) ? by[i] : null)).filter(x => !!x); if (!open.length) continue; const x = open[(h >>> 8) % open.length]; x.videos++; x.views += c.median; x.opens += Math.round(c.median * (0.008 + ((h >>> 16) % 9) / 1000)); x.cc[c.cc] = (x.cc[c.cc] ?? 0) + c.median; }
-  for (const l of s.links.values()) { const x = l.to.startsWith('song:') ? by.find(y => y.id === l.to.slice(5)) : undefined, c = s.creators.get(l.code); if (x && c) { x.videos++; x.opens += l.clicks; x.cc[c.cc] ??= 0; } }
-  return by.map(x => ({ ...x, cc: Object.entries(x.cc).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([cc, v]) => ({ cc, v })) }));
-}
 export function clipStats(s: State, real: boolean) {
   return CLIPS.map(k => { const h = hash('clip' + k.id); let taken = s.licences.filter(l => l.clip === k.id).length, posted = s.posts.filter(p => p.clip === k.id).length, views = s.posts.filter(p => p.clip === k.id).reduce((a, p) => a + p.views, 0); if (!real) { const n = 38 + (h % 170); taken += n; posted += Math.round(n * 0.64); views += Math.round(n * 0.64 * (9000 + (h >>> 9) % 22000)); } return { id: k.id, taken, posted, views }; });
 }
