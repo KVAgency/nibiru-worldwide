@@ -10,7 +10,7 @@ Hackstage 2026 entry by Alex and Darius. A working prototype, not an official fe
 
 | Part | Address | What it does |
 |---|---|---|
-| Public | `/`, `/join`, `/c/<code>`, `/s/<song>`, `/buy` | Sign-up in four steps, a page for every creator and every song in the visitor's language, a test checkout |
+| Public | `/`, `/join`, `/<name>`, `/s/<song>`, `/buy`, `/review` | A quiz that scores a creator by posts a day, followers and views, a page for every creator and every song in the visitor's language, a test checkout, all links on one page |
 | Creator app | `/app` | One recommended idea at a time, links, missions, line-up, songs, friends, wallet, notifications. Installs on the phone |
 | Artists | `/artists`, `/artist`, `/split/<id>` | Send a song and its 15 seconds, everybody who made it says yes to the split, the song climbs five steps, repost creators, see the money |
 | Big screen | `/stage` | A QR code for the room. Whoever signs up sees their pass drop onto the screen |
@@ -25,13 +25,16 @@ Hackstage 2026 entry by Alex and Darius. A working prototype, not an official fe
 5. A video filmed from a recommendation has a link that remembers the idea. The creator who had it gets 1% of every ticket the others sell with it.
 6. A song starts with ten paid videos. It opens in the next countries only when three gates are passed: viewers who tap, people who use it for free, and cost earned back. Nobody is paid before the split between artist, producer and label adds up to 100 and everybody has said yes.
 7. A campaign ("a new name is on the line-up") reaches every creator in their language, by app, notification and email, with text and link ready to post.
+8. Five levels, by tickets sold: Insider 5%, Performer 7.5% from 25, Elite Performer 10% from 50, All-Star Performer 12.5% from 150, Brand Ambassador 15% from 300.
+9. Every creator has their own link for a song. It counts who opened the song and who went on to Spotify, Apple Music or YouTube Music. The platforms do not say who listened, so plays per creator are an estimate and marked as one.
 
 ## What is real and what is sample
 
-Real: sign-up, login, links, clicks, test sales, commissions, levels, recommendations, notifications, campaigns, song uploads, splits, stream reports, the nightly job that reads YouTube and Soundcharts, Claude's texts when a key is set.
+Real: the quiz, login, links, clicks, test sales, commissions, levels, recommendations, notifications, campaigns, song uploads, splits, stream reports, the nightly job that reads YouTube and Soundcharts, Claude's texts when a key is set.
+
 Real names: ten artists and songs of Global Records, with their release dates, links and the views of the official video on 12 December 2026 (`src/lib/roster.ts`). The 30 seconds are streamed from Apple Music and link to it; nothing is stored here. All videos, taps, streams and euros around them are sample numbers.
 
-Sample: 1,250 invented creators with invented sales, marked in the interface and removable with one switch. Invented creators answer a recommendation and film a new song by themselves, so both flows can be shown in a minute; real people always answer in their own app. With the sample switched off, only real clicks, posts, streams and sales are counted. Rates, gifts and song rules are drafts for the organiser and the label. No real person's data is in the sample.
+Sample: about 1,280 invented creators with invented sales, marked in the interface and removable with one switch. Invented creators answer a recommendation and film a new song by themselves, so both flows can be shown in a minute; real people always answer in their own app. With the sample switched off, only real clicks, posts, streams and sales are counted. Rates, gifts and song rules are drafts for the organiser and the label. One sample account carries the name, a photo and the public follower numbers of Selly; its sales are invented and every page with it says so.
 
 ## Run it
 
@@ -43,7 +46,7 @@ npm run dev
 Opens on http://localhost:3400. Everything works without keys: the ledger is then a file in `.data/`. The optional settings are explained in `.env.example`.
 
 ```
-npm test          24 tests for levels, money, matching, winners, recommendations, songs, margins and names
+npm test          32 tests for the quiz, levels, money, matching, winners, recommendations, songs, artists, margins and names
 npm run build
 ```
 
@@ -65,7 +68,7 @@ Pictures, films, flags and type: see [docs/CREDITS.md](docs/CREDITS.md).
 
 ## Datasets
 
-138 cities with coordinates and size class, written for this project. Country shapes from Natural Earth (public domain). Towns on the pass from GeoNames (CC BY 4.0). Public follower numbers of the sample account: YouTube and creatordb.app, December 2026. The sample creators are generated from a fixed seed in `src/lib/seed.ts`.
+138 cities with coordinates and size class, written for this project. Country shapes from Natural Earth (public domain). Towns on the pass from GeoNames (CC BY 4.0). Public follower numbers of the sample account: YouTube and creatordb.app, December 2026. Songs: the artist list of globalrecords.com, titles, dates and 30 second previews from Apple's search API, views of the official videos from the YouTube API, all on 12 December 2026. The sample creators are generated from a fixed seed in `src/lib/seed.ts`.
 
 ## AI
 

@@ -206,7 +206,7 @@ export const newId = (n = 6) => randomBytes(16).toString('base64url').replace(/[
 export const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const CYR: Record<string, string> = Object.fromEntries('а:a,б:b,в:v,г:g,д:d,е:e,ж:zh,з:z,и:i,й:y,к:k,л:l,м:m,н:n,о:o,п:p,р:r,с:s,т:t,у:u,ф:f,х:h,ц:ts,ч:ch,ш:sh,щ:sht,ъ:a,ь:y,ю:yu,я:ya'.split(',').map(x => x.split(':') as [string, string]));
 export const latin = (s: string) => ascii([...s.toLowerCase()].map(ch => CYR[ch] ?? ch).join(''));
-const RESERVED = new Set('app api artist artists buy c go hq i join l s split stage quiz invite admin login www'.split(' '));
+const RESERVED = new Set('app api artist artists buy c go hq i join l review s split stage quiz invite admin login www'.split(' '));
 const dash = (x: string, max: number) => { let b = ''; for (const w of latin(x).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean)) { if (b && b.length + 1 + w.length > max) break; b = b ? `${b}-${w}` : w.slice(0, max); } return b; };
 const free = (b: string, taken: (x: string) => boolean, next = '') => { if (!taken(b)) return b; if (next && !taken(`${b}-${next}`)) return `${b}-${next}`; for (let n = 2; ; n++) if (!taken(`${b}-${n}`)) return `${b}-${n}`; };
 /** The address of a creator is the name: /selly. The second Selly gets the city behind it. */
