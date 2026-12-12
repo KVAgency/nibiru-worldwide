@@ -55,6 +55,7 @@ const W = {
   caption: ['Caption', 'Descriere', 'Leírás', 'Описание', 'Beschreibung', 'Didascalia', 'Légende', 'Texto', 'Opis'],
   per100: ['Tickets per 100 clicks', 'Bilete la 100 de clicuri', 'Jegy / 100 kattintás', 'Билети на 100 клика', 'Tickets pro 100 Klicks', 'Biglietti ogni 100 clic', 'Billets pour 100 clics', 'Entradas por 100 clics', 'Bilety na 100 kliknięć'],
   paste: ['Paste the link of your post', 'Lipește linkul postării', 'Illeszd be a posztod linkjét', 'Постави линка на поста си', 'Link deines Posts einfügen', 'Incolla il link del post', 'Colle le lien de ta publication', 'Pega el enlace de tu publicación', 'Wklej link do posta'],
+  reposted: ['{x} reposted your video', '{x} ți-a repostat clipul', '{x} újraposztolta a videódat', '{x} сподели видеото ти', '{x} hat dein Video geteilt', '{x} ha ricondiviso il tuo video', '{x} a repartagé ta vidéo', '{x} ha compartido tu vídeo', 'Repost twojego filmu: {x}'],
   add: ['Add', 'Adaugă', 'Hozzáad', 'Добави', 'Hinzufügen', 'Aggiungi', 'Ajouter', 'Añadir', 'Dodaj'],
   yourposts: ['Your posts', 'Postările tale', 'A posztjaid', 'Твоите постове', 'Deine Posts', 'I tuoi post', 'Tes publications', 'Tus publicaciones', 'Twoje posty'],
   best: ['Best moment', 'Cel mai bun moment', 'A legjobb pillanat', 'Най-добрият момент', 'Bester Moment', 'Momento migliore', 'Meilleur moment', 'Mejor momento', 'Najlepszy moment'],

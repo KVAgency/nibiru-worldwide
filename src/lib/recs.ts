@@ -58,3 +58,9 @@ export const recEarn = (s: State, code: string, now: number) => s.recs.filter(r 
 export const whyFor = (s: State, r: Rec, c: Creator): { k: 'sells' | 'same'; x: string; cc: string } => { const x = convOf(c.cc, r.format) / MEAN; return { k: x >= 1.1 ? 'sells' : 'same', x: x.toFixed(1), cc: c.cc }; };
 /** Ideas waiting for this creator, newest first, until they film them. */
 export const ideasFor = (s: State, code: string, now: number) => s.recs.filter(r => r.codes.includes(code) && now - r.at < 21 * 864e5 && !madeFrom(s, r, code).length).sort((a, b) => b.at - a.at);
+/** Ideas for somebody nobody has picked yet, so the first screen is never empty: what sells best where they live, one of each kind. It becomes a real recommendation when they film it. */
+export function starters(s: State, c: Creator, all: (Seen & { grade: string })[]): Rec[] {
+  const did = new Set([...s.links.values()].filter(l => l.code === c.code && l.from).map(l => s.recs.find(r => r.id === l.from)?.hook)), best = new Map<string, { v: Seen; x: number }>();
+  for (const v of all) { if (v.grade !== 'winner' || v.code === c.code || did.has(v.hook)) continue; const x = (convOf(c.cc, v.format) / MEAN) * Math.min(3, v.times) * (v.ev === c.ev ? 1.6 : 1); if (x > (best.get(v.format)?.x ?? 0)) best.set(v.format, { v, x }); }
+  return [...best.values()].sort((a, b) => b.x - a.x).slice(0, 3).map(({ v }) => ({ ...recOf('w~' + v.id, v, [c.code], 60), at: c.joined }));
+}

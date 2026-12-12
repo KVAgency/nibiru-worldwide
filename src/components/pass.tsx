@@ -26,13 +26,13 @@ export async function dotMap(cv: HTMLCanvasElement, city: { lat: number; lng: nu
 }
 
 export type PassData = { name: string; city?: number; spot?: number; code?: string; level: number; lang?: Lang };
-export function Pass({ name, city, spot, code, level, lang = 'en', w = 320, strap = true, tilt = true, className = '' }: PassData & { w?: number | string; strap?: boolean; tilt?: boolean; className?: string }) {
-  const el = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), c = city === undefined ? undefined : CITIES[city], lv = LEVELS[level - 1], dark = level > 1;
+export function Pass({ name, city, spot, code, level, look = level, lang = 'en', w = 320, strap = true, tilt = true, className = '' }: PassData & { look?: number; w?: number | string; strap?: boolean; tilt?: boolean; className?: string }) {
+  const el = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), c = city === undefined ? undefined : CITIES[city], lv = LEVELS[level - 1], dark = look > 1;
   useEffect(() => { if (cv.current) dotMap(cv.current, c, dark, getComputedStyle(cv.current).getPropertyValue('--a').trim() || '#14ff2c').catch(() => {}); }, [c, dark]);
   useEffect(() => { const n = el.current; if (!n || !tilt || !matchMedia('(hover: hover)').matches) return; const mv = (ev: PointerEvent) => { const r = n.getBoundingClientRect(), x = (ev.clientX - r.left - r.width / 2) / innerWidth, y = (ev.clientY - r.top - r.height / 2) / innerHeight; n.style.setProperty('--ry', `${x * 34}deg`); n.style.setProperty('--rx', `${-y * 26}deg`); n.style.setProperty('--mx', `${50 + x * 160}%`); n.style.setProperty('--my', `${40 + y * 160}%`); }; addEventListener('pointermove', mv, { passive: true }); return () => removeEventListener('pointermove', mv); }, [tilt]);
   const words = (name.trim() || 'Your name').toUpperCase().split(/\s+/), lines = words.length > 1 ? [words[0], words.slice(1).join(' ')] : words, longest = Math.max(...lines.map(l => l.length)), fs = Math.min(25, 188 / Math.max(4, longest)), bars = [...(code ?? 'WORLDWIDE27')].flatMap(ch => [(ch.charCodeAt(0) % 3) + 1, (ch.charCodeAt(0) % 2) + 1, ((ch.charCodeAt(0) >> 2) % 3) + 1]);
   return (
-    <div ref={el} className={`pass text-left ${className}`} data-level={level} style={{ ['--w' as string]: typeof w === 'number' ? `${w}px` : w }} role="img" aria-label={`Pass of ${name || 'a new creator'}, ${lv.name}${c ? `, ${c.name}` : ''}`}>
+    <div ref={el} className={`pass text-left ${className}`} data-level={look} style={{ ['--w' as string]: typeof w === 'number' ? `${w}px` : w }} role="img" aria-label={`Pass of ${name || 'a new creator'}, ${lv.name}${c ? `, ${c.name}` : ''}`}>
       {strap && <i className="strap" />}
       <div className="face flex flex-col" style={{ padding: '6cqw' }}>
         <canvas ref={cv} width={700} height={560} className="absolute inset-x-0 -z-0 w-full" style={{ top: '13cqw', maskImage: 'linear-gradient(180deg, #000 52%, transparent 94%)' }} />

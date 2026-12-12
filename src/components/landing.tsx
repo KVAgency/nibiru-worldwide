@@ -49,7 +49,7 @@ export function Hero({ lang, dots, by, first }: { lang: Lang; dots: Dot[]; by?: 
           </form>
           <dl className="mt-9 grid grid-cols-[1.05fr_1.35fr_1fr_.8fr] gap-x-3 gap-y-5 sm:mt-12 sm:flex sm:flex-wrap sm:gap-x-10">{([[n.tickets, t.live[0]], [n.paid, t.live[1]], [n.creators, t.live[2]], [n.countries, t.live[3]]] as const).map(([v, l], i) => <div key={l}><dd className="big text-[clamp(1.55rem,3vw,2.9rem)]"><Count n={v} f={x => (i === 1 ? eur(Math.round(x), lang) : num(x, lang))} /></dd><dt className="mt-1 text-[13px] leading-tight text-soft sm:text-[15px]">{l}</dt></div>)}</dl>
         </div>
-        <div className="relative mx-auto mt-10 w-[min(78vw,348px)] md:mt-16"><div className="swing"><Pass name={name || tr(lang, 'ph').split(' ').slice(0, 2).join(' ')} level={name ? 2 : 1} spot={4} w="min(78vw, 348px)" lang={lang} /></div></div>
+        <div className="relative mx-auto mt-10 w-[min(78vw,348px)] md:mt-16"><div className="swing"><Pass name={name || tr(lang, 'ph').split(' ').slice(0, 2).join(' ')} level={1} look={name ? 2 : 1} spot={4} w="min(78vw, 348px)" lang={lang} /></div></div>
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-7 z-10 px-5 md:px-10" aria-live="polite">{toast && <div key={toast.id} className="pop glass mx-auto flex w-fit max-w-full items-center gap-3 rounded-full py-2 pl-3 pr-5 text-[15px]"><Flag cc={toast.cc} w={24} /><span className="truncate"><b>{toast.name}</b> <span className="text-soft">{toast.city}</span></span><span className="hidden text-soft sm:inline">{toast.qty} × {toast.ev}</span><b className="tab text-a">+{eur(toast.paid, lang)}</b></div>}</div>
     </section>

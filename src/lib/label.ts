@@ -25,7 +25,7 @@ export const rateOf = (cc: string) => RATE[cc] ?? 1.8;
 export const ROLES = ['Label', 'Artist', 'Producer', 'Songwriter', 'Guest artist'] as const;
 export type Part = { name: string; role: (typeof ROLES)[number]; pct: number; ok?: boolean };
 export type Artist = { id: string; name: string; city: string; genre: string; at: number; demo: boolean; keyHash?: string; email?: string; handle?: string; followers: number; lang?: string; left?: boolean };
-export type Track = { id: string; title: string; by: string; mood: string; step: number; at: number; stepAt: number; split: Part[]; demo: boolean; sound?: number; stopped?: number; why?: string; count?: number; sure?: string[]; shows?: number; isrc?: string; spotify?: number };
+export type Track = { id: string; title: string; by: string; mood: string; step: number; at: number; stepAt: number; split: Part[]; demo: boolean; sound?: number; stopped?: number; why?: string; count?: number; sure?: string[]; shows?: number; ran?: [step: number, at: number][]; isrc?: string; spotify?: number };
 export type Repost = { id: string; song: string; video: string; code: string; who: 'artist' | 'bigger' | 'festival'; by: string; status: 'asked' | 'done' | 'no'; at: number; url?: string; views: number };
 export type Streams = { song: string; cc: string; day: string; n: number; eur?: number };
 
@@ -58,12 +58,25 @@ export function seedLabel(T0: number) {
 /* ---------- what happened with a song ---------- */
 const MIX: Record<number, [string, number][]> = { 1: [['RO', 0.9], ['MD', 0.1]], 3: [['RO', 0.44], ['BG', 0.16], ['HU', 0.16], ['RS', 0.09], ['SK', 0.06], ['MD', 0.09]], 4: [['RO', 0.2], ['DE', 0.13], ['GB', 0.12], ['IT', 0.11], ['FR', 0.1], ['ES', 0.08], ['PL', 0.08], ['HU', 0.06], ['BG', 0.05], ['NL', 0.04], ['GR', 0.03]] };
 export type Facts = { paid: number; free: number; views: number; paidViews: number; taps: number; streams: { cc: string; views: number; n: number; eur: number }[]; tickets: number; sales: number; commission: number; reposts: number; shows: number; days: number };
+/** Invented creators pick up a song minutes after the label opens a step, so a climb can be watched live. Totals after each step: paid videos, free videos, views. */
+const GOAL = [[0, 0, 0], [10, 8, 45e3], [24, 47, 19e4], [40, 140, 64e4], [84, 1100, 294e4], [148, 1912, 81e5]], SECS = [0, 75, 90, 110, 130, 150];
+type Leg = { step: number; paid: number; free: number; views: number; plan: number; base: boolean };
+const likes = (t: Track) => { const r = t.demo ? raw.get(t.id) : undefined, g = rng(hash(t.id + 'like')); return r?.[9] ? { taps: r[9], stick: r[10], buy: r[11] } : { taps: 12 + g() * 2.5, stick: 40 + g() * 10, buy: 5 + g() * 0.8 }; };
+function legsOf(t: Track, now: number): Leg[] {
+  const r = t.demo ? raw.get(t.id) : undefined, end = Math.min(now, t.stopped ?? now), runs = t.ran ?? [], out: Leg[] = [], sum = [0, 0, 0];
+  if (r?.[6]) { const grow = t.stopped && !runs.length ? 1 : 1 + Math.max(0, (now - t.at) / 864e5 - r[5]) * (0.02 + r[4] * 0.004), x = [r[6], Math.round(r[7] * grow), Math.round(r[8] * grow)]; x.forEach((v, k) => (sum[k] = v)); out.push({ step: r[4], paid: x[0], free: x[1], views: x[2], plan: r[6], base: true }); }
+  runs.forEach(([step, at], i) => {
+    const p = Math.min(1, Math.max(0, (Math.min(end, runs[i + 1]?.[1] ?? end) - at) / (SECS[step] * 1000))), v = Math.max(0, (p - 0.06) / 0.94), by = [Math.min(1, p / 0.55), Math.min(1, Math.max(0, (p - 0.35) / 0.55)), (1 - Math.exp(-3 * v)) / (1 - Math.exp(-3))], all = GOAL[step].map((g, k) => Math.max(0, g - sum[k])), got = all.map((x, k) => Math.floor(x * by[k]));
+    if (all[2]) out.push({ step, paid: got[0], free: got[1], views: got[2], plan: Math.max(1, all[0] + all[1]), base: false }); got.forEach((x, k) => (sum[k] += x));
+  });
+  return out;
+}
 export function factsOf(s: State, t: Track, now: number, real = false): Facts {
-  const f: Facts = { paid: 0, free: 0, views: 0, paidViews: 0, taps: 0, streams: [], tickets: 0, sales: 0, commission: 0, reposts: s.reposts.filter(r => r.song === t.id && r.status === 'done').length, shows: t.shows ?? 0, days: Math.max(0, (now - t.at) / 864e5) }, r = raw.get(t.id), by = new Map<string, { views: number; n: number; eur: number }>(), at = (cc: string) => by.get(cc) ?? (by.set(cc, { views: 0, n: 0, eur: 0 }), by.get(cc)!);
-  if (r && t.demo && !real) {
-    const [, , , , first, days, paid, free, views, taps, stick, buy, reposts] = r, grow = t.stopped ? 1 : 1 + Math.max(0, (now - t.at) / 864e5 - days) * (0.02 + first * 0.004), g = rng(hash(t.id + 'mix')), mix = MIX[first < 3 ? 1 : first === 3 ? 3 : 4].map(([cc, w]) => [cc, w * (0.7 + g() * 0.6)] as const), sum = mix.reduce((a, [, w]) => a + w, 0) || 1;
-    f.paid = paid; f.free = Math.round(free * grow); f.views = Math.round(views * grow); f.paidViews = Math.round(f.views * Math.min(0.9, (paid / Math.max(1, paid + free)) * 2.6)); f.taps = Math.round((f.views * taps) / 1000); f.tickets = Math.round((f.taps * buy) / 1000); f.sales = f.tickets * 118; f.commission = f.sales * 0.058; f.reposts += reposts;
-    for (const [cc, w] of mix) { const v = (f.views * w) / sum, n = Math.round(((v * stick) / 1000) * (0.75 + g() * 0.5)); Object.assign(at(cc), { views: Math.round(v), n, eur: (n / 1000) * rateOf(cc) }); }
+  const f: Facts = { paid: 0, free: 0, views: 0, paidViews: 0, taps: 0, streams: [], tickets: 0, sales: 0, commission: 0, reposts: s.reposts.filter(r => r.song === t.id && r.status === 'done').length, shows: t.shows ?? 0, days: Math.max(0, (now - t.at) / 864e5) }, by = new Map<string, { views: number; n: number; eur: number }>(), at = (cc: string) => by.get(cc) ?? (by.set(cc, { views: 0, n: 0, eur: 0 }), by.get(cc)!);
+  const legs = real ? [] : legsOf(t, now), { taps, stick, buy } = likes(t);
+  if (legs.length) {
+    for (const l of legs) { const g = rng(hash(t.id + 'mix')), mix = MIX[l.step < 3 ? 1 : l.step === 3 ? 3 : 4].map(([cc, w]) => [cc, w * (0.7 + g() * 0.6)] as const), sum = mix.reduce((a, [, w]) => a + w, 0) || 1; f.paid += l.paid; f.free += l.free; f.views += l.views; for (const [cc, w] of mix) { const v = (l.views * w) / sum, n = Math.round(((v * stick) / 1000) * (0.75 + g() * 0.5)), y = at(cc); y.views += Math.round(v); y.n += n; y.eur += (n / 1000) * rateOf(cc); } }
+    f.paidViews = Math.round(f.views * Math.min(0.9, (f.paid / Math.max(1, f.paid + f.free)) * 2.6)); f.taps = Math.round((f.views * taps) / 1000); f.tickets = Math.round((f.taps * buy) / 1000); f.sales = f.tickets * 118; f.commission = f.sales * 0.058; if (t.demo) f.reposts += raw.get(t.id)?.[12] ?? 0;
   }
   for (const l of s.links.values()) if (l.to === 'song:' + t.id) { const c = s.creators.get(l.code); f.paid++; f.taps += l.clicks; if (c) at(c.cc); }
   for (const p of s.posts) if (p.song === t.id) { const c = s.creators.get(p.code); f.views += p.views; f.paidViews += p.views; if (c) at(c.cc).views += p.views; }
@@ -101,12 +114,13 @@ export function verdict(t: Track, gates: Gate[], now: number): 'climb' | 'stop' 
 const HOOKS: [string, Media][] = [['Sunset, last chorus', { p: 'sunset' }], ['The whole train sings it', { p: 'coast' }], ['Everybody knows this line', { v: 'hands', p: 'crowd' }], ['My city at night', { p: 'night' }], ['Two friends, one headphone', { p: 'people' }], ['First swim of the year', { p: 'island' }], ['Dancing on the promenade', { p: 'promenade' }], ['We waited for this drop', { v: 'smoke', p: 'night' }], ['Fireworks on the last beat', SCENE.fireworks], ['Five in the morning', SCENE.sunrise], ['The wheel, the sea, this song', { p: 'wheel' }], ['Packing for the beach', { p: 'camp' }]];
 export type SongVideo = { id: string; song: string; code: string; name: string; cc: string; city: string; hook: string; media: Media; views: number; taps: number; url?: string; repost?: Repost };
 export function songVideos(s: State, t: Track, now: number, n = 12): SongVideo[] {
-  const r = raw.get(t.id), open = STEPS[Math.max(0, t.step - 1)].cc, out: SongVideo[] = [], tagged = new Map(s.reposts.filter(x => x.song === t.id).map(x => [x.video, x]));
+  const out: SongVideo[] = [], tagged = new Map(s.reposts.filter(x => x.song === t.id).map(x => [x.video, x])), used = new Set<string>(), { taps } = likes(t), chief = s.artists.get(t.by)?.name ?? '', fit = new Set(t.sure ?? []);
   for (const p of s.posts) if (p.song === t.id) { const c = s.creators.get(p.code); if (c) out.push({ id: p.id, song: t.id, code: c.code, name: c.name, cc: c.cc, city: CITIES[c.city].name, hook: p.title, media: { p: 'people' }, views: p.views, taps: p.link ? (s.links.get(p.link)?.clicks ?? 0) : 0, url: p.url, repost: tagged.get(p.id) }); }
-  if (r && t.demo && r[6]) {
-    const cs = [...s.creators.values()].filter(c => c.demo && c.posts && (!open || open.includes(c.cc)) && c.status === 'approved').sort((a, b) => hash(t.id + a.code) - hash(t.id + b.code)).slice(0, Math.min(60, r[6])), made: SongVideo[] = [];
-    cs.forEach((c, i) => { const g = rng(hash(t.id + 'v' + c.code)), [hook, media] = HOOKS[(hash(t.id) + i * 5) % HOOKS.length], views = Math.round(c.median * (0.5 + g() * g() * 5)); made.push({ id: `${t.id}~${c.code}`, song: t.id, code: c.code, name: c.name, cc: c.cc, city: CITIES[c.city].name, hook, media, views, taps: Math.round((views * r[9] * (0.45 + g() * 1.3)) / 1000) }); });
-    made.sort((a, b) => b.taps - a.taps); let left = r[12]; const chief = s.artists.get(t.by)?.name ?? '';
+  for (const l of legsOf(t, now)) {
+    const open = STEPS[l.step - 1].cc, show = Math.min(l.base ? 60 : 30, l.plan), ten = l.step === 1 && !l.base ? (s.collabs.find(x => x.song === t.id && x.plan === 'first')?.asked ?? []) : [], key = (c: { code: string; niche: string }) => (ten.includes(c.code) ? ten.indexOf(c.code) / 1e6 : 1 + hash(t.id + c.code) / (fit.has(c.niche) ? 3 : 1));
+    const cs = [...s.creators.values()].filter(c => c.demo && c.posts && !used.has(c.code) && (!open || open.includes(c.cc)) && c.status === 'approved').sort((a, b) => key(a) - key(b)).slice(0, show), size = cs.map(c => c.median ** 0.6 * (0.5 + rng(hash(t.id + 'w' + c.code))() ** 2 * 5)), all = (size.reduce((a, x) => a + x, 0) * l.plan) / Math.max(1, cs.length);
+    const made = cs.slice(0, l.base ? show : l.paid + l.free).map((c, i): SongVideo => { const g = rng(hash(t.id + 'v' + c.code)), [hook, media] = HOOKS[(hash(t.id) + (used.size + i) * 5) % HOOKS.length], views = Math.round(l.base ? c.median * (0.5 + g() * g() * 5) : (l.views * size[i]) / all); return { id: `${t.id}~${c.code}`, song: t.id, code: c.code, name: c.name, cc: c.cc, city: CITIES[c.city].name, hook, media, views, taps: Math.round((views * taps * (0.45 + g() * 1.3)) / 1000) }; }); cs.forEach(c => used.add(c.code));
+    made.sort((a, b) => b.taps - a.taps); let left = l.base ? (raw.get(t.id)?.[12] ?? 0) : 0;
     made.forEach((v, i) => { const mine = tagged.get(v.id); if (mine) v.repost = mine; else if (left > 0 && i % 2 === 1) { left--; const who = i % 3 === 0 ? 'festival' : 'artist'; v.repost = { id: 'r' + v.id, song: t.id, video: v.id, code: v.code, who, by: who === 'festival' ? 'Beach, Please!' : chief, status: 'done', at: now - (i + 1) * 5 * 36e5, views: Math.round(v.views * (0.5 + (i % 5) * 0.22)) }; } }); out.push(...made);
   }
   return out.sort((a, b) => b.taps - a.taps).slice(0, n);
@@ -134,7 +148,7 @@ export function applyLabel(s: State, r: Row): boolean {
     case 'track': s.tracks.set(d.t.id, { ...d.t, at, stepAt: at, step: 0, demo: false }); say(`New song: ${d.t.title}`); return true;
     case 'sound': s.sounds.set(d.id, d.b64); if (t) t.sound = at; return true;
     case 'splitok': if (t?.split[d.i]) t.split[d.i].ok = true; return true;
-    case 'trackstep': if (t) { t.step = d.step; t.stepAt = at; t.stopped = undefined; t.why = undefined; say(`${t.title} is now in ${STEPS[d.step - 1].name}`); } return true;
+    case 'trackstep': if (t) { t.step = d.step; t.stepAt = at; t.ran = [...(t.ran ?? []), [d.step, at]]; t.stopped = undefined; t.why = undefined; say(`${t.title} is now in ${STEPS[d.step - 1].name}`); } return true;
     case 'trackstop': if (t) { t.stopped = at; t.why = d.why; } return true;
     case 'songcount': if (t) t.count = d.videos; return true;
     case 'show': if (t) t.shows = (t.shows ?? 0) + 1; return true;

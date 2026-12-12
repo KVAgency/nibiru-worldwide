@@ -22,7 +22,7 @@ export function Join({ lang, cc, name: n0, city: c0, per }: { lang: Lang; cc: st
   const put = (x: Partial<typeof f>) => set(o => ({ ...o, ...x })), ready = [f.name.trim().length > 1, f.city !== undefined, !!f.niche, !!f.followers && !!f.median && f.adult][step], spot = f.city === undefined ? undefined : Math.min(CITY_GOAL, per[f.city] + 1);
   async function send() { setBusy(true); setError(''); const r = await act('join', f); setBusy(false); if (r.error) setError(r.error); else setDone(r); }
   const chips = (opts: [string, number][], val: number, key: 'followers' | 'median') => <div className="mt-3 flex flex-wrap gap-2">{opts.map(([l, v]) => <button type="button" key={v} className="chip" aria-pressed={val === v} onClick={() => put({ [key]: v })}>{l}</button>)}</div>;
-  const pass = (w: string, level = 1) => <Pass name={f.name} city={f.city} spot={spot} code={done?.code} level={level} lang={lang} w={w} />;
+  const pass = (w: string, look = 1) => <Pass name={f.name} city={f.city} spot={spot} code={done?.code} level={1} look={look} lang={lang} w={w} />;
 
   return (
     <main lang={lang} className="relative isolate grid min-h-dvh md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

@@ -34,6 +34,7 @@ export function Home() {
       {d.mine.filter((x: any) => x.filmed > 0 || !x.done).slice(0, 1).map((x: any) => <Mine key={x.id} x={x} />)}
       {d.collab?.said && <Together />}
       {d.drop && <Drop />}
+      {d.reposts.filter((x: any) => d.now - x.at < 4 * 864e5).slice(0, 1).map((x: any) => <section key={x.id} data-world="gr" className="panel flex items-center gap-5 p-5"><Disc id={x.sid} className="!w-[76px] shrink-0 !rounded-[16px]" /><div className="min-w-0 flex-1"><h2 className="text-[18px] font-semibold leading-snug">{t('reposted', { x: x.by })}</h2><p className="mt-0.5 truncate text-[15.500px] text-soft">{x.song}, {ago(x.at, d.now)}</p></div><b className="big text-[38px] font-normal text-a">+{e(d.repost)}</b></section>)}
       {d.mails.slice(0, 2).map((x: any) => <section key={x.id} className="panel flex items-start gap-4 p-5"><span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/[.08]"><Icon n="mail" /></span><div><h2 className="text-[14.500px] text-soft">{t('team')}, {ago(x.at, d.now)}</h2><p className="mt-0.5 text-[17px] leading-snug">{x.body}</p></div></section>)}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
         {task && <MissionCard m={task} className="md:!min-h-0" />}

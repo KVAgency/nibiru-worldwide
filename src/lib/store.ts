@@ -79,7 +79,7 @@ export function fresh() {
   return s;
 }
 export type State = ReturnType<typeof fresh>;
-const SHAPE = 20;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
+const SHAPE = 21;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
 type G = { shape: number; log: Log; s: State; last: number; seen: Set<number>; synced: number; busy: Promise<void> | null };
 const g = globalThis as unknown as { __ww?: G };
 const box = () => (g.__ww?.shape === SHAPE ? g.__ww : (g.__ww = { shape: SHAPE, log: makeLog(), s: fresh(), last: 0, seen: new Set(), synced: 0, busy: null }));
@@ -93,7 +93,7 @@ export function addSale(s: State, x: Sale) {
   const c = s.creators.get(x.code); s.sales.push(x); if (!c) return;
   if (x.self) { s.moments.push({ kind: 'flag', text: `${c.name} bought with their own link. Not counted.`, at: x.at, code: c.code, city: c.city, demo: x.demo }); return; }
   const was = c.tickets; x.paid = commission(was, x.qty, x.eur / x.qty); c.earned += x.paid; c.tickets += x.qty; c.sold += x.qty; c.eur += x.eur; levelUp(s, c, was, x.at, x.demo);
-  const l = x.link ? s.links.get(x.link) : undefined; if (l) { l.tickets += x.qty; l.eur += x.eur; }
+  const l = x.link ? s.links.get(x.link) : undefined; if (l) { l.tickets += x.qty; l.eur += x.eur; if (l.to.startsWith('song:')) x.song = l.to.slice(5); }      // a ticket from a song link counts for the song
   const idea = l?.from ? s.recs.find(r => r.id === l.from) : undefined, o = idea && idea.code !== x.code ? s.creators.get(idea.code) : undefined;
   if (o && !o.left) { x.idea = o.code; x.ideaEur = Math.round(x.eur * IDEA.pct) / 100; o.earned += x.ideaEur; }      // the creator who had the idea
   const by = c.by ? s.creators.get(c.by) : undefined;
@@ -159,7 +159,7 @@ export function apply(s: State, r: Row): State {
     case 'touch': { const l = s.leads.get(d.id); if (!l) break; l.touches.push({ at, how: d.how }); if (l.stage === 'found') l.stage = 'contacted'; const gap = GAPS[l.touches.length - 1]; l.due = l.stage === 'contacted' && gap ? at + gap * 864e5 : undefined; break; }
     case 'stage': { const l = s.leads.get(d.id); if (!l) break; l.stage = d.stage as Stage; l.due = d.stage === 'replied' ? at : undefined; break; }
     case 'leadnote': { const l = s.leads.get(d.id); if (l) l.note = d.text; break; }
-    case 'recommend': s.recs.push({ ...(d as Rec), at }); say('drop', `${d.name}’s idea went to ${d.codes.length} creators`, s.creators.get(d.code)); break;
+    case 'recommend': s.recs.push({ ...(d as Rec), at }); say('drop', d.codes.length === 1 ? `${s.creators.get(d.codes[0])?.name ?? 'A creator'} films ${d.name}’s idea` : `${d.name}’s idea went to ${d.codes.length} creators`, s.creators.get(d.code)); break;
     case 'payout': for (const [code, eur] of (d.list ?? [[d.code, d.eur]]) as [string, number][]) { const x = s.payouts.get(code) ?? { paid: 0, ok: false }; if (d.status === 'paid') { x.paid += eur; x.ok = false; } else x.ok = d.status === 'approved'; s.payouts.set(code, x); } break;
     case 'note': s.notes.push({ code: d.code, text: d.text, at }); break;
     case 'mail': s.mails.push({ ...(d as Mail), at }); break;

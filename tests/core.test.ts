@@ -10,7 +10,7 @@ import { PLANS, season } from '../src/lib/plan.ts';
 import { sheetNow } from '../src/lib/pnl.ts';
 import { newest } from '../src/lib/sources.ts';
 import { pathNow } from '../src/lib/steps.ts';
-import { RULES, STEPS, applyLabel, factsOf, gatesOf, moneyOf, readStreams, songCard, songsNow, verdict } from '../src/lib/label.ts';
+import { RULES, STEPS, applyLabel, factsOf, gatesOf, moneyOf, readStreams, songCard, songVideos, songsNow, verdict } from '../src/lib/label.ts';
 import { ideasFor, recNow, recOf, whoFits } from '../src/lib/recs.ts';
 import { videos } from '../src/lib/hq.ts';
 import { HOOKS, lineIn, TONGUES } from '../src/lib/lines.ts';
@@ -92,6 +92,13 @@ test('every song splits to 100, climbs only through open gates, and its money ad
     if (x.say === 'climb') assert.ok(x.gates.every(g => g.ok), t.id);
   }
   assert.ok(songsNow(s).every(x => x.step > 0)); assert.equal(STEPS.length, 5);
+});
+test('a new song: the label opens a step, the first ten film it, every gate opens, and no number ever goes down', () => {
+  const t0 = Date.now(), s = fresh(); let id = 1; const put = (type: string, data: Record<string, unknown>, at: number) => apply(s, { id: id++, type, data, at } as Row);
+  put('artist', { a: { id: 'x', name: 'X', city: 'Cluj-Napoca', genre: 'Pop', followers: 10 } }, t0); put('track', { t: { id: 'neu1', title: 'Neu', by: 'x', mood: 'm', split: [{ name: 'Global Records', role: 'Label', pct: 50, ok: true }, { name: 'X', role: 'Artist', pct: 50, ok: true }] } }, t0);
+  const t = s.tracks.get('neu1')!; let at = t0 + 1000, last = { paid: 0, free: 0, views: 0 }; assert.equal(factsOf(s, t, at).views, 0);
+  for (const step of [1, 2, 3, 4]) { put('trackstep', { id: 'neu1', step }, at); for (let sec = 0; sec <= 160; sec += 5) { const f = factsOf(s, t, at + sec * 1000); assert.ok(f.paid >= last.paid && f.free >= last.free && f.views >= last.views, `step ${step} at ${sec} s`); last = f; } at += 160000; assert.equal(songCard(s, t, at).say, 'climb'); assert.equal(factsOf(s, t, at, true).views, 0); }
+  const list = songVideos(s, t, at, 60); assert.equal(new Set(list.map(v => v.code)).size, list.length);
 });
 test('a song never pays creators more than half of what its views are worth', () => {
   const s = fresh(), t = s.tracks.get('tren')!, f = factsOf(s, t, Date.now()), m = moneyOf(f, t); assert.ok(m.price <= (m.worth * RULES.half) / 100 + 0.005); assert.ok(gatesOf(f, m, 3).length === 3); assert.ok(['climb', 'wait'].includes(verdict(t, gatesOf(f, m, 3), Date.now())));

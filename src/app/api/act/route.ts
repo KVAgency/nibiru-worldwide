@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
     const [rc, rl] = (jar.get('ww_ref')?.value ?? '').split('~'), code = text(b.code, 12) || rc;
     if (!s.creators.has(code)) return no('This link has no creator. Open the creator’s link again.');
     const ev = eventById(b.ev), qty = int(b.qty, 1, 8), self = (await me(s))?.code === code, w = await where(), link = s.links.get(text(b.link, 40) || (rc === code ? rl : ''))?.slug;
-    const id = newId(8); await write('sale', { id, code, link, ev: ev.id, qty, eur: qty * ev.eur, cc: w.cc, city: countryName(w.cc), via: 'test checkout', self: self || undefined, song: s.tracks.has(text(b.song, 20)) ? text(b.song, 20) : undefined }); after(() => soldNote(id));
+    const id = newId(8); await write('sale', { id, code, link, ev: ev.id, qty, eur: qty * ev.eur, cc: w.cc, city: countryName(w.cc), via: 'test checkout', self: self || undefined }); after(() => soldNote(id));
     const r = ok({ self, id }); r.cookies.set('ww_src', 'ticket', cookieOpts); r.cookies.set('ww_by', code, cookieOpts); return r;
   }
 
@@ -80,7 +80,8 @@ export async function POST(req: NextRequest) {
     if (c.status === 'paused') return no('This account is paused. Write to the team.', 403);
     if (b.type === 'link') {
       const song = songsNow(s).find(x => 'song:' + x.id === b.to && openIn(x, c.cc)), stem = latin(c.name).trim().split(' ')[0].toLowerCase() || 'me'; let slug = ''; do slug = `${stem}-${newId(4)}`; while (s.links.has(slug));
-      const link = { slug, code: c.code, to: song ? 'song:' + song.id : eventById(b.to).id, platform: text(b.platform, 12) || 'TikTok', format: FORMATS.includes(b.format) ? b.format : FORMATS[0], title: text(b.title, 60) || (song ? song.title : 'New video'), from: s.recs.find(r => r.id === b.from && r.codes.includes(c.code))?.id };
+      let from = s.recs.find(r => r.id === b.from && r.codes.includes(c.code))?.id; const v = !from && text(b.from, 60).startsWith('w~') ? videos(s).find(x => x.id === text(b.from, 60).slice(2) && x.code !== c.code) : undefined; if (v) { const rec = recOf(newId(8), v, [c.code], 60); await write('recommend', rec); from = rec.id; }
+      const link = { slug, code: c.code, to: song ? 'song:' + song.id : eventById(b.to).id, platform: text(b.platform, 12) || 'TikTok', format: FORMATS.includes(b.format) ? b.format : FORMATS[0], title: text(b.title, 60) || (song ? song.title : 'New video'), from };
       await write('link', link); return ok({ link });
     }
     if (b.type === 'post') {
@@ -127,7 +128,7 @@ export async function POST(req: NextRequest) {
     case 'songstep': {
       const k = s.tracks.get(text(b.id, 20)), step = int(b.step, 1, 5); if (!k) return no('Unknown song.'); if (k.split.some(p => !p.ok)) return no(`${k.split.find(p => !p.ok)!.name} has not said yes to the split yet.`);
       await write('trackstep', { id: k.id, step }); const song = { id: k.id, step, fits: k.sure }, asked = match([...s.creators.values()], song, step === 1 ? rulesNow(s).seats : 60).list.map(x => x.code), info = songOf(s, k.id)!;
-      if (step === 1 && asked.length) await write('collab', { id: newId(6), song: k.id, plan: 'first', eur: rulesNow(s).test, secs: 3600, asked });
+      if (step === 1 && asked.length) await write('collab', { id: newId(6), song: k.id, plan: 'first', eur: rulesNow(s).test, secs: 40, asked });
       const chief = s.artists.get(k.by), up = (chief?.lang === 'ro' ? 'ro' : 'en') as Lang; if (chief?.email && !chief.left) after(() => send(chief.email!, 'songup', up, { name: chief.name, title: k.title, step: artistWords(up).step[step - 1], eur: eur(STEPS[step - 1].budget, up), app: `${req.nextUrl.origin}/artist` }, chief.id));
       after(() => notify(y => !!y.code && (step === 1 ? asked.includes(y.code) : openIn(song, s.creators.get(y.code)?.cc ?? '')), () => ({ title: `${info.title}, ${info.artist}`, body: step === 1 ? 'New song. You are one of the first ten.' : `Open in ${STEPS[step - 1].name}`, url: '/app/songs', tag: 'song' }))); return ok({ asked: asked.length });
     }

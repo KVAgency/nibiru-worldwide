@@ -1,7 +1,7 @@
 // Words of the artist pages. Romanian for artists at home, English for everybody else.
 import type { Lang } from './geo.ts';
 const EN = {
-  h1: 'Your song climbs through creators', sub: 'Ten creators test it first. We pay them. If people like it, the next country opens.', send: 'Send your song', have: 'I already sent one',
+  h1: 'Your song climbs through creators', sub: 'Ten creators test it first. We pay them. If people like it, the next country opens.', send: 'Send your song', sending: 'Sending…', fleet: 'Sample creators film it here, so you can watch the climb', have: 'I already sent one',
   step: ['Test', 'Home', 'Neighbours', 'Europe', 'Stage'], where: ['10 creators', 'Romania and Moldova', '6 countries', 'All of Europe', 'Beach, Please! or NIBIRU'],
   asks: 'What every step asks', pay: 'We pay creators up to {x}', videos: '{n} test videos', taps: '{n} of 1,000 viewers tap', free: '{n} people use it without being paid', back: 'The song earned back {n}% of its cost', last: 'You play live',
   euro: 'Who gets €1 from streams', dist: 'Distribution', share: 'Creators', rest: 'Split by the people who made the song', draft: 'Draft rules. Global Records sets the final ones.',
@@ -20,7 +20,7 @@ const EN = {
   sign: '{a} says you made this song together', youget: 'Your part', ok: 'Yes, this is right', okdone: 'Thank you. Your yes is saved.', wrong: 'If it is wrong, talk to {a} first.', saved: 'Saved', dead: 'This link does not work any more', ready: 'All three are done. Global Records opens the next step.',
 };
 const RO: typeof EN = {
-  h1: 'Piesa ta urcă prin creatori', sub: 'Zece creatori o testează primii. Îi plătim noi. Dacă prinde, se deschide țara următoare.', send: 'Trimite piesa', have: 'Am trimis deja una',
+  h1: 'Piesa ta urcă prin creatori', sub: 'Zece creatori o testează primii. Îi plătim noi. Dacă prinde, se deschide țara următoare.', send: 'Trimite piesa', sending: 'Se trimite…', fleet: 'Aici filmează creatori de probă, ca să vezi cum urcă', have: 'Am trimis deja una',
   step: ['Test', 'Acasă', 'Vecinii', 'Europa', 'Scena'], where: ['10 creatori', 'România și Moldova', '6 țări', 'Toată Europa', 'Beach, Please! sau NIBIRU'],
   asks: 'Ce cere fiecare treaptă', pay: 'Plătim creatorii cu până la {x}', videos: '{n} clipuri de test', taps: '{n} din 1.000 de oameni apasă', free: '{n} oameni o folosesc neplătiți', back: 'Piesa și-a scos {n}% din cost', last: 'Cânți live',
   euro: 'Cine primește 1 € din streamuri', dist: 'Distribuție', share: 'Creatorii', rest: 'Împărțit între cei care au făcut piesa', draft: 'Reguli propuse. Global Records le stabilește pe cele finale.',

@@ -27,7 +27,7 @@ Hackstage 2026 entry by Alex and Darius. A working prototype, not an official fe
 ## What is real and what is sample
 
 Real: sign-up, login, links, clicks, test sales, commissions, levels, recommendations, notifications, campaigns, song uploads, splits, stream reports, the nightly job that reads YouTube and Soundcharts, Claude's texts when a key is set.
-Sample: 1,250 invented creators with invented sales, marked in the interface and removable with one switch. Invented creators answer a recommendation by themselves, so the flow can be shown in a minute; real people always answer in their own app. Rates, gifts and song rules are drafts for the organiser and the label. No real person's data is in the sample.
+Sample: 1,250 invented creators with invented sales, marked in the interface and removable with one switch. Invented creators answer a recommendation and film a new song by themselves, so both flows can be shown in a minute; real people always answer in their own app. With the sample switched off, only real clicks, posts, streams and sales are counted. Rates, gifts and song rules are drafts for the organiser and the label. No real person's data is in the sample.
 
 ## Run it
 
@@ -39,18 +39,18 @@ npm run dev
 Opens on http://localhost:3400. Everything works without keys: the ledger is then a file in `.data/`. The optional settings are explained in `.env.example`.
 
 ```
-npm test          23 tests for levels, money, matching, winners, recommendations, songs, margins and names
+npm test          24 tests for levels, money, matching, winners, recommendations, songs, margins and names
 npm run build
 ```
 
 ## Connect a ticket shop
 
-One call after every sale. A repeated order is counted once.
+One call after every sale. A repeated order is counted once. `utm_content` is the link of the video, the shop gets it from us.
 
 ```
 POST /api/sales
 x-worldwide-key: <WEBHOOK_KEY>
-{ "order_id": "1001", "code": "LENA-7K", "event_id": "bp27", "qty": 2, "amount": 250, "currency": "EUR", "buyer_country": "GB" }
+{ "order_id": "1001", "code": "LENA-7K", "event_id": "bp27", "qty": 2, "amount": 250, "currency": "EUR", "buyer_country": "GB", "utm_content": "lena-trip" }
 ```
 
 ## Libraries
