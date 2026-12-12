@@ -24,7 +24,7 @@ export type Row = { id: number; type: string; data: Record<string, any>; at: num
 export type Sale = { id: string; code: string; link?: string; ev: string; qty: number; eur: number; cc: string; city: string; via: string; at: number; demo: boolean; self?: boolean; paid?: number; song?: string; idea?: string; ideaEur?: number };
 export type Link = { slug: string; code: string; to: string; platform: string; format: string; title: string; clicks: number; tickets: number; eur: number; at: number; demo?: boolean; from?: string; path: string };
 export type Post = { id: string; code: string; url: string; platform: string; title: string; thumb?: string; views: number; live: boolean; link?: string; song?: string; status: 'counting' | 'paid'; pay: number; at: number };
-export type Drop = { id: string; ev: string; kind?: string; words?: Record<string, [string, string]>; title: string; text: string; scope: string; at: number; secs: number; people: number; wave: number[]; curve: { posts: number[]; views: number[]; tickets: number[] }; cities: number };
+export type Drop = { id: string; ev: string; kind?: string; words?: Record<string, [string, string]>; title: string; text: string; scope: string; at: number; secs: number; people: number; wave: number[]; curve: { posts: number[]; views: number[]; tickets: number[] }; cities: number; towns: number };
 export type Moment = { kind: 'join' | 'level' | 'post' | 'drop' | 'flag'; text: string; at: number; code?: string; city?: number; demo: boolean };
 export type Mail = { id: string; to: string; code?: string; flow: string; subject: string; body: string; status: 'waiting' | 'sent' | 'failed' | 'app'; why?: string; at: number };
 export type Sub = { id: string; code?: string; team?: boolean; sub: object; at: number };
@@ -80,7 +80,7 @@ export function fresh() {
   return s;
 }
 export type State = ReturnType<typeof fresh>;
-const SHAPE = 30;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
+const SHAPE = 31;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
 type G = { shape: number; log: Log; s: State; last: number; seen: Set<number>; synced: number; busy: Promise<void> | null };
 const g = globalThis as unknown as { __ww?: G };
 const box = () => (g.__ww?.shape === SHAPE ? g.__ww : (g.__ww = { shape: SHAPE, log: makeLog(), s: fresh(), last: 0, seen: new Set(), synced: 0, busy: null }));
@@ -105,16 +105,16 @@ const seat = (s: State, src: string) => (s.visits[src] ??= { visits: 0, starts: 
 /** One campaign, sent to everyone in the same minute. A day of reactions is played back in `secs` seconds. */
 function makeDrop(s: State, r: Row): Drop {
   const d = r.data, secs = d.secs ?? 60, N = 60, wave = CITIES.map(() => -1), zero = () => Array<number>(N).fill(0), curve = { posts: zero(), views: zero(), tickets: zero() };
-  let people = 0;
+  let people = 0; const towns = new Set<number>();
   for (const c of s.creators.values()) {
     if (!c.demo || c.status !== 'approved' || (d.scope === 'Europe' && !inEurope(c.cc)) || (d.scope.length === 2 && c.cc !== d.scope)) continue;
-    people++; const q = rng(hash(d.id + c.code)); if (q() > 0.63) continue;                                  // assumption: 63% post within a day
+    people++; towns.add(c.city); const q = rng(hash(d.id + c.code)); if (q() > 0.63) continue;                                  // assumption: 63% post within a day
     const h = Math.min(23.6, Math.exp(Math.log(4.6) + normal(q) * 0.85)), at = (h / 24) * secs * 1000;       // assumption: half of them within 5 hours
     if (wave[c.city] < 0 || at < wave[c.city]) wave[c.city] = Math.round(at);
     const i = Math.min(N - 1, Math.floor((h / 24) * N)), v = c.median * (0.5 + q()); curve.posts[i]++; curve.views[i] += v; curve.tickets[i] += v / 9000;
   }
   for (const k of ['posts', 'views', 'tickets'] as const) { for (let i = 1; i < N; i++) curve[k][i] += curve[k][i - 1]; curve[k] = curve[k].map(Math.round); }
-  return { id: d.id, ev: d.ev, kind: d.kind, words: d.words, title: d.title, text: d.text, scope: d.scope, at: r.at, secs, people, wave, curve, cities: wave.filter(x => x >= 0).length };
+  return { id: d.id, ev: d.ev, kind: d.kind, words: d.words, title: d.title, text: d.text, scope: d.scope, at: r.at, secs, people, wave, curve, cities: wave.filter(x => x >= 0).length, towns: towns.size };
 }
 export function dropNow(d: Drop, now: number) {
   const p = Math.min(1, Math.max(0, (now - d.at) / (d.secs * 1000))), i = Math.floor(p * 60) - 1, at = (a: number[]) => (i < 0 ? 0 : a[i]);
