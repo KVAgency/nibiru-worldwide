@@ -4,12 +4,13 @@ Creators in every city of Europe sell tickets for Beach, Please! and NIBIRU, pos
 
 Hackstage 2026 entry by Alex and Darius. A working prototype, not an official festival site.
 
-## Three parts
+## Four parts
 
 | Part | Address | What it does |
 |---|---|---|
 | Public | `/`, `/join`, `/c/<code>`, `/buy` | Sign-up in four steps, a page for every creator in the visitor's language, a test checkout |
 | Creator app | `/app` | Links, clip library, missions, line-up, songs, friends, wallet, notifications. Installs on the phone |
+| Big screen | `/stage` | A QR code for the room. Whoever signs up sees their pass drop onto the screen |
 | Team | `/hq` | Creators, outreach, campaigns, winners and ads, missions, library, songs, artists, funnel, emails, insights, money |
 
 ## How it works
@@ -36,7 +37,7 @@ npm run dev
 Opens on http://localhost:3400. Everything works without keys: the ledger is then a file in `.data/`. The optional settings are explained in `.env.example`.
 
 ```
-npm test          17 tests for levels, money, matching, winners and ads
+npm test          18 tests for levels, money, matching, winners, ads and names
 npm run build
 ```
 

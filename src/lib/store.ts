@@ -80,7 +80,7 @@ export function fresh() {
   return s;
 }
 export type State = ReturnType<typeof fresh>;
-const SHAPE = 16;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
+const SHAPE = 17;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
 type G = { shape: number; log: Log; s: State; last: number; seen: Set<number>; synced: number; busy: Promise<void> | null };
 const g = globalThis as unknown as { __ww?: G };
 const box = () => (g.__ww?.shape === SHAPE ? g.__ww : (g.__ww = { shape: SHAPE, log: makeLog(), s: fresh(), last: 0, seen: new Set(), synced: 0, busy: null }));
@@ -222,6 +222,10 @@ export function lineup(s: State, scope: { city?: number; cc?: string; eu?: boole
   return all(s, real, w).filter(c => c.status !== 'paused' && (scope.city === undefined || c.city === scope.city) && (!scope.cc || c.cc === scope.cc) && (!scope.eu || inEurope(c.cc)))
     .sort((a, b) => b.tickets - a.tickets || a.joined - b.joined).slice(0, n).map(c => ({ code: c.code, name: c.name, tickets: c.tickets, city: CITIES[c.city].name, cc: c.cc, real: !c.demo }));
 }
+/** The last real people who joined, for the big screen. A paused or deleted creator disappears from it. */
+export function newest(s: State, n = 8) {
+  const cs = [...s.creators.values()]; return cs.filter(c => !c.demo && !c.left && c.status !== 'paused').sort((a, b) => b.joined - a.joined).slice(0, n).map(c => ({ code: c.code, name: c.name, city: c.city, level: levelFor(c.tickets).n, spot: Math.min(10, cs.filter(x => x.city === c.city && x.joined <= c.joined).length) }));
+}
 export function rankOf(s: State, code: string, f: (c: Creator) => boolean) {
   const l = [...s.creators.values()].filter(f).sort((a, b) => b.tickets - a.tickets || a.joined - b.joined); return { rank: l.findIndex(c => c.code === code) + 1, of: l.length };
 }
@@ -236,7 +240,7 @@ export function funnel(s: State, real: boolean) {
   const cs = all(s, real), ids = [...new Set([...SOURCES.map(x => x.id), ...Object.keys(s.visits), ...cs.map(c => c.src)])];
   return ids.map(k => {
     const def = SOURCES.find(x => x.id === k), mine = cs.filter(c => c.src === k), demo = mine.filter(c => c.demo).length;
-    return { id: k, name: def?.name ?? (k === 'direct' ? 'Came directly' : k), where: def?.where ?? (k === 'direct' ? 'No link' : 'Own link'), how: def?.how ?? '', visits: (s.visits[k]?.visits ?? 0) + (def && !real ? Math.round(demo / def.rate) : 0), joined: mine.length, posted: mine.filter(c => c.posts > 0).length, sold: mine.filter(c => c.sold > 0).length, tickets: mine.reduce((a, c) => a + c.sold, 0) };
+    return { id: k, name: def?.name ?? ({ direct: 'Came directly', stage: 'QR code on the big screen' }[k] ?? k), where: def?.where ?? ({ direct: 'No link', stage: 'Stage' }[k] ?? 'Own link'), how: def?.how ?? '', visits: (s.visits[k]?.visits ?? 0) + (def && !real ? Math.round(demo / def.rate) : 0), joined: mine.length, posted: mine.filter(c => c.posts > 0).length, sold: mine.filter(c => c.sold > 0).length, tickets: mine.reduce((a, c) => a + c.sold, 0) };
   }).filter(x => x.visits || x.joined).sort((a, b) => b.joined - a.joined || b.visits - a.visits);
 }
 /** Buyers per 100 clicks, country by kind of video. The recommendations read this table. */

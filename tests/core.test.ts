@@ -1,3 +1,4 @@
+import { rude } from '../src/lib/clean.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { clipPay, commission, levelFor } from '../src/lib/brand.ts';
@@ -66,4 +67,10 @@ test('ads: money never goes past the budget, weak ads stop, the file has one row
   const a = { id: 't1', video: 'k-lena-trip', code: 'LENA-7K', name: 'Lena', ev: 'bp27', format: 'Getting there', hook: 'x', media: { p: 'coast' }, langs: ['en', 'de', 'ro', 'fr'], hooks: ['trip', 'price', 'pov'], perDay: 500, target: 25, at: 1000, secs: 75 } as any;
   let before = 0; for (const sec of [1, 10, 30, 60, 75, 200]) { const n = adNow(a, 1000 + sec * 1000); assert.ok(n.spend >= before - 0.01, `spend fell at ${sec}`); assert.ok(n.spend <= 3500.5, `spend ${n.spend}`); before = n.spend; }
   const end = adNow(a, 1000 + 80e3); assert.ok(end.done); assert.ok(end.cells.some(c => c.state === 'stopped')); assert.equal(adRows(a, 'https://x.test').length, 12);
+});
+
+test('insults stay off the big screen, normal names pass', () => {
+  const turn = (s: string) => s.replace(/[a-zA-Z]/g, c => { const b = c < 'a' ? 65 : 97; return String.fromCharCode(((c.charCodeAt(0) - b + 13) % 26) + b); });
+  for (const n of ['Qvpx', 'S h p x', 'Z.H.V.R', 'Chynnn', 'Cravf Obl', 'shpx3e']) assert.equal(rude(turn(n)), true, n);
+  for (const n of ['Lena Films', 'Alexandru Pop', 'Ana Maria', 'Futura Beats', 'Analia', 'Sexton Mihai', 'Curvature', 'Dickson', 'Sussex Boys', 'Mikołaj', 'Apulia Nights', 'Ştefan', 'Cocktail Club']) assert.equal(rude(n), false, n);
 });

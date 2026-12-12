@@ -13,6 +13,7 @@ import { send, welcome } from '@/lib/mail';
 import { dropNote, langOfCreator, notify, soldNote, vapid } from '@/lib/push';
 import { fill } from '@/lib/flows';
 import { eur } from '@/lib/i18n';
+import { rude } from '@/lib/clean';
 import { forget, sha } from '@/lib/store';
 import { cookieOpts, int, hashPin, isTeam, langFor, me, pinHash, text, tooFast, where } from '@/lib/session';
 
@@ -38,6 +39,7 @@ export async function POST(req: NextRequest) {
   if (b.type === 'join') {
     const name = text(b.name, 24), city = CITIES[int(b.city, 0, CITIES.length - 1)];
     if (name.length < 2) return no('Type a name with at least 2 letters.');
+    if (rude(name)) return no('Pick another name.');
     if (b.adult !== true) return no('You need to be 18 or older and agree to join.');
     const { c, key, fit } = newCreator(s, {
       name, city: city.i, platform: PLATFORMS.find(p => p === b.platform) ?? 'TikTok', niche: NICHES.includes(b.niche) ? b.niche : 'lifestyle', followers: int(b.followers, 0, 5e7), median: int(b.median, 0, 5e7), perWeek: int(b.perWeek ?? 3, 0, 30),
