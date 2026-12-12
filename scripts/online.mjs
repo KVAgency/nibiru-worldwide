@@ -7,6 +7,7 @@ import { createInterface } from 'node:readline/promises';
 const read = f => (fs.existsSync(f) ? Object.fromEntries(fs.readFileSync(f, 'utf8').split(/\r?\n/).map(l => l.match(/^([A-Z_]+)=(.+)$/)).filter(Boolean).map(m => [m[1], m[2].trim().replace(/^["']|["']$/g, '')])) : {});
 const here = read('.env.local'), tools = read('../lead-engine/.env');
 if (!here.WEBHOOK_KEY) { here.WEBHOOK_KEY = randomBytes(18).toString('base64url'); fs.appendFileSync('.env.local', `\nWEBHOOK_KEY=${here.WEBHOOK_KEY}\n`); }
+if (!here.DATABASE_URL) { console.log('The database address is missing on this laptop (.env.local). Ask Claude.'); process.exit(1); }
 const all = { DATABASE_URL: here.DATABASE_URL, WEBHOOK_KEY: here.WEBHOOK_KEY, YOUTUBE_API_KEY: here.YOUTUBE_API_KEY ?? tools.YOUTUBE_API_KEY, ANTHROPIC_API_KEY: here.ANTHROPIC_API_KEY, RESEND_API_KEY: here.RESEND_API_KEY, MAIL_FROM: here.MAIL_FROM };
 // Only names go into the command line. Values travel through the pipe.
 const vercel = (args, input) => spawnSync(`npx vercel ${args}`, { shell: true, encoding: 'utf8', input });
@@ -16,8 +17,7 @@ ask.close();
 let bad = 0;
 for (const [name, value] of Object.entries(all)) {
   if (!value) { console.log(`- ${name}: not on this laptop, skipped`); continue; }
-  vercel(`env rm ${name} production --yes`);
-  const r = vercel(`env add ${name} production`, value); if (r.status) bad++;
+  const r = vercel(`env add ${name} production --force --yes --sensitive`, value); if (r.status) bad++;
   console.log(r.status ? `x ${name}: ${(r.stderr || r.stdout).trim().split('\n').at(-1).replaceAll(value, '***')}` : `+ ${name}: online`);
 }
 if (bad) process.exit(1);
