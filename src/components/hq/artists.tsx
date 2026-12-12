@@ -13,7 +13,7 @@ const PAY: Record<Plan, number> = { duet: 60, stage: 150, first: 40 };
 
 /** An artist, a plan, and the creators who carry the song in every open country. */
 export function Artists() {
-  const { person, pulse } = useHq(), [song, setSong] = useState('midnight'), [plan, setPlan] = useState<Plan>('duet'), [n, setN] = useState(12), [eur, setEur] = useState(60), [off, setOff] = useState<string[]>([]), [busy, setBusy] = useState(false), { data: d, error, reload } = usePart<{ now: number; songs: any[]; on: string; list: Pick[]; runs: Run[] }>('artists', `&song=${song}`, 2500);
+  const { person, pulse } = useHq(), [song, setSong] = useState('morenito'), [plan, setPlan] = useState<Plan>('duet'), [n, setN] = useState(12), [eur, setEur] = useState(60), [off, setOff] = useState<string[]>([]), [busy, setBusy] = useState(false), { data: d, error, reload } = usePart<{ now: number; songs: any[]; on: string; list: Pick[]; runs: Run[] }>('artists', `&song=${song}`, 2500);
   useEffect(() => setOff([]), [song]);
   if (!d) return <><Head title="Artists" /><Err text={error} /><Wait h={700} /></>;
   const on = d.songs.find(x => x.id === song) ?? d.songs[0], list = d.on === song ? d.list.filter(x => !off.includes(x.code)).slice(0, n) : [], lands = [...new Set(list.map(x => x.cc))], reach = list.reduce((a, x) => a + x.median, 0);

@@ -1,5 +1,7 @@
 // The song engine for Global Records. Every song is its own small business: what comes in, who gets paid, and when it may move on.
 // It starts with 10 creators and €150. It climbs only when people use it for free, tap on it, and it brings its money back.
+import { STAR } from './brand.ts';
+import { ROSTER, realSong, type Real } from './roster.ts';
 import { CITIES, COUNTRIES } from './geo.ts';
 import { SCENE, photo, type Media } from './media.ts';
 import { hash, rng } from './rand.ts';
@@ -30,36 +32,30 @@ export const shopOk = (k: Shop, url: string) => { try { const u = new URL(url); 
 
 export const ROLES = ['Label', 'Artist', 'Producer', 'Songwriter', 'Guest artist'] as const;
 export type Part = { name: string; role: (typeof ROLES)[number]; pct: number; ok?: boolean };
-export type Artist = { id: string; name: string; city: string; genre: string; at: number; demo: boolean; keyHash?: string; email?: string; handle?: string; followers: number; listeners?: number; lang?: string; left?: boolean };
-export type Track = { id: string; title: string; by: string; mood: string; step: number; at: number; stepAt: number; split: Part[]; demo: boolean; sound?: number; stopped?: number; why?: string; count?: number; sure?: string[]; shows?: number; ran?: [step: number, at: number][]; isrc?: string; spotify?: number; out?: Partial<Record<Shop, string>> };
+export type Artist = { id: string; name: string; city: string; genre: string; at: number; demo: boolean; keyHash?: string; email?: string; handle?: string; followers: number; listeners?: number; lang?: string; left?: boolean; /** A real artist of the label: no private account, and only sample numbers. */ real?: boolean };
+export type Track = { id: string; title: string; by: string; mood: string; step: number; at: number; stepAt: number; split: Part[]; demo: boolean; sound?: number; stopped?: number; why?: string; count?: number; sure?: string[]; shows?: number; ran?: [step: number, at: number][]; isrc?: string; spotify?: number; out?: Partial<Record<Shop, string>>; real?: Real };
 export type Repost = { id: string; song: string; video: string; code: string; who: 'artist' | 'bigger' | 'festival'; by: string; status: 'asked' | 'done' | 'no'; at: number; url?: string; views: number };
 export type Streams = { song: string; cc: string; day: string; n: number; eur?: number };
 
-// Invented artists, named like addresses, so nobody real is meant.
-const A: [string, string, string, string, number][] = [['linia41', 'Linia 41', 'Constanța', 'Electronic', 18400], ['bloc14', 'Bloc 14', 'Chișinău', 'Hip-hop', 9700], ['etaj9', 'Etaj 9', 'Cluj-Napoca', 'Pop', 3100], ['faleza3', 'Faleza 3', 'Constanța', 'Pop', 2600], ['scarab', 'Scara B', 'Iași', 'Indie', 1900], ['camera12', 'Camera 12', 'Timișoara', 'R&B', 1400], ['ora5', 'Ora 5', 'Bucharest', 'Pop', 820], ['poarta8', 'Poarta 8', 'Brașov', 'Rock', 640], ['strada33', 'Strada 33', 'Bucharest', 'Hip-hop', 2200], ['parter', 'Parter', 'Galați', 'Pop', 410], ['curte', 'Curtea din spate', 'Oradea', 'Indie', 530]];
+// New artists in the sample are invented and named like addresses, so nobody real is meant. The label's own artists are real, see roster.ts.
+const A: [string, string, string, string, number][] = [...ROSTER.map((x): [string, string, string, string, number] => [x.artist, x.name, '', x.genre, 0]), ['etaj9', 'Etaj 9', 'Cluj-Napoca', 'Pop', 3100], ['strada33', 'Strada 33', 'Bucharest', 'Hip-hop', 2200], ['parter', 'Parter', 'Galați', 'Pop', 410], ['curte', 'Curtea din spate', 'Oradea', 'Indie', 530]];
 /* id, title, artist, mood, step, days out, paid videos, free videos, views, taps per 1,000 views, streams per 1,000 views, buyers per 1,000 taps, reposts, shows */
 type Raw = [string, string, string, string, number, number, number, number, number, number, number, number, number, number];
 const T: Raw[] = [
-  ['midnight', 'Midnight in Constanța', 'linia41', 'Big chorus, good for crowd videos', 5, 96, 148, 1912, 8120000, 13.4, 148, 6.1, 14, 3],
-  ['granita', 'Fără graniță', 'bloc14', 'Fast, good for travel cuts', 4, 61, 84, 812, 2940000, 11.9, 66, 5.6, 9, 1],
+  ...([['morenito', 4, 96, 148, 1912, 8120000, 13.4, 148, 6.1, 14], ['fulloption', 4, 61, 84, 812, 2940000, 11.9, 66, 5.6, 9], ['seara', 3, 30, 40, 137, 634000, 12.6, 46, 5.2, 5], ['sefa', 3, 44, 38, 96, 409000, 10.6, 38, 4.1, 3], ['picatura', 2, 26, 24, 47, 188000, 14.2, 38, 4.9, 3], ['lume', 2, 40, 26, 52, 214000, 11.8, 35, 4.4, 2], ['aitot', 2, 19, 20, 31, 142000, 10.9, 31, 4, 2], ['ascunsa', 1, 9, 8, 8, 41200, 13.1, 24, 4.4, 1], ['ploi', 1, 12, 9, 6, 38600, 10.4, 22, 3.9, 1], ['greseli', 1, 0, 3, 1, 4100, 11, 20, 3.5, 0]] as [string, number, number, number, number, number, number, number, number, number][]).map(([id, ...n]): Raw => { const x = realSong(id)!; return [id, x.title, x.artist, x.genre, ...n, 0]; }),
   ['tren', 'Ultimul tren', 'etaj9', 'Starts quiet, drops at second nine', 3, 38, 40, 137, 634000, 12.6, 46, 5.2, 5, 0],
-  ['nisip', 'Nisip în pantofi', 'faleza3', 'Funny, good for day-in-my-life videos', 3, 44, 38, 71, 409000, 8.1, 31, 3.1, 2, 0],
-  ['valuri', 'Valuri', 'scarab', 'Slow, good for sunset shots', 2, 26, 24, 47, 188000, 14.2, 38, 4.9, 3, 0],
-  ['sare', 'Sare pe buze', 'camera12', 'Warm, good for evening walks', 2, 19, 20, 18, 96000, 9.3, 22, 3.2, 1, 0],
-  ['bilete', 'Două bilete', 'ora5', 'One line everybody can say', 1, 9, 10, 8, 41200, 13.1, 24, 4.4, 1, 0],
-  ['lumini', 'Lumini pe apă', 'poarta8', 'Guitars, good for night drives', 1, 6, 8, 1, 22400, 6.2, 12, 2.2, 0, 0],
   ['telefon', 'Telefonul tău', 'strada33', 'Hard beat, short verses', 1, 13, 10, 2, 35100, 4.1, 8, 1.4, 0, 0],
   ['vara', 'Vara trece încet', 'etaj9', 'Slow summer ballad', 1, 52, 10, 1, 28800, 3.6, 7, 1.2, 0, 0],
   ['km0', 'Kilometrul zero', 'parter', 'Piano, then a dance part', 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
   ['ploaie', 'Ploaie în iulie', 'curte', 'Guitar and one voice', 0, 2, 0, 0, 0, 0, 0, 0, 0, 0],
 ];
 const raw = new Map(T.map(t => [t[0], t]));
-const sheet = (artist: string, i: number): Part[] => [{ name: 'Global Records', role: 'Label', pct: 50, ok: true }, { name: artist, role: 'Artist', pct: i % 3 ? 40 : 35, ok: true }, { name: ['Subsol Studio', 'Mansarda', 'Camera Mică'][i % 3], role: 'Producer', pct: 10, ok: true }, ...(i % 3 ? [] : [{ name: 'Nota de la colț', role: 'Songwriter' as const, pct: 5, ok: true }])];
+const sheet = (artist: string, i: number, real = false): Part[] => real ? [{ name: 'Global Records', role: 'Label', pct: 50, ok: true }, { name: artist, role: 'Artist', pct: 40, ok: true }, { name: 'Producers', role: 'Producer', pct: 10, ok: true }] : [{ name: 'Global Records', role: 'Label', pct: 50, ok: true }, { name: artist, role: 'Artist', pct: i % 3 ? 40 : 35, ok: true }, { name: ['Subsol Studio', 'Mansarda', 'Camera Mică'][i % 3], role: 'Producer', pct: 10, ok: true }, ...(i % 3 ? [] : [{ name: 'Nota de la colț', role: 'Songwriter' as const, pct: 5, ok: true }])];
 export function seedLabel(T0: number) {
-  const artists = new Map<string, Artist>(A.map(([id, name, city, genre, followers], i) => [id, { id, name, city, genre, followers, listeners: Math.round(followers * (1.3 + (hash(id) % 170) / 100)), at: T0 - (100 - i * 8) * 864e5, demo: true }])), tracks = new Map<string, Track>();
-  T.forEach(([id, title, by, mood, step, days, , , , , , , , shows], i) => { const name = artists.get(by)!.name, split = sheet(name, i); if (id === 'ploaie') split[2].ok = false; tracks.set(id, { id, title, by, mood, step, at: T0 - days * 864e5, stepAt: T0 - Math.min(days, [0, 14, 18, 24, 30, 21][step]) * 864e5, split, demo: true, shows, ...(id === 'vara' ? { stopped: T0 - 38 * 864e5, why: 'Few taps, one free video' } : {}) }); });
+  const artists = new Map<string, Artist>(A.map(([id, name, city, genre, followers], i) => [id, { id, name, city, genre, followers, listeners: Math.round(followers * (1.3 + (hash(id) % 170) / 100)), at: T0 - Math.max(3, 100 - i * 7) * 864e5, demo: true, ...(i < ROSTER.length ? { real: true } : {}) }])), tracks = new Map<string, Track>();
+  T.forEach(([id, title, by, mood, step, days, , , , , , , , shows], i) => { const name = artists.get(by)!.name, real = realSong(id), split = sheet(name, i, !!real); if (id === 'ploaie') split[2].ok = false; tracks.set(id, { id, title, by, mood, step, at: T0 - days * 864e5, stepAt: T0 - Math.min(days, [0, 14, 18, 24, 30, 21][step]) * 864e5, split, demo: true, shows, ...(real ? { real, out: { spotify: real.spotify, apple: real.apple, youtube: real.youtube } } : {}), ...(id === 'vara' ? { stopped: T0 - 38 * 864e5, why: 'Few taps, one free video' } : {}) }); });
   return { artists, tracks, reposts: [] as Repost[], streams: [] as Streams[], sounds: new Map<string, string>(),
-    /** Taps on the shops: song, creator, shop. */ listens: new Map<string, number>([['tren SELLY spotify', 561], ['tren SELLY apple', 128], ['tren SELLY youtube', 164]]) };
+    /** Taps on the shops: song, creator, shop. */ listens: new Map<string, number>([['seara SELLY spotify', 561], ['seara SELLY apple', 128], ['seara SELLY youtube', 164]]) };
 }
 
 /* ---------- what happened with a song ---------- */
@@ -125,10 +121,12 @@ export function songVideos(s: State, t: Track, now: number, n = 12): SongVideo[]
   for (const p of s.posts) if (p.song === t.id) { const c = s.creators.get(p.code); if (c) out.push({ id: p.id, song: t.id, code: c.code, name: c.name, cc: c.cc, city: CITIES[c.city].name, hook: p.title, media: { p: 'people' }, views: p.views, taps: p.link ? (s.links.get(p.link)?.clicks ?? 0) : 0, url: p.url, repost: tagged.get(p.id) }); }
   for (const l of legsOf(t, now)) {
     const open = STEPS[l.step - 1].cc, show = Math.min(l.base ? 60 : 30, l.plan), ten = l.step === 1 && !l.base ? (s.collabs.find(x => x.song === t.id && x.plan === 'first')?.asked ?? []) : [], key = (c: { code: string; niche: string }) => (ten.includes(c.code) ? ten.indexOf(c.code) / 1e6 : 1 + hash(t.id + c.code) / (fit.has(c.niche) ? 3 : 1));
-    const cs = [...s.creators.values()].filter(c => c.demo && c.posts && !used.has(c.code) && (!open || open.includes(c.cc)) && c.status === 'approved').sort((a, b) => key(a) - key(b)).slice(0, show), size = cs.map(c => c.median ** 0.6 * (0.5 + rng(hash(t.id + 'w' + c.code))() ** 2 * 5)), all = (size.reduce((a, x) => a + x, 0) * l.plan) / Math.max(1, cs.length);
+    const cs = [...s.creators.values()].filter(c => c.demo && c.code !== STAR && c.posts && !used.has(c.code) && (!open || open.includes(c.cc)) && c.status === 'approved').sort((a, b) => key(a) - key(b)).slice(0, show), size = cs.map(c => c.median ** 0.6 * (0.5 + rng(hash(t.id + 'w' + c.code))() ** 2 * 5)), all = (size.reduce((a, x) => a + x, 0) * l.plan) / Math.max(1, cs.length);
     const made = cs.slice(0, l.base ? show : l.paid + l.free).map((c, i): SongVideo => { const g = rng(hash(t.id + 'v' + c.code)), [hook, media] = HOOKS[(hash(t.id) + (used.size + i) * 5) % HOOKS.length], views = Math.round(l.base ? c.median * (0.5 + g() * g() * 5) : (l.views * size[i]) / all); return { id: `${t.id}~${c.code}`, song: t.id, code: c.code, name: c.name, cc: c.cc, city: CITIES[c.city].name, hook, media, views, taps: Math.round((views * taps * (0.45 + g() * 1.3)) / 1000) }; }); cs.forEach(c => used.add(c.code));
+    // The paid videos of a small song cannot have more views than the song itself.
+    if (l.base) { const k = Math.min(1, (l.views * 0.8) / Math.max(1, made.reduce((a, v) => a + v.views, 0))); for (const v of made) { v.views = Math.round(v.views * k); v.taps = Math.round(v.taps * k); } }
     made.sort((a, b) => b.taps - a.taps); let left = l.base ? (raw.get(t.id)?.[12] ?? 0) : 0;
-    made.forEach((v, i) => { const mine = tagged.get(v.id); if (mine) v.repost = mine; else if (left > 0 && i % 2 === 1) { left--; const who = i % 3 === 0 ? 'festival' : 'artist'; v.repost = { id: 'r' + v.id, song: t.id, video: v.id, code: v.code, who, by: who === 'festival' ? 'Beach, Please!' : chief, status: 'done', at: now - (i + 1) * 5 * 36e5, views: Math.round(v.views * (0.5 + (i % 5) * 0.22)) }; } }); out.push(...made);
+    made.forEach((v, i) => { const mine = tagged.get(v.id); if (mine) v.repost = mine; else if (left > 0 && i % 2 === 1) { left--; const who = t.real || i % 3 === 0 ? 'festival' : 'artist'; v.repost = { id: 'r' + v.id, song: t.id, video: v.id, code: v.code, who, by: who === 'festival' ? 'Beach, Please!' : chief, status: 'done', at: now - (i + 1) * 5 * 36e5, views: Math.round(v.views * (0.5 + (i % 5) * 0.22)) }; } }); out.push(...made);
   }
   return out.sort((a, b) => b.taps - a.taps).slice(0, n);
 }
@@ -154,9 +152,11 @@ export function broughtBy(s: State, t: Track, now: number, n = 8, real = false):
 export function biggerFor(s: State, t: Track) { const me = t.step; return [...s.tracks.values()].filter(x => x.step > me && !x.stopped && x.by !== t.by).sort((a, b) => a.step - b.step)[0]; }
 
 /* ---------- songs as the rest of the app knows them ---------- */
-export type SongNow = { id: string; title: string; artist: string; by: string; mood: string; step: number; tier: 1 | 2 | 3; pay: number; perVideo: boolean; price: number; demo: boolean; sound?: number; count: number };
+export type SongNow = { id: string; title: string; artist: string; by: string; mood: string; step: number; tier: 1 | 2 | 3; pay: number; perVideo: boolean; price: number; demo: boolean; sound?: number; count: number; /** The song on Apple Music, for a real artist of the label. */ apple?: string };
+/** Songs that came in here first, then the label's artists, then the invented new ones. */
+const rank = (x: { demo: boolean; apple?: string }) => (!x.demo ? 0 : x.apple ? 1 : 2);
 export function songsNow(s: State, now = Date.now()): SongNow[] {
-  const r = rulesNow(s); return [...s.tracks.values()].filter(t => t.step > 0 && !t.stopped).map(t => { const f = factsOf(s, t, now), m = moneyOf(f, t, r); return { id: t.id, title: t.title, artist: s.artists.get(t.by)?.name ?? 'Artist', by: t.by, mood: t.mood, step: t.step, tier: Math.max(1, Math.min(3, t.step - 1)) as 1 | 2 | 3, pay: t.step === 1 ? r.test : m.price, perVideo: t.step === 1, price: m.price, demo: t.demo, sound: t.sound, count: f.paid }; }).sort((a, b) => b.step - a.step);
+  const r = rulesNow(s); return [...s.tracks.values()].filter(t => t.step > 0 && !t.stopped).map(t => { const f = factsOf(s, t, now), m = moneyOf(f, t, r); return { id: t.id, title: t.title, artist: s.artists.get(t.by)?.name ?? 'Artist', by: t.by, mood: t.mood, step: t.step, tier: Math.max(1, Math.min(3, t.step - 1)) as 1 | 2 | 3, pay: t.step === 1 ? r.test : m.price, perVideo: t.step === 1, price: m.price, demo: t.demo, sound: t.sound, count: f.paid, apple: t.real?.apple }; }).sort((a, b) => rank(a) - rank(b) || b.step - a.step);
 }
 export const songOf = (s: State, id: string) => { const t = s.tracks.get(id); return t ? { id: t.id, title: t.title, artist: s.artists.get(t.by)?.name ?? 'Artist' } : undefined; };
 export const openIn = (x: { step: number }, cc: string) => { const c = STEPS[Math.max(0, x.step - 1)].cc; return !c || c.includes(cc); };

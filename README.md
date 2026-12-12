@@ -29,6 +29,8 @@ Hackstage 2026 entry by Alex and Darius. A working prototype, not an official fe
 ## What is real and what is sample
 
 Real: sign-up, login, links, clicks, test sales, commissions, levels, recommendations, notifications, campaigns, song uploads, splits, stream reports, the nightly job that reads YouTube and Soundcharts, Claude's texts when a key is set.
+Real names: ten artists and songs of Global Records, with their release dates, links and the views of the official video on 12 December 2026 (`src/lib/roster.ts`). The 30 seconds are streamed from Apple Music and link to it; nothing is stored here. All videos, taps, streams and euros around them are sample numbers.
+
 Sample: 1,250 invented creators with invented sales, marked in the interface and removable with one switch. Invented creators answer a recommendation and film a new song by themselves, so both flows can be shown in a minute; real people always answer in their own app. With the sample switched off, only real clicks, posts, streams and sales are counted. Rates, gifts and song rules are drafts for the organiser and the label. No real person's data is in the sample.
 
 ## Run it

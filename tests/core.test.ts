@@ -11,7 +11,8 @@ import { PLANS, season } from '../src/lib/plan.ts';
 import { sheetNow } from '../src/lib/pnl.ts';
 import { newest } from '../src/lib/sources.ts';
 import { pathNow } from '../src/lib/steps.ts';
-import { RULES, STEPS, applyLabel, factsOf, gatesOf, moneyOf, readStreams, songCard, songVideos, songsNow, verdict, broughtBy, shopOk } from '../src/lib/label.ts';
+import { RULES, STEPS, applyLabel, factsOf, gatesOf, moneyOf, readStreams, songCard, songVideos, songsNow, verdict, broughtBy, shopOk, SHOP_IDS } from '../src/lib/label.ts';
+import { ROSTER } from '../src/lib/roster.ts';
 import { ideasFor, recNow, recOf, whoFits } from '../src/lib/recs.ts';
 import { videos } from '../src/lib/hq.ts';
 import { HOOKS, lineIn, TONGUES } from '../src/lib/lines.ts';
@@ -64,7 +65,7 @@ test('the score comes from three typed numbers and is strict', () => {
 test('below 30 the door opens with three tickets, or with one song video that people watch', () => {
   const s = fresh(), low = { ...person, followers: 900, median: 400 }, a = newCreator(s, { ...low, name: 'Ana' }).c; assert.equal(a.status, 'check'); apply(s, row(1, 'join', { c: a }));
   apply(s, sale(2, a.code, 2)); assert.equal(s.creators.get(a.code)!.status, 'check'); apply(s, sale(3, a.code, 1)); assert.equal(s.creators.get(a.code)!.status, 'approved');
-  const b = newCreator(s, { ...low, name: 'Bob', doors: ['songs', 'tickets'] }).c; apply(s, row(4, 'join', { c: b })); apply(s, row(5, 'post', { id: 'p1', code: b.code, url: 'u', platform: 'YouTube', title: 't', views: 100, live: true, song: 'valuri' }));
+  const b = newCreator(s, { ...low, name: 'Bob', doors: ['songs', 'tickets'] }).c; apply(s, row(4, 'join', { c: b })); apply(s, row(5, 'post', { id: 'p1', code: b.code, url: 'u', platform: 'YouTube', title: 't', views: 100, live: true, song: 'seara' }));
   apply(s, row(6, 'views', { id: 'p1', views: 4999 })); assert.equal(s.creators.get(b.code)!.status, 'check'); apply(s, row(7, 'views', { id: 'p1', views: 5000 })); assert.equal(s.creators.get(b.code)!.status, 'approved');
 });
 test('addresses carry the name of the creator and the title of the video, and never collide', () => {
@@ -80,12 +81,12 @@ test('post links are recognised, others refused', () => {
 test('recommendations come from the table', () => { const s = fresh(), m = moves(s); assert.equal(m.length, 3); assert.equal(heat(s).length, 10); console.log(m.map(x => `${x.title} | ${x.why}`).join('\n')); });
 
 test('an artist gets creators only where the song is open, at most two per city', () => {
-  const s = fresh(), song = { id: 'granita', step: 3 }, m = match([...s.creators.values()], song, 40), open = ['RO', 'MD', 'BG', 'HU', 'RS', 'SK'];
+  const s = fresh(), song = { id: 'fulloption', step: 3 }, m = match([...s.creators.values()], song, 40), open = ['RO', 'MD', 'BG', 'HU', 'RS', 'SK'];
   assert.equal(m.list.length, 40); assert.ok(m.list.every(x => open.includes(x.cc))); const town: Record<string, number> = {}; for (const x of m.list) town[x.city] = (town[x.city] ?? 0) + 1; assert.ok(Math.max(...Object.values(town)) <= 2);
   assert.ok(m.list.every((x, i) => !i || m.list[i - 1].score >= x.score));
 });
 test('nobody real is answered for: a person says yes themselves', () => {
-  const s = fresh(), { c } = newCreator(s, { ...person, name: 'Ana' }); apply(s, row(1, 'join', { c })); apply(s, row(2, 'collab', { id: 'x1', song: 'midnight', plan: 'duet', eur: 60, secs: 50, asked: [c.code, 'SELLY'] }));
+  const s = fresh(), { c } = newCreator(s, { ...person, name: 'Ana' }); apply(s, row(1, 'join', { c })); apply(s, row(2, 'collab', { id: 'x1', song: 'morenito', plan: 'duet', eur: 60, secs: 50, asked: [c.code, 'SELLY'] }));
   const x = s.collabs.at(-1)!; assert.equal(answer(x, s.creators.get(c.code)!, 9e12).a, 'waiting'); assert.equal(answer(x, s.creators.get('SELLY')!, 9e12).a, 'waiting');
   apply(s, row(3, 'collabsay', { id: 'x1', code: c.code, yes: true })); assert.equal(answer(x, s.creators.get(c.code)!, 9e12).a, 'yes');
 });
@@ -143,9 +144,9 @@ test('onboarding: every step holds at most as many people as the one before', ()
   const s = fresh(); for (const p of ['creator', 'artist'] as const) { const x = pathNow(s, p, false, Date.now()); assert.ok(x.all > 0, p); for (let i = 1; i < 6; i++) assert.ok(x.stops[i].reach <= x.stops[i - 1].reach, `${p} ${i}`); assert.equal(x.stops.reduce((a, y) => a + y.here, 0), x.all); }
 });
 test('who brought the listeners: own link, the shop they chose, and Selly first on his song', () => {
-  const s = fresh(), t = s.tracks.get('tren')!, now = Date.now(), a = broughtBy(s, t, now); console.log('listeners:', a.slice(0, 4).map(x => [x.name, x.views, x.taps, Object.values(x.went).join('+'), x.plays].join(' ')).join(' | '));
+  const s = fresh(), t = s.tracks.get('seara')!, now = Date.now(), a = broughtBy(s, t, now); console.log('listeners:', a.slice(0, 4).map(x => [x.name, x.views, x.taps, Object.values(x.went).join('+'), x.plays].join(' ')).join(' | '));
   assert.equal(a[0].code, 'SELLY'); for (const x of a) assert.ok(Object.values(x.went).reduce((p, y) => p + y, 0) <= x.taps, x.name);
-  apply(s, row(1, 'listen', { song: 'tren', code: 'SELLY', to: 'spotify', cc: 'RO' })); assert.equal(broughtBy(s, t, now)[0].went.spotify, 562); assert.deepEqual(broughtBy(s, t, now, 8, true), []);
+  apply(s, row(1, 'listen', { song: 'seara', code: 'SELLY', to: 'spotify', cc: 'RO' })); assert.equal(broughtBy(s, t, now)[0].went.spotify, 562); assert.deepEqual(broughtBy(s, t, now, 8, true), []);
 });
 test('a real song: plays are the extra streams of the week after the video', () => {
   const s = fresh(), c = newCreator(s, { ...person, doors: ['songs'] }).c, at = Date.parse('2026-12-10'), day = (d: number) => new Date(at + d * 864e5).toISOString().slice(0, 10); apply(s, row(1, 'join', { c })); apply(s, row(2, 'track', { t: { id: 'real1', title: 'Real', by: 'etaj9', mood: '', split: [] } })); s.tracks.get('real1')!.step = 1;
@@ -157,4 +158,12 @@ test('a city is found by its name in every language', () => {
   for (const l of LANGS) for (const c of CITIES) assert.equal(sameTown(town(c.name, l))?.name, c.name, `${l}: ${town(c.name, l)}`);
   for (const [q, name] of [['Bucuresti', 'Bucharest'], ['cluj', 'Cluj-Napoca'], ['CLUJ NAPOCA', 'Cluj-Napoca'], ['Wien', 'Vienna'], ['koeln', 'Cologne'], ['Варшава', 'Warsaw']]) assert.equal(sameTown(q)?.name, name, q);
   assert.equal(sameTown('nowhere'), undefined); assert.equal(findTowns('buc')[0].name, 'Bucharest');
+});
+test('real artists: official links, no invented partner, no private account data', () => {
+  const s = fresh(); assert.equal(ROSTER.length, 10);
+  for (const x of ROSTER) {
+    const t = s.tracks.get(x.song)!, a = s.artists.get(x.artist)!; assert.ok(a.real && t.real && t.step > 0 && t.step < 5 && !t.stopped, x.song); for (const k of SHOP_IDS) assert.ok(shopOk(k, t.out![k]!), `${x.song} ${k}`);
+    assert.ok(x.preview.startsWith('https://audio-ssl.itunes.apple.com/')); assert.deepEqual(t.split.map(p => p.name), ['Global Records', x.name, 'Producers']); assert.equal(t.shows, 0); assert.ok(t.at >= Date.parse(x.out), `${x.song} is in the app before it was out`);
+  }
+  const first = songsNow(s); assert.deepEqual(first.slice(0, 10).map(x => !!x.apple), Array(10).fill(true));
 });

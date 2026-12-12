@@ -10,7 +10,7 @@ export type Plan = (typeof PLANS)[number];
 export type Collab = { id: string; song: string; plan: Plan; eur: number; at: number; secs: number; asked: string[]; said: Record<string, 'yes' | 'no'> };
 export type Answer = 'waiting' | 'yes' | 'no' | 'posted';
 // Which creators carry which kind of song. Every song has its own three.
-const STYLE: Record<string, string[]> = { valuri: ['travel', 'lifestyle', 'retro'], nisip: ['comedy', 'lifestyle', 'dance'], granita: ['travel', 'dance', 'electronic'], midnight: ['hip-hop', 'electronic', 'travel'], tren: ['travel', 'electronic', 'lifestyle'], sare: ['lifestyle', 'travel', 'retro'], bilete: ['comedy', 'lifestyle', 'hip-hop'], lumini: ['rock', 'travel', 'lifestyle'], telefon: ['hip-hop', 'dance', 'comedy'] };
+const STYLE: Record<string, string[]> = { picatura: ['travel', 'lifestyle', 'retro'], aitot: ['comedy', 'lifestyle', 'dance'], fulloption: ['travel', 'dance', 'electronic'], morenito: ['hip-hop', 'electronic', 'travel'], tren: ['travel', 'electronic', 'lifestyle'], sefa: ['lifestyle', 'travel', 'retro'], lume: ['comedy', 'lifestyle', 'hip-hop'], seara: ['lifestyle', 'travel', 'hip-hop'], ascunsa: ['dance', 'lifestyle', 'retro'], ploi: ['lifestyle', 'travel', 'retro'], greseli: ['hip-hop', 'lifestyle', 'dance'], telefon: ['hip-hop', 'dance', 'comedy'] };
 export type SongFit = { id: string; step: number; fits?: string[] };
 export const stylesOf = (song: SongFit) => song.fits ?? STYLE[song.id] ?? ['lifestyle', 'travel', 'dance'];
 const short = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n));

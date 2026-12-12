@@ -25,7 +25,7 @@ export function Missions() {
   );
 }
 
-export const TONE: Record<string, [string, string, string]> = { valuri: ['#7fe0ff', '#0a5a8c', 'coast'], nisip: ['#ffd27a', '#b5501c', 'sunset'], granita: ['#9dffb8', '#0a6b4e', 'dusk'], midnight: ['#d9a8ff', '#3a1c8c', 'galmoon'], tren: ['#ff9c8a', '#7a1330', 'promenade'], sare: ['#ffe3a8', '#b0433f', 'islandsun'], bilete: ['#7ff0e0', '#0b4a7a', 'wheel'], lumini: ['#a9b8ff', '#1b2a86', 'blue'], telefon: ['#ff8ac4', '#5a0f5e', 'nebpink'], vara: ['#ffc58a', '#7a4a12', 'sunset'], km0: ['#b6ffea', '#105a63', 'island'], ploaie: ['#c4d4e6', '#2b4058', 'planets'] };
+export const TONE: Record<string, [string, string, string]> = { ascunsa: ['#ff9fdb', '#5b1a6e', 'nebula'], ploi: ['#9fd0ff', '#1d3f6b', 'planets'], greseli: ['#ff8f7a', '#6d1420', 'promenade'], picatura: ['#7fe0ff', '#0a5a8c', 'coast'], aitot: ['#ffd27a', '#b5501c', 'sunset'], fulloption: ['#9dffb8', '#0a6b4e', 'dusk'], morenito: ['#d9a8ff', '#3a1c8c', 'galmoon'], tren: ['#ff9c8a', '#7a1330', 'promenade'], sefa: ['#ffe3a8', '#b0433f', 'islandsun'], lume: ['#7ff0e0', '#0b4a7a', 'wheel'], seara: ['#a9b8ff', '#1b2a86', 'blue'], telefon: ['#ff8ac4', '#5a0f5e', 'nebpink'], vara: ['#ffc58a', '#7a4a12', 'sunset'], km0: ['#b6ffea', '#105a63', 'island'], ploaie: ['#c4d4e6', '#2b4058', 'planets'] };
 const PICK: [string, string, string][] = [['#8fd6ff', '#12467e', 'coast'], ['#ffb08f', '#7d1f2d', 'sunset'], ['#b0ffcf', '#0d5b47', 'dusk'], ['#e2b4ff', '#43207f', 'nebula'], ['#ffe08c', '#8a4b10', 'wheel'], ['#9ff3ff', '#0a5670', 'island']];
 export const toneOf = (id: string) => TONE[id] ?? PICK[[...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % PICK.length];
 /** A record with the light of its song. */

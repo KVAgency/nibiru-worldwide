@@ -6,7 +6,7 @@ import { Copy, Count, Face, Flag, Icon, LangPick, Poster } from '@/components/ui
 import { Pass } from '@/components/pass';
 import { Seg, Sheet, Switch, toast } from '@/components/hq/bits';
 import { Disc } from '@/components/hq/content';
-import { Player } from '@/components/song';
+import { Courtesy, Player } from '@/components/song';
 import { ACCENT, CITY_GOAL, INVITE, PHOTO, WORLDS, levelFor, runsOf, type World } from '@/lib/brand';
 import { fitScore } from '@/lib/score';
 import { Score } from '@/components/score';
@@ -45,7 +45,7 @@ export function LineUp() {
 
 export function SongCard({ x }: { x: any }) {
   const { d, t, e, make } = useMe();
-  return <article className="panel p-5 only:lg:col-span-2 md:p-6"><div className="flex items-center gap-5"><Disc id={x.id} className="!w-[128px] shrink-0" /><div className="min-w-0"><h2 className="text-[25px] font-semibold leading-tight tracking-tight">{x.title}</h2><p className="mt-1 text-[15.500px] text-soft">{x.artist}</p><p className="mt-3 text-[20px] font-semibold text-a">{t(x.perVideo ? 'pervideo' : 'per1000', { x: e(x.pay) })}</p></div></div><Player id={x.sound ? `a-${x.id}` : x.id} label={tr(d.lang, 'listen')} stop={tr(d.lang, 'stop')} className="mt-5" /><button type="button" className="btn ghost mt-4 w-full" onClick={() => make({ to: 'song:' + x.id, title: x.title })}><Icon n="link" s={18} />{t('make')}</button></article>;
+  return <article className="panel p-5 only:lg:col-span-2 md:p-6"><div className="flex items-center gap-5"><Disc id={x.id} className="!w-[128px] shrink-0" /><div className="min-w-0"><h2 className="text-[25px] font-semibold leading-tight tracking-tight">{x.title}</h2><p className="mt-1 flex flex-wrap items-center gap-2 text-[15.500px] text-soft">{x.artist}{!x.apple && <span className="tag">{tr(d.lang, 'newart')}</span>}</p><p className="mt-3 text-[20px] font-semibold text-a">{t(x.perVideo ? 'pervideo' : 'per1000', { x: e(x.pay) })}</p></div></div><Player id={x.sound ? `a-${x.id}` : x.id} label={tr(d.lang, 'listen')} stop={tr(d.lang, 'stop')} className="mt-5" />{x.apple && <Courtesy href={x.apple} />}<button type="button" className="btn ghost mt-4 w-full" onClick={() => make({ to: 'song:' + x.id, title: x.title })}><Icon n="link" s={18} />{t('make')}</button></article>;
 }
 export function Songs() {
   const { d, t } = useMe();

@@ -15,7 +15,7 @@ const link = (o: string, s: State, t: Track, i: number) => `${o}/split/${t.id}-$
 export async function GET(req: NextRequest) {
   const s = await sync(), q = req.nextUrl.searchParams, login = q.get('in');
   if (login) { const [id, key] = login.split('~'), a = s.artists.get(id), r = NextResponse.redirect(new URL('/artist', req.url)); if (a?.keyHash && key && a.keyHash === sha(key)) r.cookies.set('ww_artist', `${id}~${key}`, cookieOpts); return r; }
-  const team = await isTeam(s), demo = s.artists.get(q.get('as') ?? ''), a = demo?.demo ? demo : await myArtist(s); if (!a || a.left) return no('Not signed in', 401);
+  const team = await isTeam(s), demo = s.artists.get(q.get('as') ?? ''), a = demo?.demo && !demo.real ? demo : await myArtist(s); if (!a || a.left) return no('Not signed in', 401);
   const now = Date.now(), r = rulesNow(s), songs = [...s.tracks.values()].filter(t => t.by === a.id).map(t => {
     const c = songCard(s, t, now), vids = t.step ? songVideos(s, t, now, 40) : [], asked = vids.filter(v => v.repost?.status === 'asked' && v.repost.who === 'artist'), free = vids.filter(v => !v.repost);
     return { ...c, who: t.step ? broughtBy(s, t, now, 5) : [], videos: [...asked, ...free].slice(0, 3), reposted: vids.filter(v => v.repost?.status === 'done' && v.repost.who === 'artist').slice(0, 3), links: t.split.flatMap((p, i) => (p.ok ? [] : [{ name: p.name, url: link(req.nextUrl.origin, s, t, i) }])) };
