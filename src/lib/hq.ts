@@ -1,6 +1,6 @@
 // Everything the team works with: outreach list, winning videos, ads in 17 languages, payouts, emails.
 import { CITIES, COUNTRIES, inEurope } from './geo.ts';
-import { FORMATS, NICHES, eventById } from './brand.ts';
+import { FORMATS, NICHES, STAR, eventById } from './brand.ts';
 import { mediaFor, type Media } from './media.ts';
 import { hash, normal, pick, rng } from './rand.ts';
 import { T0, type Creator } from './seed.ts';
@@ -38,14 +38,14 @@ const TITLES: Record<string, string[]> = {
   'Getting there': ['From my bed to the beach in one day', 'I crossed Europe for one festival', 'Train, bus, sand: the whole trip'], 'What it costs': ['Five days by the sea, every cost', 'What I paid, on one screen', 'Cheaper than one weekend at home?'], 'Crowd POV': ['POV: the first bass hits', 'Hands up, all the way to the sea', '8 pm, feet in the sand'],
   'Day at the beach': ['Swim, nap, repeat, then the headliner', 'Morning swim next to the stage', 'A day here in 30 seconds'], 'Myth or true': ['Is it safe? I went to check', 'People told me not to go', 'Three things they get wrong'], 'With friends': ['Send this to the friend who cancels', 'Four friends, one tent', 'We said maybe, then this happened'],
 };
-// Lena's videos are the ones we open on stage, so they always have moving pictures.
-const OWN: Record<string, Media> = { 'lena-trip': { v: 'prom', p: 'promenade' }, 'lena-friends': { v: 'ride', p: 'swing' }, 'lena-pov': { v: 'hands', p: 'crowd' } };
+// The star's videos are the ones we open on stage, so they always have moving pictures.
+const OWN: Record<string, Media> = { 'selly-trip': { v: 'prom', p: 'promenade' }, 'selly-friends': { v: 'ride', p: 'swing' }, 'selly-pov': { v: 'hands', p: 'crowd' } };
 let memo: { at: number; key: string; list: Video[] } = { at: 0, key: '', list: [] };
 export function videos(s: State): Video[] {
   const key = `${s.real.length}:${s.sales.length}:${s.creators.size}`; if (memo.key === key && Date.now() - memo.at < 4000) return memo.list;
   const raw: Omit<Video, 'rate' | 'low' | 'high' | 'avg' | 'grade' | 'times' | 'gain'>[] = [];
   for (const c of s.creators.values()) {
-    if (!c.demo || !c.posts || c.code === 'LENA-7K') continue;
+    if (!c.demo || !c.posts || c.code === STAR) continue;
     const r = rng(hash('v' + c.code)), n = Math.min(3, c.posts), w = Array.from({ length: n }, (_, i) => [0.62, 0.26, 0.12][i] * (0.7 + r() * 0.6)), sum = w.reduce((a, b) => a + b, 0); let clicks = c.clicks, sold = c.sold;
     for (let i = 0; i < n; i++) {
       const last = i === n - 1, k = last ? clicks : Math.min(clicks, Math.round((c.clicks * w[i]) / sum)), t = last ? Math.min(sold, k) : Math.min(sold, k, Math.round(c.sold * Math.pow(w[i] / sum, 1.35 - r() * 0.5))); clicks -= k; sold -= t;

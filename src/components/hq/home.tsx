@@ -39,7 +39,7 @@ export function Home() {
         <div className="glass absolute bottom-24 right-9 top-[92px] hidden w-[330px] flex-col overflow-hidden rounded-[20px] lg:flex">
           <p className="flex items-center gap-2.5 px-5 pb-3 pt-4 text-[15px] font-semibold"><span className="live" />Sales</p>
           <div className="rows noscroll flex-1 overflow-y-auto px-2 [mask-image:linear-gradient(#000_86%,transparent)]">{d.sales.map((s: any) => <button key={s.id} type="button" onClick={() => person(s.code)} className="pop flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-white/[.04]"><Flag cc={s.cc} w={22} /><span className="min-w-0 flex-1"><b className="block truncate text-[14.5px] font-semibold">{s.name}</b><span className="block truncate text-[13px] text-soft">{s.qty} × {s.ev}</span></span><span className="text-right"><b className="tab block text-[14.5px] font-semibold">€{n0(s.eur)}</b><span className="tab block text-[12.5px] text-dim">{s.self ? 'own link' : ago(s.at, now)}</span></span></button>)}</div>
-          <button type="button" className="border-t border-edge py-3 text-[14px] font-medium text-soft hover:text-white" onClick={async () => { const r = await act('test'); if (r.error) toast(r.error, true); else { toast('Test ticket sold with code LENA-7K'); reload(); pulse(); } }}>Sell a test ticket</button>
+          <button type="button" className="border-t border-edge py-3 text-[14px] font-medium text-soft hover:text-white" onClick={async () => { const r = await act('test'); if (r.error) toast(r.error, true); else { toast('Test ticket sold with code SELLY'); reload(); pulse(); } }}>Sell a test ticket</button>
         </div>
         {live && <Wave drop={drop} age={age} hit={key} />}
       </section>

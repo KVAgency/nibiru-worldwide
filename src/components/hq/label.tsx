@@ -22,7 +22,7 @@ export function Label() {
   return (
     <>
       <Head title="Songs"><button type="button" className="btn ghost s" onClick={() => setBox('sources')}><Icon n="chart" s={16} />Where numbers come from</button><button type="button" className="btn ghost s" onClick={() => setBox('rules')}><Icon n="gear" s={16} />Money rules</button></Head>
-      <dl className="mb-12 grid grid-cols-2 gap-x-8 gap-y-6 lg:grid-cols-5 lg:gap-x-4 xl:gap-x-8">{([['Came in', z.into, eur0], ['Creators got', z.creators, eur0], ['Artists got', z.artists, eur0], ['Left for the label', z.left, eur0], ['Streams', z.streams, short]] as [string, number, (n: number) => string][]).map(([k, v, f]) => <div key={k}><dd className="big text-[40px] leading-none md:text-[50px]"><Count n={v} f={f} /></dd><dt className="mt-1.5 text-[15px] text-soft">{k}</dt></div>)}</dl>
+      <dl className="mb-12 grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3 xl:grid-cols-6 xl:gap-x-5">{([['Came in', z.into, eur0], ['Creators got', z.creators, eur0], ['Artists got', z.artists, eur0], ['Producers, distribution', z.others + z.dist, eur0], ['Left for the label', z.left, eur0], ['Streams', z.streams, short]] as [string, number, (n: number) => string][]).map(([k, v, f]) => <div key={k}><dd className="big text-[40px] leading-none md:text-[46px]"><Count n={v} f={f} /></dd><dt className="mt-1.5 text-[15px] text-soft">{k}</dt></div>)}</dl>
 
       <section aria-label="Steps" className="mb-14 grid gap-3 md:grid-cols-5 md:gap-0">{STEPS.map(t => { const here = d.songs.filter((x: any) => x.step === t.n); return (
         <div key={t.n} className="stair flex flex-col justify-end" style={{ ['--up' as string]: `${(5 - t.n) * 34}px` }}>

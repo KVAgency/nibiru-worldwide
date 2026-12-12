@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { commission, levelFor } from '../src/lib/brand.ts';
 import { addressOf } from '../src/lib/posts.ts';
-import { apply, dropNow, fresh, heat, moves, newCreator, tick, totals, type Row } from '../src/lib/store.ts';
-import { fitScore } from '../src/lib/score.ts';
+import { apply, bySlug, dropNow, fresh, heat, linkAt, moves, newCreator, newPath, tick, totals, type Row } from '../src/lib/store.ts';
+import { IN, fitScore, readCount } from '../src/lib/score.ts';
 import { answer, collabText, match } from '../src/lib/collab.ts';
 import { PLANS, season } from '../src/lib/plan.ts';
 import { sheetNow } from '../src/lib/pnl.ts';
@@ -23,13 +23,13 @@ const sale = (id: number, code: string, qty: number, more: object = {}) => row(i
 
 test('levels change exactly at their limits', () => { for (const [t, n] of [[9, 1], [10, 2], [199, 3], [200, 4], [5000, 5]]) assert.equal(levelFor(t).n, n); });
 test('a sale across a level pays each ticket at its own rate', () => { assert.equal(commission(9, 2, 100), 11); assert.equal(commission(0, 1, 125), 6.25); });
-test('Lena reaches the next level with two tickets', () => {
-  const s = fresh(); apply(s, sale(1, 'LENA-7K', 2, { link: 'lena-trip' })); const c = s.creators.get('LENA-7K')!;
-  assert.equal(c.tickets, 200); assert.equal(levelFor(c.tickets).n, 4); assert.equal(s.links.get('lena-trip')!.tickets, 106); assert.equal(s.moments.at(-1)!.kind, 'level');
+test('Selly reaches the top level with two tickets', () => {
+  const s = fresh(); apply(s, sale(1, 'SELLY', 2, { link: 'selly-trip' })); const c = s.creators.get('SELLY')!;
+  assert.equal(c.tickets, 500); assert.equal(levelFor(c.tickets).n, 5); assert.equal(s.links.get('selly-trip')!.tickets, 298); assert.equal(s.moments.at(-1)!.kind, 'level');
 });
 test('buying with your own link does not count', () => {
-  const s = fresh(); apply(s, sale(1, 'LENA-7K', 2, { self: true }));
-  assert.equal(s.creators.get('LENA-7K')!.tickets, 198); assert.equal(s.moments.at(-1)!.kind, 'flag'); assert.equal(totals(s, true, 2).tickets, 0);
+  const s = fresh(); apply(s, sale(1, 'SELLY', 2, { self: true }));
+  assert.equal(s.creators.get('SELLY')!.tickets, 498); assert.equal(s.moments.at(-1)!.kind, 'flag'); assert.equal(totals(s, true, 2).tickets, 0);
 });
 test('the invite bonus is paid once, after 3 sold tickets, one step only', () => {
   const s = fresh(), join = (id: number, name: string, by?: string) => { const c = newCreator(s, { ...person, name, by }).c; apply(s, row(id, 'join', { c })); return c.code; }, has = (code: string) => s.creators.get(code)!.tickets;
@@ -37,7 +37,7 @@ test('the invite bonus is paid once, after 3 sold tickets, one step only', () =>
   apply(s, sale(4, b, 2)); assert.equal(has(a), 0); apply(s, sale(5, b, 1)); assert.equal(has(a), 5); apply(s, sale(6, b, 4)); assert.equal(has(a), 5);
   apply(s, sale(7, d, 3)); assert.equal(has(b), 12); assert.equal(has(a), 5);
 });
-test('a mission counts once', () => { const s = fresh(); for (const i of [1, 2]) apply(s, row(i, 'mission', { code: 'LENA-7K', id: 'friend2' })); assert.equal(s.creators.get('LENA-7K')!.tickets, 201); });
+test('a mission counts once', () => { const s = fresh(); for (const i of [1, 2]) apply(s, row(i, 'mission', { code: 'SELLY', id: 'friend2' })); assert.equal(s.creators.get('SELLY')!.tickets, 501); });
 test('same lines, same world: a replay gives the same numbers', () => {
   const go = () => { let s = fresh(); const t = s.base; tick(s, t + 36e5); s = apply(s, row(1, 'drop', { id: 'd1', ev: 'kpop', title: 't', text: '', scope: 'Europe', secs: 60 }, t)); return totals(s, false, t + 61e3); };
   assert.deepEqual(go(), go());
@@ -47,8 +47,27 @@ test('a campaign only grows, and reaches most cities', () => {
   for (let t = 0; t <= 60e3; t += 5e3) { const n = dropNow(d, t).posts; assert.ok(n >= last); last = n; }
   console.log('campaign:', d.people, 'creators,', d.cities, 'cities,', dropNow(d, 60e3)); assert.ok(d.cities > 120, String(d.cities));
 });
-test('reset brings the demo world back', () => { let s = fresh(); s = apply(s, row(1, 'join', { c: newCreator(s, person).c })); s = apply(s, row(2, 'reset', {})); assert.equal(totals(s, true, 1).creators, 0); assert.equal(s.creators.get('LENA-7K')!.tickets, 198); });
-test('scores add up and stay under 100', () => { const f = fitScore({ niche: 'k-pop', followers: 20000, median: 9000, cc: 'HU', perWeek: 5 }); assert.equal(f.total, f.parts.reduce((a, p) => a + p.got, 0)); assert.ok(f.total <= 100); assert.equal(f.best.id, 'kpop'); });
+test('reset brings the demo world back', () => { let s = fresh(); s = apply(s, row(1, 'join', { c: newCreator(s, person).c })); s = apply(s, row(2, 'reset', {})); assert.equal(totals(s, true, 1).creators, 0); assert.equal(s.creators.get('SELLY')!.tickets, 498); });
+test('the score comes from three typed numbers and is strict', () => {
+  const f = (followers: number, median: number, day: number) => fitScore({ followers, median, perWeek: day * 7 });
+  for (const x of [f(600, 300, 1), f(20000, 9000, 1), f(5e6, 5e6, 9)]) { assert.equal(x.total, x.parts.reduce((a, p) => a + p.got, 0)); assert.ok(x.total <= 100); }
+  assert.ok(f(5000, 1200, 1).total < IN); assert.ok(f(2000, 800, 3).total < IN); assert.ok(f(10000, 5000, 1).total >= IN); assert.equal(f(1e6, 3e5, 5).total, 100); assert.equal(f(0, 0, 0).total, 0);
+  assert.ok(f(50000, 30000, 2).total > f(50000, 30000, 1).total); assert.ok(f(50000, 30000, 1).total > f(10000, 30000, 1).total);
+  assert.equal(readCount('12k'), 12000); assert.equal(readCount('1.2M'), 1200000); assert.equal(readCount('1,5 k'), 1500); assert.equal(readCount('12.000'), 12000); assert.equal(readCount('12 mii'), 12000); assert.equal(readCount('abc'), 0);
+  assert.ok([...fresh().creators.values()].every(c => c.fit >= IN));
+});
+test('below 30 the door opens with three tickets, or with one song video that people watch', () => {
+  const s = fresh(), low = { ...person, followers: 900, median: 400 }, a = newCreator(s, { ...low, name: 'Ana' }).c; assert.equal(a.status, 'check'); apply(s, row(1, 'join', { c: a }));
+  apply(s, sale(2, a.code, 2)); assert.equal(s.creators.get(a.code)!.status, 'check'); apply(s, sale(3, a.code, 1)); assert.equal(s.creators.get(a.code)!.status, 'approved');
+  const b = newCreator(s, { ...low, name: 'Bob', doors: ['songs', 'tickets'] }).c; apply(s, row(4, 'join', { c: b })); apply(s, row(5, 'post', { id: 'p1', code: b.code, url: 'u', platform: 'YouTube', title: 't', views: 100, live: true, song: 'valuri' }));
+  apply(s, row(6, 'views', { id: 'p1', views: 4999 })); assert.equal(s.creators.get(b.code)!.status, 'check'); apply(s, row(7, 'views', { id: 'p1', views: 5000 })); assert.equal(s.creators.get(b.code)!.status, 'approved');
+});
+test('addresses carry the name of the creator and the title of the video, and never collide', () => {
+  const s = fresh(), join = (id: number, name: string) => { const c = newCreator(s, { ...person, name }).c; apply(s, row(id, 'join', { c })); return c.slug; };
+  assert.equal(join(1, 'Ștefan Țuțu'), 'stefan-tutu'); assert.match(join(2, 'Ștefan Țuțu'), /^stefan-tutu-[a-z-]+$/); assert.notEqual(join(3, 'HQ'), 'hq'); assert.notEqual(join(4, 'selly'), 'selly'); assert.equal(join(5, 'Иван'), 'ivan');
+  const all = [...s.creators.values()].map(c => c.slug); assert.equal(new Set(all).size, all.length); assert.ok(all.every(x => /^[a-z0-9-]{2,60}$/.test(x)), all.find(x => !/^[a-z0-9-]{2,60}$/.test(x)));
+  assert.equal(bySlug(s, 'selly')!.code, 'SELLY'); assert.equal(linkAt(s, 'SELLY', 'bucharest-to-the-beach')!.slug, 'selly-trip'); assert.equal(newPath(s, 'SELLY', 'Bucharest to the beach'), 'bucharest-to-the-beach-2'); assert.equal(newPath(s, 'SELLY', 'Invite'), 'invite-2'); assert.equal(newPath(s, 'SELLY', '???'), 'video');
+});
 test('post links are recognised, others refused', () => {
   assert.equal(addressOf('https://youtu.be/dQw4w9WgXcQ?t=3')?.vid, 'dQw4w9WgXcQ'); assert.equal(addressOf('www.tiktok.com/@a/video/7300000000000000000')?.platform, 'TikTok');
   assert.equal(addressOf('https://www.instagram.com/reel/Cx1_abc/')?.platform, 'Instagram'); assert.equal(addressOf('https://evil.example/tiktok.com'), null); assert.equal(addressOf('nothing'), null);
@@ -61,8 +80,8 @@ test('an artist gets creators only where the song is open, at most two per city'
   assert.ok(m.list.every((x, i) => !i || m.list[i - 1].score >= x.score));
 });
 test('nobody real is answered for: a person says yes themselves', () => {
-  const s = fresh(), { c } = newCreator(s, { ...person, name: 'Ana' }); apply(s, row(1, 'join', { c })); apply(s, row(2, 'collab', { id: 'x1', song: 'midnight', plan: 'duet', eur: 60, secs: 50, asked: [c.code, 'LENA-7K'] }));
-  const x = s.collabs.at(-1)!; assert.equal(answer(x, s.creators.get(c.code)!, 9e12).a, 'waiting'); assert.equal(answer(x, s.creators.get('LENA-7K')!, 9e12).a, 'waiting');
+  const s = fresh(), { c } = newCreator(s, { ...person, name: 'Ana' }); apply(s, row(1, 'join', { c })); apply(s, row(2, 'collab', { id: 'x1', song: 'midnight', plan: 'duet', eur: 60, secs: 50, asked: [c.code, 'SELLY'] }));
+  const x = s.collabs.at(-1)!; assert.equal(answer(x, s.creators.get(c.code)!, 9e12).a, 'waiting'); assert.equal(answer(x, s.creators.get('SELLY')!, 9e12).a, 'waiting');
   apply(s, row(3, 'collabsay', { id: 'x1', code: c.code, yes: true })); assert.equal(answer(x, s.creators.get(c.code)!, 9e12).a, 'yes');
 });
 test('every plan, every idea and every shot exists in every language', () => {
@@ -70,7 +89,7 @@ test('every plan, every idea and every shot exists in every language', () => {
   for (const l of TONGUES) for (const h of HOOKS) { const x = lineIn(l, h).hook; assert.ok(x.length > 5 && x.length <= 52 && !x.endsWith('.'), `${l} ${h}: ${x.length}`); } for (const l of LANGS) for (const h of HOOKS) assert.equal(shots(l, h).length, 3); assert.equal(lineIn('de', 'trip', { de: { trip: 'Neu' } }).hook, 'Neu');
 });
 test('a winner goes to other creators, and the one who had the idea earns 1%', () => {
-  const s = fresh(), v = videos(s).filter(x => x.grade === 'winner' && x.code !== 'LENA-7K')[0], fits = whoFits(s, v, 48); assert.equal(fits.length, 48); assert.ok(new Set(fits.map(f => f.cc)).size >= 10); assert.ok(!fits.some(f => f.code === v.code)); assert.equal(new Set(fits.map(f => f.code)).size, 48);
+  const s = fresh(), v = videos(s).filter(x => x.grade === 'winner' && x.code !== 'SELLY')[0], fits = whoFits(s, v, 48); assert.equal(fits.length, 48); assert.ok(new Set(fits.map(f => f.cc)).size >= 10); assert.ok(!fits.some(f => f.code === v.code)); assert.equal(new Set(fits.map(f => f.code)).size, 48);
   const n = newCreator(s, { ...person, city: 1, doors: ['tickets'] }).c; apply(s, row(1, 'join', { c: n })); apply(s, row(2, 'recommend', recOf('r1', v, [n.code, ...fits.slice(0, 11).map(f => f.code)], 75), 1000)); assert.equal(ideasFor(s, n.code, 2000)[0].id, 'r1');
   apply(s, row(3, 'link', { slug: 'ana-1', code: n.code, to: v.ev, platform: 'TikTok', format: v.format, title: 'x', from: 'r1' }, 1500)); assert.ok(!ideasFor(s, n.code, 2000).some(r => r.id === 'r1'));
   const before = s.creators.get(v.code)!.earned; apply(s, sale(4, n.code, 2, { link: 'ana-1' })); assert.ok(Math.abs(s.creators.get(v.code)!.earned - before - 2.5) < 1e-9);

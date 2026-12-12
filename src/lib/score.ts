@@ -1,25 +1,21 @@
-import { EVENTS, type Ev } from './brand.ts';
-
-export type Profile = { niche: string; followers: number; median: number; cc: string; perWeek: number };
+/** Score at sign-up, 0 to 100. Three numbers count, all typed by the creator: views on a normal video, followers, posts a day. */
+export type Profile = { followers: number; median: number; perWeek: number };
 export type Part = { label: string; got: number; max: number; why: string };
-const NEAR = new Set(['RO', 'MD', 'BG', 'HU', 'RS', 'GB', 'DE', 'IT', 'PL', 'FR', 'ES', 'AT', 'GR', 'TR', 'IE']);
-const FAR = new Set(['US', 'CA', 'BR', 'AE', 'KR', 'JP', 'AU']);
+export const IN = 30;              // points for a city spot. Below it, three sold tickets or one song video with 5,000 views open the same door
+export const PROVE = { tickets: 3, views: 5000 };
+/** "12k", "1.2M", "12.000" and "12 000" are all a number. */
+export const readCount = (v: string) => { const m = v.trim().toLowerCase().match(/^([\d.,\s]+?)\s*(k|mii|m)?$/), u = m && { k: 1e3, mii: 1e3, m: 1e6 }[m[2] ?? '']; return !m ? 0 : Math.round(u ? parseFloat(m[1].replace(/\s/g, '').replace(',', '.')) * u : +m[1].replace(/\D/g, '')) || 0; };
 const fmt = (n: number) => n.toLocaleString('en-GB');
+/** Every ten times more counts the same: from 300 to 3,000 views is as hard as from 30,000 to 300,000. */
+const climb = (n: number, from: number, to: number, max: number) => (n <= from ? 0 : Math.round(Math.min(1, Math.log(n / from) / Math.log(to / from)) * max));
 
-/** Score at sign-up, 0 to 100. Every point has a reason the creator and the team can read. */
-export function fitScore(p: Profile): { total: number; parts: Part[]; best: Ev } {
-  const match = EVENTS.find(e => e.niche === p.niche);
-  const best = match ?? EVENTS[0];
-  const soft = ({ travel: 30, lifestyle: 27, dance: 26, comedy: 22 } as Record<string, number>)[p.niche] ?? 20;
-  const m = p.median, ratio = p.followers ? m / p.followers : 0;
-  const parts: Part[] = [
-    { label: 'Fits our events', max: 35, got: match ? 35 : soft, why: match ? `${p.niche} matches ${best.name}` : `${p.niche} works for the festival in general` },
-    { label: 'Typical views', max: 25, got: m < 200 ? 4 : m < 1000 ? 10 : m < 5000 ? 17 : m <= 5e5 ? 25 : 20, why: `${fmt(m)} views on a normal post` },
-    { label: 'Country', max: 20, got: NEAR.has(p.cc) ? 20 : FAR.has(p.cc) ? 8 : 14, why: NEAR.has(p.cc) ? 'Fans there can travel here easily' : 'Longer trip for fans' },
-    { label: 'Posts often', max: 10, got: p.perWeek >= 4 ? 10 : p.perWeek >= 2 ? 7 : p.perWeek >= 1 ? 4 : 0, why: `${p.perWeek} posts a week` },
-    { label: 'People really watch', max: 10, got: ratio >= 0.1 ? 10 : ratio >= 0.03 ? 7 : 3, why: `${Math.round(ratio * 100)}% of followers see a post` },
+export function fitScore(p: Profile): { total: number; parts: Part[] } {
+  const day = p.perWeek / 7, parts: Part[] = [
+    { label: 'Views', max: 50, got: climb(p.median, 300, 3e5, 50), why: fmt(p.median) },
+    { label: 'Followers', max: 30, got: climb(p.followers, 1e3, 1e6, 30), why: fmt(p.followers) },
+    { label: 'Posts a day', max: 20, got: Math.round(Math.min(20, day <= 1 ? day * 8 : 8 + 12 * (Math.log(day) / Math.log(5)))), why: day < 1 ? '< 1' : `${Math.round(day * 10) / 10}` },
   ];
-  return { total: parts.reduce((a, b) => a + b.got, 0), parts, best };
+  return { total: parts.reduce((a, b) => a + b.got, 0), parts };
 }
 
 /** After the first clicks, half of the score comes from results: buyers per 100 clicks and finished missions. */
@@ -28,8 +24,9 @@ export function liveScore(fit: number, s: { clicks: number; tickets: number; mis
   const conv = Math.min(1, s.tickets / s.clicks / 0.04), done = Math.min(1, s.missions / 4);
   return Math.round(fit * 0.5 + (conv * 0.75 + done * 0.25) * 50);
 }
-/** Clear yes goes through. Anything odd goes to a person, never to an automatic no. */
+/** 30 points: in at once. Less, or numbers that look bought or too big to believe: a person looks, or three sold tickets prove it. */
 export function review(p: Profile, total: number): 'approved' | 'check' {
   if (p.followers > 5000 && p.median / p.followers < 0.004) return 'check';
-  return total >= 40 ? 'approved' : 'check';
+  if (p.followers > 2e6 || (p.median > 1e5 && p.median > p.followers * 30)) return 'check';
+  return total >= IN ? 'approved' : 'check';
 }

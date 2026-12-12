@@ -6,7 +6,9 @@ import { Pass } from '@/components/pass';
 import { Seg, Sheet, Switch, toast } from '@/components/hq/bits';
 import { Disc } from '@/components/hq/content';
 import { Player } from '@/components/song';
-import { ACCENT, CITY_GOAL, INVITE, WORLDS, levelFor, type World } from '@/lib/brand';
+import { ACCENT, CITY_GOAL, INVITE, PHOTO, WORLDS, levelFor, type World } from '@/lib/brand';
+import { fitScore } from '@/lib/score';
+import { Score } from '@/components/score';
 import { MISSIONS } from '@/lib/content';
 import { countryName } from '@/lib/geo';
 import { missionText, tickets } from '@/lib/app-words';
@@ -16,7 +18,7 @@ import { photo } from '@/lib/media';
 import { avatar, save } from '@/lib/render';
 import { pushOff, pushOn, pushState } from '@/lib/push-web';
 import { Qr, Top, share } from './make';
-import { useMe } from './shell';
+import { passEv, useMe } from './shell';
 
 const PIC: Record<string, string> = { first: 'crowd', idea1: 'night', avatar: 'people', friend2: 'flag', song1: 'sunset', trip: 'promenade', kdance: 'kpop', duo: 'couple', cost: 'food' };
 /** One mission, on the picture of what it asks for. */
@@ -40,13 +42,17 @@ export function LineUp() {
   );
 }
 
-export function Songs() {
+export function SongCard({ x }: { x: any }) {
   const { d, t, e, make } = useMe();
-  return <div data-world="gr"><Top id="songs" /><div className="grid grid-cols-1 gap-4 lg:grid-cols-2">{d.songs.map((x: any) => <article key={x.id} className="panel p-5 only:lg:col-span-2 md:p-6"><div className="flex items-center gap-5"><Disc id={x.id} className="!w-[128px] shrink-0" /><div className="min-w-0"><h2 className="text-[25px] font-semibold leading-tight tracking-tight">{x.title}</h2><p className="mt-1 text-[15.500px] text-soft">{x.artist}</p><p className="mt-3 text-[20px] font-semibold text-a">{t(x.perVideo ? 'pervideo' : 'per1000', { x: e(x.pay) })}</p></div></div><Player id={x.sound ? `a-${x.id}` : x.id} label={tr(d.lang, 'listen')} stop={tr(d.lang, 'stop')} className="mt-5" /><button type="button" className="btn ghost mt-4 w-full" onClick={() => make({ to: 'song:' + x.id, title: x.title })}><Icon n="link" s={18} />{t('make')}</button></article>)}</div>{d.locked.length > 0 && <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">{d.locked.map((x: any) => <div key={x.id} className="flex items-center gap-4 rounded-[22px] bg-white/[.035] p-3.5"><Disc id={x.id} className="!w-[74px] shrink-0 opacity-60" /><div className="min-w-0"><h2 className="truncate text-[17px] font-semibold">{x.title}</h2><p className="mt-1 flex flex-wrap items-center gap-1.5 text-[14px] text-soft">{t('openin')} {(x.cc ?? []).map((k: string) => <Flag key={k} cc={k} w={19} />)}</p></div></div>)}</div>}</div>;
+  return <article className="panel p-5 only:lg:col-span-2 md:p-6"><div className="flex items-center gap-5"><Disc id={x.id} className="!w-[128px] shrink-0" /><div className="min-w-0"><h2 className="text-[25px] font-semibold leading-tight tracking-tight">{x.title}</h2><p className="mt-1 text-[15.500px] text-soft">{x.artist}</p><p className="mt-3 text-[20px] font-semibold text-a">{t(x.perVideo ? 'pervideo' : 'per1000', { x: e(x.pay) })}</p></div></div><Player id={x.sound ? `a-${x.id}` : x.id} label={tr(d.lang, 'listen')} stop={tr(d.lang, 'stop')} className="mt-5" /><button type="button" className="btn ghost mt-4 w-full" onClick={() => make({ to: 'song:' + x.id, title: x.title })}><Icon n="link" s={18} />{t('make')}</button></article>;
+}
+export function Songs() {
+  const { d, t } = useMe();
+  return <div data-world="gr"><Top id="songs" /><div className="grid grid-cols-1 gap-4 lg:grid-cols-2">{d.songs.map((x: any) => <SongCard key={x.id} x={x} />)}</div>{d.locked.length > 0 && <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">{d.locked.map((x: any) => <div key={x.id} className="flex items-center gap-4 rounded-[22px] bg-white/[.035] p-3.5"><Disc id={x.id} className="!w-[74px] shrink-0 opacity-60" /><div className="min-w-0"><h2 className="truncate text-[17px] font-semibold">{x.title}</h2><p className="mt-1 flex flex-wrap items-center gap-1.5 text-[14px] text-soft">{t('openin')} {(x.cc ?? []).map((k: string) => <Flag key={k} cc={k} w={19} />)}</p></div></div>)}</div>}</div>;
 }
 
 export function Friends() {
-  const { d, lang, t, e, origin } = useMe(), url = `${origin}/i/${d.me.code}`, left = Math.max(0, CITY_GOAL - d.here), [qr, setQr] = useState(false);
+  const { d, lang, t, e, origin } = useMe(), url = `${origin}/${d.me.slug}/invite`, left = Math.max(0, CITY_GOAL - d.here), [qr, setQr] = useState(false);
   return (
     <div><Top id="friends" />
       <section className="relative isolate overflow-hidden rounded-[30px] p-6 md:p-10"><img src={photo('flag')} alt="" className="absolute inset-0 -z-20 size-full object-cover" /><i className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(0_0_0/.9),rgb(0_0_0/.35))]" /><h2 className="big max-w-[9em] text-[clamp(2.4rem,5vw,4.2rem)]">{t('invite')}</h2><p className="mt-4 max-w-[32rem] text-[18px] leading-relaxed">{t('invd')}</p><div className="mt-7 flex flex-wrap gap-3"><Copy text={url} label={<><Icon n="copy" s={18} />{t('copy')}</>} done={t('copied')} className="btn" /><button type="button" className="btn ghost" onClick={() => share(url, 'NIBIRU Worldwide', toast, t('copied'))}><Icon n="send" s={18} />{t('share')}</button><button type="button" className="btn ghost !px-4" aria-label="QR" onClick={() => setQr(!qr)}><Icon n="qr" /></button></div>{qr && <div className="mt-5 w-fit rounded-3xl bg-black/70"><Qr url={url} name={`invite-${d.me.code}`} /></div>}</section>
@@ -66,15 +72,16 @@ export function Wallet() {
 }
 
 export function Profile() {
-  const { d, lang, t, act, as, origin, reload } = useMe(), lv = levelFor(d.me.tickets), cv = useRef<HTMLCanvasElement>(null), [file, setFile] = useState<ImageBitmap | null>(null), [w, setW] = useState<World>('bp'), [push, setPush] = useState(false), [busy, setBusy] = useState(false), [qr, setQr] = useState(''), [sure, setSure] = useState(false);
-  useEffect(() => { pushState().then(setPush); }, []); useEffect(() => { if (cv.current) avatar(cv.current, file, d.me.name, WORLDS[w], ACCENT[w]); }, [file, w, d.me.name]);
+  const { d, lang, t, act, as, origin, reload } = useMe(), lv = levelFor(d.me.tickets), fit = fitScore(d.me), cv = useRef<HTMLCanvasElement>(null), [file, setFile] = useState<ImageBitmap | null>(null), [w, setW] = useState<World>('bp'), [push, setPush] = useState(false), [busy, setBusy] = useState(false), [qr, setQr] = useState(''), [sure, setSure] = useState(false);
+  useEffect(() => { pushState().then(setPush); }, []); useEffect(() => { const u = PHOTO[d.me.name]; if (u) fetch(u).then(r => r.blob()).then(createImageBitmap).then(setFile).catch(() => {}); }, [d.me.name]); useEffect(() => { if (cv.current) avatar(cv.current, file, d.me.name, WORLDS[w], ACCENT[w]); }, [file, w, d.me.name]);
   const down = () => cv.current?.toBlob(async b => { if (!b) return; save(b, `profile-${w}.png`); await act('mission', { id: 'avatar' }); reload(); }), flip = async (v: boolean) => { setBusy(true); const r = v ? await pushOn({ code: d.me.code, as }) : await pushOff(); setBusy(false); if (r) toast(r, true); else setPush(v); }, login = `${origin}/app?k=${d.login}`;
   return (
     <div><Top id="profile" />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="panel p-6 md:p-8"><h2 className="text-[21px] font-semibold">{t('picture')}</h2><canvas ref={cv} width={900} height={900} className="mx-auto mt-5 w-full max-w-[330px] rounded-full" /><div className="mt-6 flex flex-wrap justify-center gap-2">{(['bp', 'nb', 'gr'] as World[]).map(x => <button key={x} type="button" aria-pressed={w === x} onClick={() => setW(x)} className="chip">{WORLDS[x]}</button>)}</div><div className="mt-5 flex flex-wrap justify-center gap-3"><label className="btn ghost cursor-pointer">{t('choose')}<input type="file" accept="image/*" className="sr-only" onChange={async ev => { const f = ev.target.files?.[0]; if (f) setFile(await createImageBitmap(f)); }} /></label><button type="button" className="btn" onClick={down}><Icon n="down" s={18} />{t('save')}</button></div></section>
-        <div className="space-y-5"><section className="panel flex items-center gap-6 p-6"><Pass name={d.me.name} city={d.me.city} spot={Math.min(10, d.rank.city.rank)} code={d.me.code} level={lv.n} lang={lang} w={112} strap={false} /><div className="min-w-0"><h2 className="text-[23px] font-semibold tracking-tight">{d.me.name}</h2><p className="mt-1 text-[16px] text-soft">{lv.name}</p><p className="mt-3 font-code text-[19px]">{d.me.code}</p><Copy text={`${origin}/c/${d.me.code}`} label={<><Icon n="copy" s={15} />{t('copy')}</>} done={t('copied')} className="btn ghost s mt-3" /></div></section>
+        <div className="space-y-5"><section className="panel flex items-center gap-6 p-6"><Pass name={d.me.name} city={d.me.city} spot={Math.min(10, d.rank.city.rank)} code={d.me.code} level={lv.n} ev={passEv(d.me)} lang={lang} w={112} strap={false} /><div className="min-w-0"><h2 className="text-[23px] font-semibold tracking-tight">{d.me.name}</h2><p className="mt-1 text-[16px] text-soft">{lv.name}</p><p className="mt-3 font-code text-[19px]">{d.me.code}</p><Copy text={`${origin}/${d.me.slug}`} label={<><Icon n="copy" s={15} />{t('copy')}</>} done={t('copied')} className="btn ghost s mt-3" /></div></section>
           <section className="panel p-6"><Switch on={push} set={v => !busy && flip(v)} label={t('notif')} /><p className="mt-1 text-[15px] text-soft">{t('notifd')}</p></section>
+          <Score lang={lang} total={fit.total} parts={fit.parts} />
           <section className="panel flex items-center justify-between gap-4 p-6"><span className="text-[16px] font-medium">{t('other')}</span><button type="button" className="btn ghost s !min-h-11" disabled={!d.login} onClick={async () => setQr(await QRCode.toDataURL(login, { margin: 1, width: 640 }))}><Icon n="qr" s={17} />QR</button></section>
           <section className="panel flex items-center justify-between gap-4 p-6"><LangPick lang={lang} /><button type="button" className="btn ghost s !min-h-11" onClick={async () => { await act('signout'); location.href = '/app'; }}>{t('signout')}</button></section>
           {!as && <button type="button" className="w-full py-2 text-[15px] text-dim hover:text-[#ff8f8f]" onClick={() => setSure(true)}>{t('leave')}</button>}</div>

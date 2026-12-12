@@ -1,6 +1,6 @@
 // Outreach: who to write to, what to write in their language, and when to write again.
 import { CITIES, COUNTRIES, langOf, type Lang } from './geo.ts';
-import { CITY_GOAL, NICHES } from './brand.ts';
+import { CITY_GOAL, NICHES, eventFor } from './brand.ts';
 import { lineIn, type Tongue } from './lines.ts';
 import { fitScore } from './score.ts';
 import { hash } from './rand.ts';
@@ -10,7 +10,7 @@ export const GAPS = [3, 4, 7];                                       // days bet
 export type Lead = { id: string; handle: string; name: string; platform: string; cc: string; city?: number; followers: number; median: number; niche: string; fit: number; from: string; stage: Stage; touches: { at: number; how: string }[]; due?: number; note?: string; code?: string; email?: string; demo: boolean; at: number };
 export const LEAD_FROM = ['Follows Beach, Please! on Instagram', 'Tagged NIBIRU last summer', 'TikTok search: festival travel', 'YouTube search: hip-hop reaction', 'Suggested by a creator', 'Old influencer form'];
 export function makeLead(x: { handle: string; platform?: string; cc: string; city?: number; followers: number; median?: number; niche?: string; from?: string; name?: string; email?: string }, at: number, demo = false): Lead {
-  const median = x.median ?? Math.round(x.followers * 0.18), niche = NICHES.includes(x.niche ?? '') ? x.niche! : 'lifestyle', fit = fitScore({ niche, followers: x.followers, median, cc: x.cc, perWeek: 3 }).total;
+  const median = x.median ?? Math.round(x.followers * 0.18), niche = NICHES.includes(x.niche ?? '') ? x.niche! : 'lifestyle', fit = fitScore({ followers: x.followers, median, perWeek: 7 }).total;
   return { id: 'L' + hash(x.handle + (x.platform ?? '')).toString(36), handle: x.handle, name: x.name ?? x.handle, platform: x.platform ?? 'TikTok', cc: x.cc, city: x.city, followers: x.followers, median, niche, fit, from: x.from ?? 'Added by the team', stage: 'found', touches: [], email: x.email, demo, at };
 }
 export const tierOf = (fit: number) => (fit >= 85 ? 'A' : fit >= 70 ? 'B' : 'C');
@@ -27,7 +27,7 @@ const M: Record<Lang, [string, string, string, string]> = {
   pl: ['Cześć {name}, twoje filmy pasują do {event}. Twórcy dostają od 5% do 12% z każdego biletu sprzedanego z ich linku. Mam dla ciebie miejsce {n} z 10, {city}: {link}', 'Cześć {name}, miejsce {n} z 10 ({city}) jest wciąż wolne. To jedna minuta: {link}', 'Pomysł na film dla ciebie, {name}: „{hook}”. Użyj go z nami albo bez nas. {link}', 'Ostatnia wiadomość ode mnie, {name}. Twój link dalej działa: {link}'],
 };
 export function leadText(l: Lead, per: number[], origin: string, lang: Lang = langOf(l.cc)) {
-  const ev = fitScore({ niche: l.niche, followers: l.followers, median: l.median, cc: l.cc, perWeek: 3 }).best, city = l.city !== undefined ? CITIES[l.city].name : COUNTRIES[l.cc].name, step = Math.min(3, l.touches.length);
+  const ev = eventFor(l.niche), city = l.city !== undefined ? CITIES[l.city].name : COUNTRIES[l.cc].name, step = Math.min(3, l.touches.length);
   const v: Record<string, string> = { name: l.name, event: ev.name, n: String(Math.min(CITY_GOAL, (l.city !== undefined ? per[l.city] : 3) + 1)), city, link: `${origin}/go/x-${l.id.toLowerCase()}`, hook: lineIn(lang as Tongue, l.niche === 'travel' ? 'trip' : l.niche === 'comedy' || l.niche === 'lifestyle' ? 'price' : 'pov').hook };
   return { step: step + 1, lang, text: M[lang][step].replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '') };
 }

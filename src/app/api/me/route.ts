@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { cookies } from 'next/headers';
 import { dropNow, heat, lineup, rankOf, sync } from '@/lib/store';
 import { CITIES, inEurope } from '@/lib/geo';
-import { FORMATS, INVITE, commission, eventById } from '@/lib/brand';
+import { FORMATS, INVITE, commission, eventById, nowCode } from '@/lib/brand';
 import type { Creator } from '@/lib/seed';
 import { hash, rng } from '@/lib/rand';
 import { isTeam, langFor, me } from '@/lib/session';
@@ -20,7 +20,7 @@ const two = (n: number) => Math.round(n * 100) / 100;
 /** A sample creator's sales from before the event. They are already inside the totals. */
 const before = (c: Creator) => { let at = Math.floor(Date.now() / 108e5) * 108e5; return Array.from({ length: 8 }, (_, i) => { const r = rng(hash(c.code + 'past' + i)), e = eventById(c.ev), qty = r() < 0.6 ? 1 : 2, cc = r() < 0.78 ? c.cc : ['DE', 'NL', 'FR', 'BG', 'PL'][Math.floor(r() * 5)]; at -= (0.6 + r() * 6) * 36e5; return { id: `past${i}`, at, cc, qty, ev: e.id, paid: commission(Math.max(0, c.tickets - 4 * (i + 1)), qty, e.eur), link: undefined }; }); };
 export async function GET(req: NextRequest) {
-  const s = await sync(), as = req.nextUrl.searchParams.get('as'), demo = as ? s.creators.get(as) : undefined, team = await isTeam(s), c = demo?.demo ? demo : await me(s);
+  const s = await sync(), as = req.nextUrl.searchParams.get('as'), demo = as ? s.creators.get(nowCode(as)) : undefined, team = await isTeam(s), c = demo?.demo ? demo : await me(s);
   if (!c) return NextResponse.json({ error: 'Not signed in' }, { status: 401 });
   const { keyHash, email, ...safe } = c, now = Date.now(), lang = await langFor(), mine = videos(s).filter(v => v.code === c.code), by = new Map(mine.map(v => [v.id, v])), idea = recEarn(s, c.code, now), ideaReal = s.sales.filter(x => x.idea === c.code).reduce((a, x) => a + (x.ideaEur ?? 0), 0), friends = [...s.creators.values()].filter(x => x.by === c.code);
   const d = [...s.drops].reverse().find(x => now - x.at < 36 * 3600e3 && (x.scope === 'World' || (x.scope === 'Europe' && inEurope(c.cc)) || x.scope === c.cc)), ev = d && eventById(d.ev), words = d?.kind && ev ? news(d.kind as 'artist', lang, ev.name) : null, own = d && ev && d.kind && d.title === news(d.kind as 'artist', 'en', ev.name).title;

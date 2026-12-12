@@ -52,7 +52,7 @@ One call after every sale. A repeated order is counted once. `utm_content` is th
 ```
 POST /api/sales
 x-worldwide-key: <WEBHOOK_KEY>
-{ "order_id": "1001", "code": "LENA-7K", "event_id": "bp27", "qty": 2, "amount": 250, "currency": "EUR", "buyer_country": "GB", "utm_content": "lena-trip" }
+{ "order_id": "1001", "code": "SELLY", "event_id": "bp27", "qty": 2, "amount": 250, "currency": "EUR", "buyer_country": "GB", "utm_content": "selly-trip" }
 ```
 
 ## Libraries
@@ -63,7 +63,7 @@ Pictures, films, flags and type: see [docs/CREDITS.md](docs/CREDITS.md).
 
 ## Datasets
 
-138 cities with coordinates and size class, written for this project. Country shapes from Natural Earth. The sample creators are generated from a fixed seed in `src/lib/seed.ts`.
+138 cities with coordinates and size class, written for this project. Country shapes from Natural Earth (public domain). Towns on the pass from GeoNames (CC BY 4.0). Public follower numbers of the sample account: YouTube and creatordb.app, December 2026. The sample creators are generated from a fixed seed in `src/lib/seed.ts`.
 
 ## AI
 

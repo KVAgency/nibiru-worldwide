@@ -3,6 +3,8 @@ import { headers } from 'next/headers';
 import { langFor, where } from '@/lib/session';
 import { sync, totals } from '@/lib/store';
 import { CITIES } from '@/lib/geo';
+import { rulesNow } from '@/lib/label';
+import { RUNS, type World } from '@/lib/brand';
 import { Join } from '@/components/join';
 
 export const dynamic = 'force-dynamic';
@@ -12,5 +14,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const q = await searchParams, s = await sync(), w = await where(), city = q.city !== undefined && CITIES[+q.city] ? +q.city : undefined;
-  return <Join lang={await langFor(q.lang)} cc={w.cc} name={(q.name ?? '').slice(0, 24)} city={city} per={totals(s, false, Date.now()).per} />;
+  return <Join lang={await langFor(q.lang)} cc={w.cc} name={(q.name ?? '').slice(0, 24)} city={city} run={RUNS[q.run as World] ? (q.run as World) : ''} per={totals(s, false, Date.now()).per} test={rulesNow(s).test} />;
 }

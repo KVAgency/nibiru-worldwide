@@ -5,13 +5,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Pool } from 'pg';
 import { CITIES, COUNTRIES, inEurope } from './geo.ts';
-import { CITY_GOAL, FORMATS, IDEA, INVITE, commission, eventById, levelFor } from './brand.ts';
+import { CITY_GOAL, FORMATS, IDEA, INVITE, STAR, commission, eventById, eventFor, levelFor } from './brand.ts';
 import { IDEAS, MISSIONS, type Mission } from './content.ts';
 import { photo } from './media.ts';
 import { news } from './news.ts';
 import { seedCreators, seedDays, SOURCES, T0, ascii, type Creator } from './seed.ts';
 import { convOf } from './market.ts';
-import { fitScore, review } from './score.ts';
+import { PROVE, fitScore, review } from './score.ts';
 import { rng, hash, normal } from './rand.ts';
 import { seedLeads, videos } from './hq.ts';
 import { recNow, recOf, whoFits, type Rec } from './recs.ts';
@@ -22,7 +22,7 @@ import type { Stage } from './names.ts';
 
 export type Row = { id: number; type: string; data: Record<string, any>; at: number };
 export type Sale = { id: string; code: string; link?: string; ev: string; qty: number; eur: number; cc: string; city: string; via: string; at: number; demo: boolean; self?: boolean; paid?: number; song?: string; idea?: string; ideaEur?: number };
-export type Link = { slug: string; code: string; to: string; platform: string; format: string; title: string; clicks: number; tickets: number; eur: number; at: number; demo?: boolean; from?: string };
+export type Link = { slug: string; code: string; to: string; platform: string; format: string; title: string; clicks: number; tickets: number; eur: number; at: number; demo?: boolean; from?: string; path: string };
 export type Post = { id: string; code: string; url: string; platform: string; title: string; thumb?: string; views: number; live: boolean; link?: string; song?: string; status: 'counting' | 'paid'; pay: number; at: number };
 export type Drop = { id: string; ev: string; kind?: string; words?: Record<string, [string, string]>; title: string; text: string; scope: string; at: number; secs: number; people: number; wave: number[]; curve: { posts: number[]; views: number[]; tickets: number[] }; cities: number };
 export type Moment = { kind: 'join' | 'level' | 'post' | 'drop' | 'flag'; text: string; at: number; code?: string; city?: number; demo: boolean };
@@ -32,7 +32,7 @@ export type Sub = { id: string; code?: string; team?: boolean; sub: object; at: 
 type Log = { kind: 'postgres' | 'file' | 'memory'; add: (type: string, data: object) => Promise<void>; since: (id: number) => Promise<Row[]>; scrub: (code: string) => Promise<void> };
 const GONE = { name: 'Former creator', email: null, handle: null, keyHash: null };
 function makeLog(): Log {
-  const url = process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
+  const url = process.env.MEMORY ? undefined : process.env.DATABASE_URL ?? process.env.POSTGRES_URL;      // MEMORY=1 keeps a test run away from the database
   if (url) {
     const pool = new Pool({ connectionString: url, max: 3 });
     const ready = pool.query('create table if not exists ledger (id bigserial primary key, type text not null, data jsonb not null, at timestamptz not null default now())');
@@ -43,7 +43,7 @@ function makeLog(): Log {
       since: async id => { await ready; const q = await pool.query('select id, type, data, at from ledger where id > $1 order by id limit 20000', [Math.max(0, id - 50)]); return q.rows.map(r => ({ id: +r.id, type: r.type, data: r.data, at: +new Date(r.at) })); },
     };
   }
-  const rows: Row[] = [], disk = !process.env.VERCEL, file = path.join(process.cwd(), '.data', 'ledger.jsonl');
+  const rows: Row[] = [], disk = !process.env.VERCEL && !process.env.MEMORY, file = path.join(process.cwd(), '.data', 'ledger.jsonl');
   if (disk && fs.existsSync(file)) for (const l of fs.readFileSync(file, 'utf8').split('\n')) if (l) rows.push(JSON.parse(l));
   return {
     kind: disk ? 'file' : 'memory',
@@ -55,11 +55,11 @@ function makeLog(): Log {
 
 export function fresh() {
   const list = seedCreators(), creators = new Map(list.map(c => [c.code, c])), total = list.reduce((a, c) => a + c.tickets, 0);
-  const lena = (slug: string, platform: string, format: string, title: string, clicks: number, tickets: number): [string, Link] => [slug, { slug, code: 'LENA-7K', to: 'bp27', platform, format, title, clicks, tickets, eur: tickets * 125, at: T0 - 9 * 864e5, demo: true }];
+  const star = (slug: string, path: string, platform: string, format: string, title: string, clicks: number, tickets: number): [string, Link] => [slug, { slug, path, code: STAR, to: 'bp27', platform, format, title, clicks, tickets, eur: tickets * 125, at: T0 - 9 * 864e5, demo: true }];
   const s = {
     creators, links: new Map<string, Link>([
-      lena('lena-trip', 'TikTok', 'Getting there', 'Manchester to the beach in one day', 2310, 104), lena('lena-bio', 'Bio', 'Getting there', 'Link in my bio', 700, 41),
-      lena('lena-friends', 'Story', 'With friends', 'Who is coming with me?', 960, 31), lena('lena-pov', 'TikTok', 'Crowd POV', 'POV: first bass on the beach', 1240, 22),
+      star('selly-trip', 'bucharest-to-the-beach', 'TikTok', 'Getting there', 'Bucharest to the beach in three hours', 7400, 296), star('selly-bio', 'bio', 'Bio', 'Getting there', 'Link in my bio', 2900, 70),
+      star('selly-friends', 'who-is-coming', 'Story', 'With friends', 'Who is coming with me?', 3600, 72), star('selly-pov', 'first-bass', 'YouTube', 'Crowd POV', 'POV: first bass on the beach', 5000, 60),
     ]), sales: [] as Sale[], posts: [] as Post[], drops: [] as Drop[], moments: [] as Moment[],
     done: new Map<string, Set<string>>(), missions: [...MISSIONS] as Mission[], rejected: new Set<string>(), visits: {} as Record<string, { visits: number; starts: number }>,
     days: (() => { const bp = list.filter(c => eventById(c.ev).world === 'bp').reduce((a, c) => a + c.tickets, 0), x = seedDays(bp, 9, { 40: 6.5, 39: 3, 2: 8, 1: 4, 0: 2.2 }), y = seedDays(total - bp, 31, { 24: 5, 23: 2.4, 10: 4.5, 9: 2 }); return x.map((v, i) => ({ bp: v, nb: y[i] })); })(), sims: [] as { from: number; to: number; next: number }[], base: T0, real: [] as Row[], seeded: total,
@@ -67,19 +67,19 @@ export function fresh() {
     notes: [] as { code: string; text: string; at: number }[], mails: [] as Mail[], subs: new Map<string, Sub>(), conf: {} as Record<string, any>,
     ...seedLabel(T0), nudges: new Map<string, number>(), night: null as null | { at: number; youtube: number; songs: number; climb: string[]; stop: string[]; wrote: number }, ideas: [...IDEAS], lines: new Map<string, Record<string, Record<string, string>>>(), collabs: [] as Collab[], ai: { day: '', n: 0 },
   };
-  // Three ideas already went out: one from Lena, one for Lena, one that other creators are filming.
-  { const all = videos(s as State), won = all.filter(v => v.grade === 'winner' && v.code !== 'LENA-7K' && v.ev === 'bp27').sort((x, y) => y.gain - x.gain), trip = all.find(v => v.id === 'k-lena-trip'), other = won.find(v => v.format !== 'Getting there') ?? won[0];
-    ([[trip, 'i1', 6, 5], [won.find(v => v !== other), 'i2', 4, 4], [other, 'i3', 0.25, 0.2]] as const).forEach(([v, id, ago, days]) => { if (v) s.recs.push({ ...recOf(id, v, [...(id === 'i3' ? ['LENA-7K'] : []), ...whoFits(s as State, v, 48).map(x => x.code).filter(x => x !== 'LENA-7K')].slice(0, 48), days * 86400), at: T0 - ago * 864e5 }); }); }
+  // Three ideas already went out: one from the star, one for the star, one that other creators are filming.
+  { const all = videos(s as State), won = all.filter(v => v.grade === 'winner' && v.code !== STAR && v.ev === 'bp27').sort((x, y) => y.gain - x.gain), trip = all.find(v => v.id === 'k-selly-trip'), other = won.find(v => v.format !== 'Getting there') ?? won[0];
+    ([[trip, 'i1', 6, 5], [won.find(v => v !== other), 'i2', 4, 4], [other, 'i3', 0.25, 0.2]] as const).forEach(([v, id, ago, days]) => { if (v) s.recs.push({ ...recOf(id, v, [...(id === 'i3' ? [STAR] : []), ...whoFits(s as State, v, 48).map(x => x.code).filter(x => x !== STAR)].slice(0, 48), days * 86400), at: T0 - ago * 864e5 }); }); }
   { const song = { id: 'granita', step: 3 }; s.collabs.push({ id: 'c1', song: song.id, plan: 'duet', eur: 60, at: T0 - 6 * 864e5, secs: 3 * 86400, asked: match(list, song, 14).list.map(x => x.code), said: {} }); }
-  // Lena is the creator the team opens first: three friends she brought in, two finished missions, four posts.
-  const mates = list.filter(c => c.cc === 'GB' && c.code !== 'LENA-7K' && !c.by), near = [mates.find(c => c.sold >= 9), mates.find(c => c.sold >= 4 && c.sold < 9), mates.find(c => c.sold === 2)]; near.forEach(c => { if (c) { c.by = 'LENA-7K'; c.inviteDone = c.sold >= INVITE.after; } });
-  s.done.set('LENA-7K', new Set(['first', 'avatar']));
-  ([['lena-trip', 'TikTok', 'Manchester to the beach in one day', 'promenade', 184000, 0, 8], ['lena-friends', 'Instagram', 'Who is coming with me?', 'people', 61200, 0, 6], ['', 'TikTok', 'The song everybody will know by July', 'night', 92400, 46.2, 4], ['lena-pov', 'YouTube', 'First bass on the sand', 'crowd', 38700, 0, 2]] as const).forEach(([link, platform, title, pic, views, pay, ago], i) => s.posts.push({ id: 'lp' + i, code: 'LENA-7K', url: '', platform, title, thumb: photo(pic, true), views, live: true, link: link || undefined, song: pay ? 'granita' : undefined, status: pay ? 'paid' : 'counting', pay, at: T0 - ago * 864e5 }));
+  // The star is the creator the team opens first: three friends brought in, two finished missions, four posts.
+  const mates = list.filter(c => c.cc === 'RO' && c.code !== STAR && !c.by), near = [mates.find(c => c.sold >= 9), mates.find(c => c.sold >= 4 && c.sold < 9), mates.find(c => c.sold === 2)]; near.forEach(c => { if (c) { c.by = STAR; c.inviteDone = c.sold >= INVITE.after; } });
+  s.done.set(STAR, new Set(['first', 'avatar']));
+  ([['selly-trip', 'TikTok', 'Bucharest to the beach in three hours', 'promenade', 1240000, 0, 8], ['selly-friends', 'Instagram', 'Who is coming with me?', 'people', 610000, 0, 6], ['', 'TikTok', 'The song everybody will know by July', 'night', 96000, 48, 4], ['selly-pov', 'YouTube', 'First bass on the sand', 'crowd', 1100000, 0, 2]] as const).forEach(([link, platform, title, pic, views, pay, ago], i) => s.posts.push({ id: 'lp' + i, code: STAR, url: '', platform, title, thumb: photo(pic, true), views, live: true, link: link || undefined, song: pay ? 'granita' : undefined, status: pay ? 'paid' : 'counting', pay, at: T0 - ago * 864e5 }));
   { const w = news('artist', 'en', eventById('bp27').name); s.drops.push(makeDrop(s as State, { id: 0, type: 'drop', at: T0 - 3 * 36e5, data: { id: 'first', ev: 'bp27', kind: 'artist', title: w.title, text: w.text, scope: 'Europe', secs: 60 } })); }
   return s;
 }
 export type State = ReturnType<typeof fresh>;
-const SHAPE = 21;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
+const SHAPE = 22;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
 type G = { shape: number; log: Log; s: State; last: number; seen: Set<number>; synced: number; busy: Promise<void> | null };
 const g = globalThis as unknown as { __ww?: G };
 const box = () => (g.__ww?.shape === SHAPE ? g.__ww : (g.__ww = { shape: SHAPE, log: makeLog(), s: fresh(), last: 0, seen: new Set(), synced: 0, busy: null }));
@@ -92,7 +92,7 @@ function levelUp(s: State, c: Creator, was: number, at: number, demo: boolean) {
 export function addSale(s: State, x: Sale) {
   const c = s.creators.get(x.code); s.sales.push(x); if (!c) return;
   if (x.self) { s.moments.push({ kind: 'flag', text: `${c.name} bought with their own link. Not counted.`, at: x.at, code: c.code, city: c.city, demo: x.demo }); return; }
-  const was = c.tickets; x.paid = commission(was, x.qty, x.eur / x.qty); c.earned += x.paid; c.tickets += x.qty; c.sold += x.qty; c.eur += x.eur; levelUp(s, c, was, x.at, x.demo);
+  const was = c.tickets; x.paid = commission(was, x.qty, x.eur / x.qty); c.earned += x.paid; c.tickets += x.qty; c.sold += x.qty; c.eur += x.eur; if (c.status === 'check' && c.sold >= PROVE.tickets) c.status = 'approved'; levelUp(s, c, was, x.at, x.demo);
   const l = x.link ? s.links.get(x.link) : undefined; if (l) { l.tickets += x.qty; l.eur += x.eur; if (l.to.startsWith('song:')) x.song = l.to.slice(5); }      // a ticket from a song link counts for the song
   const idea = l?.from ? s.recs.find(r => r.id === l.from) : undefined, o = idea && idea.code !== x.code ? s.creators.get(idea.code) : undefined;
   if (o && !o.left) { x.idea = o.code; x.ideaEur = Math.round(x.eur * IDEA.pct) / 100; o.earned += x.ideaEur; }      // the creator who had the idea
@@ -129,15 +129,15 @@ export function apply(s: State, r: Row): State {
     case 'visit': seat(s, d.src).visits++; break;
     case 'start': seat(s, d.src).starts++; break;
     case 'join': {
-      const c: Creator = { ...d.c, joined: at, tickets: 0, sold: 0, eur: 0, earned: 0, clicks: 0, posts: 0, views: 0, missions: 0, seeded: 0, demo: false };
+      const c: Creator = { ...d.c, joined: at, tickets: 0, sold: 0, eur: 0, earned: 0, clicks: 0, posts: 0, views: 0, missions: 0, seeded: 0, demo: false }; c.slug ||= newSlug(s, c.name, c.city);
       const lead = (d.lead && s.leads.get(d.lead)) || (c.handle ? [...s.leads.values()].find(l => l.handle.toLowerCase() === c.handle!.toLowerCase() && l.platform === c.platform) : undefined); if (lead) { lead.code = c.code; lead.due = undefined; }
       s.creators.set(c.code, c); say('join', `${c.name} joined from ${CITIES[c.city].name}`, c); break;
     }
-    case 'link': s.links.set(d.slug, { ...(d as Link), clicks: 0, tickets: 0, eur: 0, at }); break;
+    case 'link': s.links.set(d.slug, { ...(d as Link), path: d.path || newPath(s, d.code, d.title ?? ''), clicks: 0, tickets: 0, eur: 0, at }); break;
     case 'click': { const l = d.slug ? s.links.get(d.slug) : undefined; if (l) l.clicks++; const c = s.creators.get(d.code); if (c) c.clicks++; break; }
     case 'sale': addSale(s, { ...(d as Sale), at, demo: false }); break;
     case 'post': { const c = s.creators.get(d.code); s.posts.push({ ...(d as Post), status: 'counting', pay: 0, at }); if (c) { c.posts++; c.views += d.views ?? 0; say('post', `${c.name} posted on ${d.platform}`, c); } break; }
-    case 'views': { const p = s.posts.find(x => x.id === d.id), c = p && s.creators.get(p.code); if (p && c) { c.views += d.views - p.views; p.views = d.views; } break; }
+    case 'views': { const p = s.posts.find(x => x.id === d.id), c = p && s.creators.get(p.code); if (p && c) { c.views += d.views - p.views; p.views = d.views; if (p.song && c.status === 'check' && p.views >= PROVE.views) c.status = 'approved'; } break; }
     case 'pay': { const p = s.posts.find(x => x.id === d.id), c = p && s.creators.get(p.code); if (p && c && p.status === 'counting') { p.status = 'paid'; p.pay = d.eur ?? 0; c.earned += p.pay; } break; }
     case 'mission': {
       const c = s.creators.get(d.code), m = s.missions.find(x => x.id === d.id); if (!c || !m) break;
@@ -176,7 +176,7 @@ export function apply(s: State, r: Row): State {
 // Demo sales come from the clock, not from the database, so every server shows the same ones.
 let urn: { ids: string[]; cum: number[]; sum: number; of: State | null } = { ids: [], cum: [], sum: 0, of: null };
 function demoSale(s: State, at: number) {
-  if (urn.of !== s) { urn = { ids: [], cum: [], sum: 0, of: s }; for (const c of s.creators.values()) if (c.demo && c.tickets > 0 && c.code !== 'LENA-7K') { urn.sum += Math.sqrt(c.tickets); urn.ids.push(c.code); urn.cum.push(urn.sum); } }
+  if (urn.of !== s) { urn = { ids: [], cum: [], sum: 0, of: s }; for (const c of s.creators.values()) if (c.demo && c.tickets > 0 && c.code !== STAR) { urn.sum += Math.sqrt(c.tickets); urn.ids.push(c.code); urn.cum.push(urn.sum); } }
   const r = rng(Math.floor(at / 1000)), x = r() * urn.sum; let lo = 0, hi = urn.cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (urn.cum[m] < x) lo = m + 1; else hi = m; }
   const c = s.creators.get(urn.ids[lo]); if (!c) return;
   const e = eventById(c.ev), k = r(), qty = k < 0.55 ? 1 : k < 0.88 ? 2 : k < 0.96 ? 3 : 4; c.clicks += Math.round(qty / convOf(c.cc, c.format));
@@ -205,13 +205,22 @@ export const newId = (n = 6) => randomBytes(16).toString('base64url').replace(/[
 export const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const CYR: Record<string, string> = Object.fromEntries('а:a,б:b,в:v,г:g,д:d,е:e,ж:zh,з:z,и:i,й:y,к:k,л:l,м:m,н:n,о:o,п:p,р:r,с:s,т:t,у:u,ф:f,х:h,ц:ts,ч:ch,ш:sh,щ:sht,ъ:a,ь:y,ю:yu,я:ya'.split(',').map(x => x.split(':') as [string, string]));
 export const latin = (s: string) => ascii([...s.toLowerCase()].map(ch => CYR[ch] ?? ch).join(''));
+const RESERVED = new Set('app api artist artists buy c go hq i join l s split stage quiz invite admin login www'.split(' '));
+const dash = (x: string, max: number) => { let b = ''; for (const w of latin(x).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean)) { if (b && b.length + 1 + w.length > max) break; b = b ? `${b}-${w}` : w.slice(0, max); } return b; };
+const free = (b: string, taken: (x: string) => boolean, next = '') => { if (!taken(b)) return b; if (next && !taken(`${b}-${next}`)) return `${b}-${next}`; for (let n = 2; ; n++) if (!taken(`${b}-${n}`)) return `${b}-${n}`; };
+/** The address of a creator is the name: /selly. The second Selly gets the city behind it. */
+export const newSlug = (s: State, name: string, city: number) => free(dash(name, 24) || 'creator', x => x.length < 2 || RESERVED.has(x) || [...s.creators.values()].some(c => c.slug === x), dash(CITIES[city].name, 16));
+/** The address of a video is the creator and the title: /selly/bucharest-to-the-beach. */
+export const newPath = (s: State, code: string, title: string) => free(dash(title, 26) || 'video', x => x === 'invite' || [...s.links.values()].some(l => l.code === code && l.path === x));
+export const linkAt = (s: State, code: string, path: string) => [...s.links.values()].find(l => l.code === code && l.path === path);
+export const bySlug = (s: State, slug: string) => [...s.creators.values()].find(c => c.slug === slug && !c.left);
 export function newCode(s: State, name: string) {
   const base = (latin(name).trim().replace(/ .*/, '').toUpperCase() || 'STAR').slice(0, 7), AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   for (;;) { const r = randomBytes(2), c = `${base}-${AB[r[0] % 32]}${AB[r[1] % 32]}`; if (!s.creators.has(c)) return c; }
 }
-export function newCreator(s: State, f: { name: string; city: number; platform: string; niche: string; followers: number; median: number; perWeek: number; doors: string[]; src: string; by?: string; handle?: string; email?: string; lang?: string }) {
-  const cc = CITIES[f.city].cc, p = { niche: f.niche, followers: f.followers, median: f.median, cc, perWeek: f.perWeek }, fit = fitScore(p), key = randomBytes(18).toString('base64url');
-  const c = { code: newCode(s, f.name), name: f.name, city: f.city, cc, platform: f.platform, niche: f.niche, doors: f.doors, format: FORMATS[0], ev: fit.best.id, followers: f.followers, median: f.median, fit: fit.total, status: review(p, fit.total), src: f.src, by: f.by && s.creators.has(f.by) ? f.by : undefined, keyHash: sha(key), perWeek: f.perWeek, handle: f.handle || undefined, email: f.email || undefined, lang: f.lang };
+export function newCreator(s: State, f: { name: string; city: number; platform: string; niche: string; followers: number; median: number; perWeek: number; doors: string[]; src: string; by?: string; handle?: string; email?: string; lang?: string; ev?: string }) {
+  const cc = CITIES[f.city].cc, p = { followers: f.followers, median: f.median, perWeek: f.perWeek }, fit = fitScore(p), key = randomBytes(18).toString('base64url');
+  const c = { code: newCode(s, f.name), slug: newSlug(s, f.name, f.city), name: f.name, city: f.city, cc, platform: f.platform, niche: f.niche, doors: f.doors, format: FORMATS[0], ev: f.ev ?? eventFor(f.niche).id, followers: f.followers, median: f.median, fit: fit.total, status: review(p, fit.total), src: f.src, by: f.by && s.creators.has(f.by) ? f.by : undefined, keyHash: sha(key), perWeek: f.perWeek, handle: f.handle || undefined, email: f.email || undefined, lang: f.lang };
   return { c, key, fit };
 }
 

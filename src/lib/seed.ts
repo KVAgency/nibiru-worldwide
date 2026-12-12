@@ -1,15 +1,15 @@
 // The demo world: invented creators, no real people (rules, Art. 9.5). Same seed, same world, on every server.
 import { CITIES } from './geo.ts';
-import { EVENTS, FORMATS, NICHES, eventById, commission } from './brand.ts';
-import { fitScore } from './score.ts';
+import { EVENTS, FORMATS, NICHES, STAR, eventById, eventFor, commission } from './brand.ts';
+import { fitScore, IN } from './score.ts';
 import { convOf } from './market.ts';
 import { rng, hash, pick, normal } from './rand.ts';
 
 export type Creator = {
-  code: string; name: string; city: number; cc: string; platform: string; niche: string; doors: string[]; format: string; ev: string;
+  code: string; slug: string; name: string; city: number; cc: string; platform: string; niche: string; doors: string[]; format: string; ev: string;
   followers: number; median: number; fit: number; status: 'approved' | 'check' | 'paused'; left?: boolean; joined: number; src: string; by?: string;
   tickets: number; sold: number; eur: number; earned: number; clicks: number; posts: number; views: number; missions: number; inviteDone?: boolean; seeded: number;
-  demo: boolean; keyHash?: string; perWeek: number; handle?: string; email?: string; lang?: string;
+  demo: boolean; keyHash?: string; perWeek: number; handle?: string; email?: string; lang?: string; social?: [string, number][];
 };
 const NAMES: Record<string, string> = {
   ro: 'Andrei Mara Vlad Ioana Radu Teo Ilinca Matei Daria Luca Sânziana Tudor', hu: 'Bence Dóra Máté Lili Ádám Réka Zsófi Levente', bg: 'Viktor Raya Boyan Mila Kaloyan Nia Stefan Elena',
@@ -34,18 +34,19 @@ export const ascii = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').r
 const AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export function seedCreators(): Creator[] {
-  const r = rng(2027), out: Creator[] = [], used = new Set<string>(['LENA-7K']), names = new Set<string>(['Lena Films']);
+  const r = rng(2027), out: Creator[] = [], used = new Set<string>([STAR]), names = new Set<string>(['Selly']), slugs = new Set<string>(['selly']);
   for (const c of CITIES) {
     const n = c.size === 3 ? 15 + Math.floor(r() * 18) : c.size === 2 ? 8 + Math.floor(r() * 7) : 3 + Math.floor(r() * 9);
     for (let k = 0; k < n; k++) {
       let first = '', name = ''; do { first = pick(r, NAMES[GROUP[c.cc] ?? 'fa'].split(' ')); name = `${first} ${pick(r, STAGE)}`; if (names.has(name)) name = `${first} ${pick(r, STAGE)} ${c.name}`; } while (names.has(name)); names.add(name);
       let code = ''; do code = `${ascii(first).toUpperCase().slice(0, 6)}-${pick(r, [...AB])}${pick(r, [...AB])}`; while (used.has(code)); used.add(code);
-      const followers = Math.round(Math.min(2.1e6, Math.max(900, Math.exp(9.75 + normal(r) * 1.1))) / 10) * 10;
-      const median = Math.round(followers * (0.07 + r() * 0.42)), niche = pick(r, NICHES), perWeek = 1 + Math.floor(r() * 6);
-      const f = fitScore({ niche, followers, median, cc: c.cc, perWeek });
+      let followers = Math.round(Math.min(2.1e6, Math.max(900, Math.exp(9.75 + normal(r) * 1.1))) / 10) * 10;
+      let median = Math.round(followers * (0.07 + r() * 0.42)); const niche = pick(r, NICHES), perWeek = 1 + Math.floor(r() * 6);
+      while (fitScore({ followers, median, perWeek }).total < IN + 2) { followers = Math.round(followers * 1.3); median = Math.round(median * 1.3); }      // the sample only holds people who passed
+      const fit = fitScore({ followers, median, perWeek }).total, best = eventFor(niche).id; let slug = ascii(name.toLowerCase()).trim().replace(/\s+/g, '-'); if (slugs.has(slug)) slug += `-${slugs.size}`; slugs.add(slug);
       let s = r(), src = SOURCES[0].id; for (const x of SOURCES) { if (s < x.share) { src = x.id; break; } s -= x.share; }
-      out.push({ code, name, city: c.i, cc: c.cc, platform: r() < 0.58 ? 'TikTok' : r() < 0.75 ? 'Instagram' : 'YouTube', niche, doors: r() < 0.3 ? ['tickets', 'songs'] : ['tickets'], format: pick(r, FORMATS), ev: r() < 0.62 ? 'bp27' : f.best.id === 'bp27' ? pick(r, EVENTS).id : f.best.id,
-        followers, median, fit: f.total, status: r() < 0.985 ? 'approved' : 'check', joined: T0 - Math.floor(Math.pow(r(), 1.6) * 58 * DAY), src, tickets: 0, sold: 0, eur: 0, earned: 0, clicks: 0, posts: 0, views: 0, missions: 0, seeded: 0, demo: true, perWeek });
+      out.push({ code, slug, name, city: c.i, cc: c.cc, platform: r() < 0.58 ? 'TikTok' : r() < 0.75 ? 'Instagram' : 'YouTube', niche, doors: r() < 0.3 ? ['tickets', 'songs'] : ['tickets'], format: pick(r, FORMATS), ev: r() < 0.62 ? 'bp27' : best === 'bp27' ? pick(r, EVENTS).id : best,
+        followers, median, fit, status: r() < 0.985 ? 'approved' : 'check', joined: T0 - Math.floor(Math.pow(r(), 1.6) * 58 * DAY), src, tickets: 0, sold: 0, eur: 0, earned: 0, clicks: 0, posts: 0, views: 0, missions: 0, seeded: 0, demo: true, perWeek });
     }
   }
   // A few sell a lot, most sell a little: the usual shape of affiliate sales.
@@ -57,11 +58,11 @@ export function seedCreators(): Creator[] {
     const e = eventById(c.ev); c.eur = c.tickets * e.eur; c.earned = commission(0, c.tickets, e.eur);
     c.clicks = Math.round(c.tickets / convOf(c.cc, c.format) + c.posts * (4 + r() * 30)); c.missions = c.posts ? Math.floor(r() * 5) : 0; c.views = Math.max(c.views, Math.round(c.clicks * (17 + r() * 26)));
   });
-  // Lena is the account we show on stage: two tickets short of the next level.
-  const man = CITIES.find(c => c.name === 'Manchester')!;
-  const lena: Creator = { code: 'LENA-7K', name: 'Lena Films', city: man.i, cc: 'GB', platform: 'TikTok', niche: 'travel', doors: ['tickets', 'songs'], format: 'Getting there', ev: 'bp27', followers: 48200, median: 12600, fit: 92, status: 'approved', joined: T0 - 41 * DAY, src: 'ig-comment',
-    tickets: 198, sold: 198, eur: 198 * 125, earned: commission(0, 198, 125), clicks: 5210, posts: 9, views: 412000, missions: 4, seeded: 198, demo: true, perWeek: 4 };
-  out.push(lena);
+  // Selly is the account we show on stage, two tickets short of the top level. Followers, views on an episode and posts are his
+  // public numbers (YouTube API, 12 Dec 2026; TikTok and Instagram from CreatorDB, 1 Dec 2026). Clicks, tickets and money are invented.
+  const me = { followers: 8687754, median: 621292, perWeek: 15 };
+  out.push({ code: STAR, slug: 'selly', name: 'Selly', city: CITIES.find(c => c.name === 'Bucharest')!.i, cc: 'RO', platform: 'YouTube', niche: 'hip-hop', doors: ['tickets', 'songs'], format: 'Getting there', ev: 'bp27', ...me, fit: fitScore(me).total, status: 'approved', joined: T0 - 41 * DAY, src: 'ig-comment',
+    tickets: 498, sold: 498, eur: 498 * 125, earned: commission(0, 498, 125), clicks: 18900, posts: 12, views: 3046000, missions: 4, seeded: 498, demo: true, social: [['YouTube', 3950000], ['TikTok', 2500000], ['Instagram', 2237754]] });
   return out;
 }
 /** Tickets per day for the last 60 days. `hot` holds the days that stand out: price drops and announcements, by days left. */

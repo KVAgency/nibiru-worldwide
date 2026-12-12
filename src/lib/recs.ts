@@ -1,7 +1,7 @@
 // A video that sells becomes an idea for other creators. The AI picks who should film it, each one reads it in their own language,
 // every version has its own link, and the creator who had the idea gets 1% of what the versions sell.
 import { TONGUE_CC, TONGUES, lineIn, hookOf, type Tongue } from './lines.ts';
-import { IDEA, eventById } from './brand.ts';
+import { IDEA, STAR, eventById } from './brand.ts';
 import { CITIES, COUNTRIES, langOf } from './geo.ts';
 import { convOf } from './market.ts';
 import type { Media } from './media.ts';
@@ -36,13 +36,13 @@ export const recOf = (id: string, v: Seen, codes: string[], secs: number): Omit<
 
 export type Version = { code: string; name: string; cc: string; city: string; lang: Tongue; line: string; state: 'asked' | 'filming' | 'posted'; views: number; clicks: number; tickets: number; best: boolean; real: boolean };
 export const madeFrom = (s: State, r: Pick<Rec, 'id'>, code: string): Link[] => [...s.links.values()].filter(l => l.from === r.id && l.code === code);
-/** Where every version is now. Invented creators film by themselves; Lena and real people count from their own link. */
+/** Where every version is now. Invented creators film by themselves; The star and real people count from their own link. */
 export function recNow(s: State, r: Rec, now: number) {
   const p = Math.min(1, Math.max(0, (now - r.at) / (r.secs * 1000))), h = hookOf(r.format), own = s.lines.get(r.video), by = new Map<string, Link[]>(); for (const l of s.links.values()) if (l.from === r.id) by.set(l.code, [...(by.get(l.code) ?? []), l]);
   const demo = { tickets: 0, views: 0, clicks: 0, posts: 0 }, versions = r.codes.flatMap((code): Version[] => {
     const c: Creator | undefined = s.creators.get(code); if (!c) return []; const lang = spokenIn(c.cc), v: Version = { code, name: c.name, cc: c.cc, city: CITIES[c.city].name, lang, line: lineIn(lang, h, own).hook, state: 'asked', views: 0, clicks: 0, tickets: 0, best: false, real: !c.demo }, mine = by.get(code);
     if (mine) { v.state = 'posted'; for (const l of mine) { v.clicks += l.clicks; v.tickets += l.tickets; } v.views = s.posts.filter(x => x.code === code && mine.some(l => l.slug === x.link)).reduce((a, x) => a + x.views, 0); }
-    else if (c.demo && code !== 'LENA-7K') {
+    else if (c.demo && code !== STAR) {
       const g = rng(hash(r.id + code)), does = g() < 0.44, t1 = 0.04 + g() * 0.46, t2 = t1 + 0.05 + g() * 0.13, big = 0.7 + g() * 2, tap = 0.7 + g() * 1.1, buy = 0.75 + g() * 0.75;      // assumption: 44 of 100 film it
       if (does && p >= t1) v.state = p < t2 ? 'filming' : 'posted';
       if (v.state === 'posted') { v.views = Math.round(c.median * big * (1 - Math.exp((-4.2 * (p - t2)) / Math.max(0.02, 1 - t2)))); v.clicks = Math.round(v.views * 0.0062 * tap); v.tickets = Math.floor(v.clicks * convOf(c.cc, r.format) * buy); demo.posts++; demo.views += v.views; demo.clicks += v.clicks; demo.tickets += v.tickets; }

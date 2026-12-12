@@ -19,6 +19,16 @@ export const EVENTS: Ev[] = [
   { id: 'stardust', world: 'nb', name: 'Stardust', from: '2027-08-13', to: '2027-08-15', eur: 47, perk: true, niche: 'travel' },
   { id: 'retro', world: 'nb', name: 'Retrograde', from: '2027-08-27', to: '2027-08-29', eur: 93, perk: true, niche: 'retro' },
 ];
+/** The account we show: Selly. Followers are his public numbers, sales are invented. */
+export const STAR = 'SELLY';
+/** Links that were shared before Selly became the sample. They still open. */
+export const nowCode = (code: string) => (code === 'LENA-7K' ? STAR : code), nowSlug = (slug: string) => (slug === 'lena-trip' ? 'selly-trip' : slug);
+export const PHOTO: Record<string, string> = { Selly: '/people/selly.webp' };
+/** What a creator chooses in the quiz, and where it leads: the event of their page and the door that opens first. */
+export const RUNS: Record<World, { niche: string; ev: string; doors: string[] }> = {
+  bp: { niche: 'hip-hop', ev: 'bp27', doors: ['tickets', 'songs'] }, nb: { niche: 'electronic', ev: 'galaxia', doors: ['tickets', 'songs'] }, gr: { niche: 'dance', ev: 'bp27', doors: ['songs', 'tickets'] },
+};
+export const eventFor = (niche: string) => EVENTS.find(e => e.niche === niche) ?? EVENTS[0];
 export const eventById = (id?: string) => EVENTS.find(e => e.id === id) ?? EVENTS[0];
 
 // Draft rates. The organiser sets the final ones.

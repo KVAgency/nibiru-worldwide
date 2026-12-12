@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Count, Copy, Film, Flag, Icon, ago } from '@/components/ui';
+import { Count, Copy, Face, Film, Flag, Icon, ago } from '@/components/ui';
 import { Pass } from '@/components/pass';
 import { toast } from '@/components/hq/bits';
 import { Disc, TONE } from '@/components/hq/content';
@@ -8,28 +8,33 @@ import { hookOf, recText } from '@/lib/lines';
 import { IDEA, eventById, levelFor, nextLevel } from '@/lib/brand';
 import { countryName } from '@/lib/geo';
 import { EVENT_MEDIA, cover, photo } from '@/lib/media';
-import { shots, tickets } from '@/lib/app-words';
+import { partName, shots, tickets } from '@/lib/app-words';
 import { dates, kit, num } from '@/lib/i18n';
 import { passWords, site } from '@/lib/site';
-import { MissionCard } from './rest';
-import { useMe } from './shell';
+import { IN, PROVE, fitScore } from '@/lib/score';
+import { MissionCard, SongCard } from './rest';
+import { Score } from '@/components/score';
+import { Plat } from '@/components/hq/bits';
+import { passEv, useMe } from './shell';
 
 export function Home() {
   const { d, lang, t, e, make, origin } = useMe(), m = d.me, lv = levelFor(m.tickets), nx = nextLevel(m.tickets), media = EVENT_MEDIA[m.ev], p = nx ? (m.tickets - lv.at) / (nx.at - lv.at) : 1, perks = passWords(lang)[3], task = d.missions.find((x: any) => !x.done);
   return (
     <div className="space-y-5 md:space-y-6">
-      {m.status === 'check' && <p className="rounded-2xl bg-warn/15 px-5 py-3.5 text-[15.500px] text-[#ffcb6b]">{t('waiting')}</p>}
+      {m.status === 'check' && <Gate />}
+      {m.doors[0] === 'songs' && d.songs[0] && <div data-world="gr"><SongCard x={d.songs[0]} /></div>}
       {d.ideas.length > 0 && d.now - d.ideas[0].at < 864e5 && <Idea />}
       {d.collab && !d.collab.said && <Together />}
       <section className="relative isolate overflow-hidden rounded-[30px]">
         {media.v ? <Film src={media.v} className="absolute inset-0 -z-20 size-full" /> : <img src={photo(media.p)} alt="" className="zoom absolute inset-0 -z-20 size-full object-cover" />}<i className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/.45),rgb(0_0_0/.88))] md:bg-[linear-gradient(90deg,rgb(0_0_0/.35),rgb(0_0_0/.78)_55%)]" />
-        <div className="grid items-center gap-x-12 gap-y-7 p-5 pb-7 md:grid-cols-[auto_minmax(0,1fr)] md:p-10"><div className="mx-auto pt-1"><Pass name={m.name} city={m.city} spot={Math.min(10, d.rank.city.rank)} code={m.code} level={lv.n} lang={lang} w="min(52vw, 268px)" strap={false} /></div>
+        <div className="grid items-center gap-x-12 gap-y-7 p-5 pb-7 md:grid-cols-[auto_minmax(0,1fr)] md:p-10"><div className="mx-auto pt-1"><Pass name={m.name} city={m.city} spot={Math.min(10, d.rank.city.rank)} code={m.code} level={lv.n} ev={passEv(m)} lang={lang} w="min(52vw, 268px)" strap={false} /></div>
           <div><p className="text-[16px] text-white/75">{t('earned')}</p><p className="big text-[clamp(4rem,9.5vw,7.6rem)] leading-[0.92] text-a"><Count n={m.earned} f={x => e(Math.round(x * 100) / 100)} /></p>
             <dl className="mt-4 flex gap-9">{([[m.sold, t('tickets')], [m.clicks, t('clicks')]] as const).map(([v, k]) => <div key={k}><dd className="text-[26px] font-semibold leading-tight"><Count n={v} f={x => num(x, lang)} /></dd><dt className="text-[15px] text-white/75">{k}</dt></div>)}</dl>
             <div className="mt-7"><div className="flex items-end justify-between gap-4 text-[15.500px]"><b className="font-semibold">{lv.name}, {lv.pct}%</b>{nx && <span className="text-right text-white/85">{t('tonext', { level: nx.name, x: tickets(lang, nx.at - m.tickets) })}</span>}</div><div className="mt-2.5 h-3 overflow-hidden rounded-full bg-white/15"><i className="block h-full rounded-full bg-a transition-[width] duration-1000" style={{ width: `${Math.max(3, p * 100)}%` }} /></div>{nx && <p className="mt-2.5 text-[14.500px] text-white/75">{nx.pct}%. {perks[nx.n - 1]}</p>}</div>
-            <div className="mt-7 flex flex-wrap gap-3"><button type="button" className="btn flex-1 md:flex-none" onClick={() => make()}><Icon n="plus" s={19} />{t('newlink')}</button><Copy text={`${origin}/c/${m.code}`} label={<><Icon n="link" s={19} />{t('mylink')}</>} done={t('copied')} className="btn ghost flex-1 md:flex-none" /></div>
+            <div className="mt-7 flex flex-wrap gap-3"><button type="button" className="btn flex-1 md:flex-none" onClick={() => make()}><Icon n="plus" s={19} />{t('newlink')}</button><Copy text={`${origin}/${m.slug}`} label={<><Icon n="link" s={19} />{t('mylink')}</>} done={t('copied')} className="btn ghost flex-1 md:flex-none" /></div><p className="mt-4 break-all font-code text-[15.500px] text-white/75">{origin.replace(/^https?:\/\//, '')}/<b className="font-semibold text-white">{m.slug}</b></p>
           </div></div>
       </section>
+      {m.social && <Channels />}
       {d.ideas.length > 0 && d.now - d.ideas[0].at >= 864e5 && <Idea />}
       {d.mine.filter((x: any) => x.filmed > 0 || !x.done).slice(0, 1).map((x: any) => <Mine key={x.id} x={x} />)}
       {d.collab?.said && <Together />}
@@ -42,6 +47,15 @@ export function Home() {
       </div>
       <p className="px-1 text-[13.500px] text-dim">Rates and gifts are drafts for the organiser. Hackstage prototype by Alex and Darius.</p>
     </div>
+  );
+}
+/** Followers on every channel, next to the score they make. */
+function Channels() {
+  const { d, lang } = useMe(), m = d.me, all = m.social.reduce((a: number, x: [string, number]) => a + x[1], 0), f = fitScore(m);
+  return (
+    <div className="grid grid-cols-1 gap-5 md:gap-6 lg:grid-cols-2"><section className="panel flex min-w-0 flex-col p-5 sm:p-6"><div className="flex items-center gap-4"><Face name={m.name} s={60} /><div className="min-w-0"><h2 className="text-[24px] font-semibold leading-tight">{m.name}</h2><p className="mt-1 flex items-center gap-2 text-[15.500px] text-soft"><Flag cc={m.cc} w={18} />{m.cityName}</p></div><p className="ml-auto text-right"><b className="big block text-[clamp(2.4rem,6vw,3.4rem)] leading-[.95]"><Count n={all} f={x => num(Math.round(x), lang)} /></b><span className="text-[14.500px] text-soft">{partName(lang, 'Followers')}</span></p></div>
+      <div className="mt-7 grid flex-1 content-around gap-5">{m.social.map(([p, n]: [string, number]) => <div key={p}><p className="flex items-center gap-3 text-[17px]"><Plat p={p} />{p}<b className="tab ml-auto text-[21px] font-semibold">{num(n, lang)}</b></p><i className="mt-2.5 block h-2 overflow-hidden rounded-full bg-lift"><i className="block h-full rounded-full bg-a" style={{ width: `${(n / m.social[0][1]) * 100}%` }} /></i></div>)}</div></section>
+      <Score lang={lang} total={f.total} parts={f.parts} /></div>
   );
 }
 /** A video that sells somewhere else, picked for this creator: the first line in their language, three shots, one button. */
@@ -76,9 +90,15 @@ function Together() {
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3 md:justify-start">{x.said ? <button type="button" className="btn !min-h-[56px] !px-8" onClick={() => go('songs')}><Icon n="music" s={19} />{t('opensong')}</button> : <><button type="button" className="btn !min-h-[56px] !px-9 !text-[18px]" disabled={busy} onClick={() => say(true)}>{x.yes}</button><button type="button" className="btn ghost !min-h-[56px]" disabled={busy} onClick={() => say(false)}>{t('nothx')}</button></>}</div></div></div></section>
   );
 }
+/** Below 30 points the spot stays closed until the first sales, or the first song video, prove it. */
+function Gate() {
+  const { d, lang, t } = useMe(), m = d.me, song = m.doors[0] === 'songs', max = song ? PROVE.views : PROVE.tickets, n = Math.min(max, song ? Math.max(0, ...d.posts.filter((p: any) => p.song).map((p: any) => p.views)) : m.sold);
+  if (m.fit >= IN) return <p className="rounded-2xl bg-warn/15 px-5 py-3.5 text-[15.500px] text-[#ffcb6b]">{t('waiting')}</p>;
+  return <section className="panel flex flex-wrap items-center gap-x-8 gap-y-4 p-5 md:px-7"><p className="min-w-0 flex-1 basis-[300px] text-[16.500px] leading-snug">{t(song ? 'gates' : 'gate', { p: IN, n: PROVE.tickets, v: num(PROVE.views, lang) })}</p><div className="min-w-[180px] flex-1 md:max-w-[300px]"><p className="tab text-right text-[15px] font-semibold">{num(n, lang)}/{num(max, lang)}</p><div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/15"><i className="block h-full rounded-full bg-[#ffcb6b]" style={{ width: `${Math.max(3, (n / max) * 100)}%` }} /></div></div></section>;
+}
 /** The campaign of the day: news, text and link, ready to post. */
 function Drop() {
-  const { d, lang, t, origin, act, reload } = useMe(), x = d.drop, ev = eventById(x.ev), [link, setLink] = useState(''), [busy, setBusy] = useState(false), url = link || `${origin}/c/${d.me.code}?ev=${ev.id}`, k = kit(lang, { city: d.me.cityName, event: ev.name, dates: dates(lang, ev.from, ev.to), link: url }), go = async () => { setBusy(true); const r = await act('link', { to: ev.id, platform: d.me.platform, format: 'Crowd POV', title: x.title }); setBusy(false); if (r.error) return toast(r.error, true); setLink(`${origin}/l/${r.link.slug}`); reload(); };
+  const { d, lang, t, origin, act, reload } = useMe(), x = d.drop, ev = eventById(x.ev), [link, setLink] = useState(''), [busy, setBusy] = useState(false), url = link || `${origin}/${d.me.slug}?ev=${ev.id}`, k = kit(lang, { city: d.me.cityName, event: ev.name, dates: dates(lang, ev.from, ev.to), link: url }), go = async () => { setBusy(true); const r = await act('link', { to: ev.id, platform: d.me.platform, format: 'Crowd POV', title: x.title }); setBusy(false); if (r.error) return toast(r.error, true); setLink(`${origin}/${d.me.slug}/${r.link.path}`); reload(); };
   return (
     <section className="pop relative isolate overflow-hidden rounded-[30px]" data-world={ev.world}><img src={photo(EVENT_MEDIA[ev.id].p)} alt="" className="absolute inset-0 -z-20 size-full object-cover" /><i className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(0_0_0/.9),rgb(0_0_0/.5))]" /><div className="p-6 md:p-9"><p className="live gap-2.5 text-[15px] font-medium text-white/85">{ago(x.at, d.now)}</p><h2 className="big mt-3 max-w-[15em] text-[clamp(2.2rem,4.6vw,3.6rem)]">{x.title}</h2><p className="mt-3 max-w-[38rem] text-[17.500px]">{x.text}</p>
       {!link ? <button type="button" className="btn mt-6" disabled={busy} onClick={go}>{t('postit')}</button> : <div className="pop mt-6 max-w-[640px] space-y-3"><Line label={t('first')} text={k.hooks[2].text} /><Line label={t('caption')} text={k.caption} /></div>}</div></section>

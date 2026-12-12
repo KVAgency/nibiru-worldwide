@@ -30,8 +30,8 @@ export function Nav({ lang }: { lang: Lang }) {
   );
 }
 
-export function Hero({ lang, dots, by, first }: { lang: Lang; dots: Dot[]; by?: string; first: Omit<Pulse, 'sales' | 'now'> }) {
-  const t = site(lang), [name, setName] = useState(''), { data } = useLive<Pulse>('/api/pulse', 6000), [pings, setPings] = useState<Ping[]>([]), [toast, setToast] = useState<Pulse['sales'][number]>(), q = useRef<Pulse['sales']>([]), old = useRef<Set<string> | null>(null), n = data ?? first;
+export function Hero({ lang, dots, by, near, first }: { lang: Lang; dots: Dot[]; by?: string; near: number; first: Omit<Pulse, 'sales' | 'now'> }) {
+  const t = site(lang), { data } = useLive<Pulse>('/api/pulse', 6000), [pings, setPings] = useState<Ping[]>([]), [toast, setToast] = useState<Pulse['sales'][number]>(), q = useRef<Pulse['sales']>([]), old = useRef<Set<string> | null>(null), n = data ?? first;
   useEffect(() => { once('visit', () => act('visit')); }, []);
   useEffect(() => { if (!data) return; if (!old.current) { old.current = new Set(data.sales.slice(4).map(s => s.id)); } for (const s of [...data.sales].reverse()) if (!old.current.has(s.id)) { old.current.add(s.id); q.current.push(s); } }, [data]);
   useEffect(() => { const t = setInterval(() => { const s = q.current.shift(); if (s) { setToast(s); setPings(p => [...p.slice(-5), s]); } }, 4200); return () => clearInterval(t); }, []);
@@ -43,13 +43,10 @@ export function Hero({ lang, dots, by, first }: { lang: Lang; dots: Dot[]; by?: 
           {by && <p className="tag good pop mb-5 h-9 px-4 text-[15px]">{tr(lang, 'by', { name: by })}</p>}
           <h1 className="big text-[clamp(3.7rem,7.9vw,8.4rem)]">{tr(lang, 'title')}</h1>
           <p className="mt-5 max-w-[34rem] text-[19px] leading-relaxed text-soft">{tr(lang, 'sub')}</p>
-          <form action="/join" className="mt-8 flex max-w-[34rem] flex-col gap-3 sm:flex-row">
-            <input name="name" className="field !min-h-[58px] !rounded-full !bg-black/50 !px-7 !text-[18px] backdrop-blur-xl" maxLength={24} autoComplete="nickname" aria-label={tr(lang, 'ph')} placeholder={tr(lang, 'ph')} value={name} onChange={ev => setName(ev.target.value)} />
-            <button className="btn !min-h-[58px] !px-9 !text-[17px]">{tr(lang, 'cta')}</button>
-          </form>
+          <a href="/join" className="btn mt-8 !min-h-[64px] !px-11 !text-[19px]">{tr(lang, 'cta')}</a>
           <dl className="mt-9 grid grid-cols-[1.05fr_1.35fr_1fr_.8fr] gap-x-3 gap-y-5 sm:mt-12 sm:flex sm:flex-wrap sm:gap-x-10">{([[n.tickets, t.live[0]], [n.paid, t.live[1]], [n.creators, t.live[2]], [n.countries, t.live[3]]] as const).map(([v, l], i) => <div key={l}><dd className="big text-[clamp(1.55rem,3vw,2.9rem)]"><Count n={v} f={x => (i === 1 ? eur(Math.round(x), lang) : num(x, lang))} /></dd><dt className="mt-1 text-[13px] leading-tight text-soft sm:text-[15px]">{l}</dt></div>)}</dl>
         </div>
-        <div className="relative mx-auto mt-10 w-[min(78vw,348px)] md:mt-16"><div className="swing"><Pass name={name || tr(lang, 'ph').split(' ').slice(0, 2).join(' ')} level={1} look={name ? 2 : 1} spot={4} w="min(78vw, 348px)" lang={lang} /></div></div>
+        <div className="relative mx-auto mt-10 w-[min(78vw,348px)] md:mt-16"><div className="swing"><Pass name="" city={near} level={1} look={2} spot={4} w="min(78vw, 348px)" lang={lang} /></div></div>
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-7 z-10 px-5 md:px-10" aria-live="polite">{toast && <div key={toast.id} className="pop glass mx-auto flex w-fit max-w-full items-center gap-3 rounded-full py-2 pl-3 pr-5 text-[15px]"><Flag cc={toast.cc} w={24} /><span className="truncate"><b>{toast.name}</b> <span className="text-soft">{toast.city}</span></span><span className="hidden text-soft sm:inline">{toast.qty} × {toast.ev}</span><b className="tab text-a">+{eur(toast.paid, lang)}</b></div>}</div>
     </section>
@@ -100,7 +97,7 @@ export function Music({ lang }: { lang: Lang }) {
     <section id="music" ref={box} data-world="gr" className="relative isolate mt-28 overflow-hidden py-24 md:mt-40 md:py-32">
       <img src={photo('blue')} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-40" loading="lazy" /><div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#000,rgb(0_0_0/.45)_30%,rgb(0_0_0/.6)_70%,#000)]" />
       <div className={`${WRAP} grid items-center gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]`}>
-        <div><p className="text-[21px] font-semibold tracking-tight">Global Records</p><h2 className={`${H2} mt-4`}>{t.music}</h2><p className="mt-5 max-w-[32rem] text-[19px] leading-relaxed text-white/75">{t.musicd}</p><div className="mt-8 flex flex-wrap gap-3"><a href="/join" className="btn">{tr(lang, 'cta')}</a><a href="/artists" className="btn ghost"><Icon n="music" s={18} />{t.imusic}</a></div></div>
+        <div><p className="text-[21px] font-semibold tracking-tight">Global Records</p><h2 className={`${H2} mt-4`}>{t.music}</h2><p className="mt-5 max-w-[32rem] text-[19px] leading-relaxed text-white/75">{t.musicd}</p><div className="mt-8 flex flex-wrap gap-3"><a href="/join?run=gr" className="btn">{tr(lang, 'cta')}</a><a href="/artists" className="btn ghost"><Icon n="music" s={18} />{t.imusic}</a></div></div>
         <div><Climb lang={lang} at={at} pick={i => { touched.current = true; setAt(i); }} names={t.steps} className="h-[330px] md:h-[470px]" /><div className="flex min-h-[74px] flex-wrap items-center gap-2 border-t border-edge2 pt-5">{at === 4 ? <><img src="/marks/bp.svg" alt="Beach, Please!" className="h-[52px]" /><img src="/marks/nibiru.svg" alt="NIBIRU" className="ml-6 h-[22px]" /></> : flags.map(k => <Flag key={k} cc={k} w={flags.length > 12 ? 24 : 34} />)}</div></div>
       </div>
     </section>

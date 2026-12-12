@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { lineup, sync, totals } from '@/lib/store';
 import { langFor, where } from '@/lib/session';
-import { BRAND } from '@/lib/brand';
+import { BRAND, STAR } from '@/lib/brand';
 import { site } from '@/lib/site';
 import { CITIES } from '@/lib/geo';
 import { Calc, Cities, Foot, Hero, LineUp, Music, Nav, Ways, Winner } from '@/components/landing';
@@ -13,12 +13,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return { metadataBase: base, title, description, openGraph: { title, description, type: 'website', images: [{ url: '/og/world.jpg', width: 1200, height: 630 }] }, twitter: { card: 'summary_large_image' } };
 }
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
-  const q = await searchParams, s = await sync(), lang = await langFor(q.lang), w = await where(), by = q.by ? s.creators.get(q.by)?.name : undefined, t = totals(s, false, Date.now());
-  const pick = (f: object, n = 28) => lineup(s, f, n).map(({ name, tickets, code, real }) => ({ name, tickets, code, real })), max = Math.max(...t.per), open = CITIES.filter(c => c.cc === w.cc).sort((a, b) => b.size - a.size).find(c => t.per[c.i] < 10) ?? CITIES[0];
+  const q = await searchParams, s = await sync(), lang = await langFor(q.lang), w = await where(), by = q.by && q.by !== STAR ? s.creators.get(q.by)?.name : undefined, t = totals(s, false, Date.now());
+  const pick = (f: object, n = 28) => lineup(s, f, n + 1).filter(c => c.code !== STAR).slice(0, n).map(({ name, tickets, code, real }) => ({ name, tickets, code, real })), max = Math.max(...t.per), open = CITIES.filter(c => c.cc === w.cc).sort((a, b) => b.size - a.size).find(c => t.per[c.i] < 10) ?? CITIES[0];
   return (
     <main lang={lang} className="overflow-x-clip">
       <Nav lang={lang} />
-      <Hero lang={lang} by={by} dots={CITIES.map(c => ({ lat: c.lat, lng: c.lng, w: Math.sqrt(t.per[c.i] / max) }))} first={{ tickets: t.tickets, paid: Math.round(t.earned), creators: t.creators, countries: t.countries }} />
+      <Hero lang={lang} by={by} near={open.i} dots={CITIES.map(c => ({ lat: c.lat, lng: c.lng, w: Math.sqrt(t.per[c.i] / max) }))} first={{ tickets: t.tickets, paid: Math.round(t.earned), creators: t.creators, countries: t.countries }} />
       <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-center gap-x-14 gap-y-6 px-5 pt-8 md:px-10"><img src="/marks/bp.svg" alt="Beach, Please!" className="h-[112px]" /><img src="/marks/nibiru.svg" alt="NIBIRU" className="h-[34px]" /><span className="text-[25px] font-semibold tracking-tight">Global Records</span></div>
       <Ways lang={lang} />
       <Calc lang={lang} />

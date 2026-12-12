@@ -1,5 +1,6 @@
 // An artist and the best creators for the song, country by country. Nobody is added without a yes.
 import { CITIES, LANGS, type Lang } from './geo.ts';
+import { STAR } from './brand.ts';
 import { openIn } from './label.ts';
 import { hash, rng } from './rand.ts';
 import type { Creator } from './seed.ts';
@@ -20,9 +21,9 @@ export function match(list: Creator[], song: SongFit, n = 40) {
   for (const { c, i, uses, score } of all) { const k = town.get(c.city) ?? 0; if (k >= 2) continue; town.set(c.city, k + 1); out.push({ code: c.code, name: c.name, cc: c.cc, city: CITIES[c.city].name, niche: c.niche, median: c.median, score, why: [i >= 0 ? `films ${c.niche}` : '', `${short(c.median)} views`, uses ? 'uses songs' : ''].filter(Boolean).join(', ') }); if (out.length >= n) break; }
   return { fit: all.filter(x => x.i >= 0).length, all: all.length, list: out };
 }
-/** Invented creators answer by themselves. Lena and real people answer in their own app. */
+/** Invented creators answer by themselves. The star and real people answer in their own app. */
 export function answer(x: Collab, c: Creator, now: number): { a: Answer; views: number } {
-  if (!c.demo || c.code === 'LENA-7K') return { a: x.said[c.code] ?? 'waiting', views: 0 };
+  if (!c.demo || c.code === STAR) return { a: x.said[c.code] ?? 'waiting', views: 0 };
   const r = rng(hash(x.id + c.code)), t1 = x.at + (0.06 + r() * 0.5) * x.secs * 1000, yes = r() < 0.76, t2 = t1 + (0.1 + r() * 0.32) * x.secs * 1000, does = r() < 0.88, v = c.median * (0.7 + r() * 1.1);
   return now < t1 ? { a: 'waiting', views: 0 } : !yes ? { a: 'no', views: 0 } : now < t2 || !does ? { a: 'yes', views: 0 } : { a: 'posted', views: Math.round(v * Math.min(1, (now - t2) / (x.secs * 250))) };
 }
