@@ -8,7 +8,7 @@ import { AD_CC, AD_LANGS, AD_LANG_NAME, adText, type AdLang } from '@/lib/ads';
 import { CLIP_MEDIA, cover, photo } from '@/lib/media';
 import { eur, num, tr } from '@/lib/i18n';
 import { passWords, site } from '@/lib/site';
-import { Count, Film, Flag, Icon, LangPick, Poster, useLive, type Name } from './ui';
+import { Count, Film, Flag, Icon, LangPick, Poster, act, once, useLive, type Name } from './ui';
 import { Globe, type Dot, type Ping } from './globe';
 import { Pass } from './pass';
 
@@ -31,6 +31,7 @@ export function Nav({ lang }: { lang: Lang }) {
 
 export function Hero({ lang, dots, by, first }: { lang: Lang; dots: Dot[]; by?: string; first: Omit<Pulse, 'sales' | 'now'> }) {
   const t = site(lang), [name, setName] = useState(''), { data } = useLive<Pulse>('/api/pulse', 6000), [pings, setPings] = useState<Ping[]>([]), [toast, setToast] = useState<Pulse['sales'][number]>(), q = useRef<Pulse['sales']>([]), old = useRef<Set<string> | null>(null), n = data ?? first;
+  useEffect(() => { once('visit', () => act('visit')); }, []);
   useEffect(() => { if (!data) return; if (!old.current) { old.current = new Set(data.sales.slice(4).map(s => s.id)); } for (const s of [...data.sales].reverse()) if (!old.current.has(s.id)) { old.current.add(s.id); q.current.push(s); } }, [data]);
   useEffect(() => { const t = setInterval(() => { const s = q.current.shift(); if (s) { setToast(s); setPings(p => [...p.slice(-5), s]); } }, 4200); return () => clearInterval(t); }, []);
   return (

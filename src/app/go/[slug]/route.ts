@@ -13,7 +13,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
   to.searchParams.set('utm_medium', 'inbound');
   to.searchParams.set('utm_campaign', 'creators-2027');
   const res = NextResponse.redirect(to);
-  if (!req.cookies.get('ww_src')) res.cookies.set('ww_src', src, cookieOpts);
+  if ((req.cookies.get('ww_src')?.value ?? 'direct') === 'direct') res.cookies.set('ww_src', src, cookieOpts);
   if (slug.startsWith('x-')) res.cookies.set('ww_lead', slug.slice(2), cookieOpts);
   return res;
 }

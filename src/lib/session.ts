@@ -18,8 +18,9 @@ export async function where() {
   return { cc: COUNTRIES[cc] ? cc : 'RO', known: !!COUNTRIES[cc], lang: pickLang(h.get('accept-language')), bot: /bot|crawl|spider|preview|externalhit|whatsapp|telegram|slack|discord|curl|python|node/i.test(h.get('user-agent') ?? '') };
 }
 const hits = new Map<string, number[]>();
-export async function tooFast(max = 60) {
-  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0] ?? 'local', now = Date.now(), a = (hits.get(ip) ?? []).filter(t => now - t < 60e3);
+/** Calls per minute from one address. A whole venue can share one address, so the general limit is high and the PIN has its own. */
+export async function tooFast(max = 300, kind = '') {
+  const ip = kind + ((await headers()).get('x-forwarded-for')?.split(',')[0] ?? 'local'), now = Date.now(), a = (hits.get(ip) ?? []).filter(t => now - t < 60e3);
   a.push(now); hits.set(ip, a); if (hits.size > 5000) hits.clear(); return a.length > max;
 }
 export const text = (v: unknown, max: number) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);

@@ -2,6 +2,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LANGS, LANG_NAME, type Lang } from '@/lib/geo';
 
+const did = new Set<string>();
+/** Runs once per page load, so a visit is never counted twice. */
+export const once = (key: string, f: () => unknown) => { if (!did.has(key)) { did.add(key); f(); } };
 export async function act<T = any>(type: string, data: object = {}): Promise<T & { error?: string }> {
   try { const r = await fetch('/api/act', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type, ...data }) }); return await r.json(); }
   catch { return { error: 'No connection. Check your internet and try again.' } as T & { error?: string }; }
@@ -59,8 +62,9 @@ export function Poster({ rows, plan = [1, 2, 3, 4, 5, 6, 7], className = '' }: {
   return <svg viewBox={`0 0 1000 ${Math.max(40, Math.round(y))}`} className={`block w-full ${className}`} style={{ fontFamily: 'var(--font-big)' }} role="img" aria-label={`Line-up: ${rows.slice(0, 10).map(r => `${r.name} ${r.tickets}`).join(', ')}`}>{out}</svg>;
 }
 /** Footage card: loads only when it is near the screen, plays only when it is on it. */
-export function Film({ src, className = '', start = 0 }: { src: string; className?: string; start?: number }) {
+/** A silent film that plays only while it is on screen. `first`: the top of a page, its still picture is sent with the page. Phones get a lighter file. */
+export function Film({ src, className = '', start = 0, first }: { src: string; className?: string; start?: number; first?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => { const v = ref.current; if (!v) return; v.muted = true; const still = matchMedia('(prefers-reduced-motion: reduce)').matches, io = new IntersectionObserver(([x]) => { if (x.isIntersecting && !still) { if (!v.src) { v.src = `/footage/${src}.mp4`; if (start) v.currentTime = start; } v.play().catch(() => {}); } else v.pause(); }, { rootMargin: '120px' }); io.observe(v); return () => io.disconnect(); }, [src, start]);
-  return <video ref={ref} muted loop playsInline preload="none" poster={`/footage/${src}.jpg`} className={`object-cover ${className}`} aria-hidden />;
+  useEffect(() => { const v = ref.current; if (!v) return; v.muted = true; const still = matchMedia('(prefers-reduced-motion: reduce)').matches, io = new IntersectionObserver(([x]) => { if (x.isIntersecting && !still) { if (!v.src) { v.src = `/footage/${innerWidth < 700 ? 'phone/' : ''}${src}.mp4`; if (start) v.currentTime = start; } v.play().catch(() => {}); } else v.pause(); }, { rootMargin: '120px' }), near = new IntersectionObserver(([x]) => { if (x.isIntersecting) { v.poster = `/footage/${src}.jpg`; near.disconnect(); } }, { rootMargin: '700px' }); io.observe(v); near.observe(v); return () => { io.disconnect(); near.disconnect(); }; }, [src, start]);
+  return <video ref={ref} muted loop playsInline preload="none" poster={first ? `/footage/${src}.jpg` : undefined} className={`object-cover ${className}`} aria-hidden />;
 }

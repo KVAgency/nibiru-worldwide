@@ -4,7 +4,7 @@ import QRCode from 'qrcode';
 import { Copy, Film, Icon, ago } from '@/components/ui';
 import { askAI, Plat, Range, Sheet, toast } from '@/components/hq/bits';
 import { Energy, beatMedia } from '@/components/hq/content';
-import { ACCENT, EVENTS, FORMATS, eventById } from '@/lib/brand';
+import { ACCENT, CLIP, EVENTS, FORMATS, eventById } from '@/lib/brand';
 import { CLIPS, SONGS, bestBeat, clock } from '@/lib/content';
 import { countryName } from '@/lib/geo';
 import { CLIP_MEDIA, EVENT_MEDIA, cover, mediaFor, photo } from '@/lib/media';
@@ -82,7 +82,7 @@ export function Library() {
           <label className="block"><span className="mb-2 block text-[16px] font-medium">{t('first')}</span><input className="field" maxLength={64} value={say} onChange={x => { setLine(x.target.value); setLic(''); }} /></label>
           <div><p className="mb-2.5 text-[16px] font-medium">{t('withsong')}</p><div className="flex flex-wrap gap-2"><button type="button" className="chip" aria-pressed={!song} onClick={() => { setSong(''); hush(); setOn(''); }}>{t('nosong')}</button>{d.songs.map((x: any) => <button key={x.id} type="button" className="chip" aria-pressed={song === x.id} onClick={async () => { setSong(x.id); if (playing() === x.id) { hush(); setOn(''); } else { setOn(x.id); await play(x.id); } }}><Icon n={on === x.id ? 'music' : 'play'} s={on === x.id ? 16 : 12} />{x.title}</button>)}</div></div>
           <div className="flex flex-wrap gap-3"><button type="button" className="btn flex-1 !min-h-[58px] !text-[18px]" disabled={step >= 0} onClick={go}><Icon n="down" />{t('makevid')}</button>{lic && <button type="button" className="btn white flex-1 !min-h-[58px]" onClick={() => make({ to: song ? 'song:' + song : ev.id, format: hook, title: say })}><Icon n="link" s={18} />{t('make')}</button>}</div>
-          {lic && <p className="pop rounded-2xl bg-good/15 px-5 py-3.5 text-[15.500px] text-[#8df3bb]">{t('licence', { id: lic })}</p>}
+          {lic && <p className="pop rounded-2xl bg-good/15 px-5 py-3.5 text-[15.500px] text-[#8df3bb]">{t('licence', { id: lic })} {t('keep', { keep: CLIP.keep })}</p>}
         </div>
       </div>
       <div className="mt-12 flex flex-wrap items-center gap-4"><label className="relative w-full md:w-[380px]"><Icon n="search" s={18} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-dim" /><input value={q} onChange={x => setQ(x.target.value)} placeholder={t('search')} aria-label={t('search')} className="field !rounded-full !pl-[52px]" /></label></div>

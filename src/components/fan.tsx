@@ -8,21 +8,21 @@ import { kmToFestival } from '@/lib/geo';
 import { dates, eur, num, tr } from '@/lib/i18n';
 import { CityField } from './landing';
 import { Pass, dotMap } from './pass';
-import { Face, Film, Flag, Icon, LangPick, act } from './ui';
+import { Face, Film, Flag, Icon, LangPick, act, once } from './ui';
 
 const WRAP = 'mx-auto w-full max-w-[1320px] px-5 md:px-10', STRIP = ['aerial', 'sunset', 'flag', 'food', 'swing', 'camp', 'crowd', 'wheel', 'islandsun', 'drums', 'people', 'night'];
 export type Host = { code: string; name: string; city: number; cc: string; level: number; spot: number; sold: number };
 export function Fan({ lang, host, ev: evId, link, cc, near, shop }: { lang: Lang; host: Host; ev: string; link: string; cc: string; near: number; shop: string }) {
   const ev = eventById(evId), m = EVENT_MEDIA[ev.id], [city, setCity] = useState(near), [bar, setBar] = useState(false), cv = useRef<HTMLCanvasElement>(null), cta = useRef<HTMLAnchorElement>(null), c = CITIES[city], mark = ev.world === 'bp' ? <img src="/marks/bp.svg" alt="Beach, Please!" className="h-[52px] md:h-[68px]" /> : <img src="/marks/nibiru.svg" alt="NIBIRU" className="h-[22px] md:h-[26px]" />;
   const buy = shop || `/buy?ev=${ev.id}&code=${host.code}${link ? `&l=${link}` : ''}`, first = host.name.split(' ')[0];
-  useEffect(() => { if (!link) act('click', { code: host.code }); }, [link, host.code]);
+  useEffect(() => { if (!link) once('click ' + host.code, () => act('click', { code: host.code })); }, [link, host.code]);
   useEffect(() => { const v = cv.current; if (!v) return; const small = innerWidth < 768; v.width = small ? 820 : 1500; v.height = small ? 900 : 820; dotMap(v, c, false, ACCENT[ev.world], small ? 78 : 118).catch(() => {}); }, [c, ev.world]);
   useEffect(() => { const n = cta.current; if (!n) return; const io = new IntersectionObserver(([x]) => setBar(!x.isIntersecting && x.boundingClientRect.top < 0)); io.observe(n); return () => io.disconnect(); }, []);
   const price = <span className="tab whitespace-nowrap">{tr(lang, 'from', { n: num(ev.eur, lang) })}</span>;
   return (
     <main lang={lang} data-world={ev.world} className="overflow-x-clip">
       <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden">
-        {m.v ? <Film key={m.v} src={m.v} className="absolute inset-0 -z-20 h-full w-full" /> : <img src={photo(m.p)} alt="" className="zoom absolute inset-0 -z-20 h-full w-full object-cover" />}
+        {m.v ? <Film first key={m.v} src={m.v} className="absolute inset-0 -z-20 h-full w-full" /> : <img src={photo(m.p)} alt="" className="zoom absolute inset-0 -z-20 h-full w-full object-cover" />}
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/.55),rgb(0_0_0/.05)_26%,rgb(0_0_0/.25)_48%,#000_99%)]" /><div className="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,rgb(0_0_0/.7),transparent_62%)] md:block" />
         <header className={`${WRAP} flex items-center justify-between pt-5 md:pt-8`}>{mark}<LangPick lang={lang} /></header>
         <div className={`${WRAP} mt-auto grid items-end gap-12 pb-9 pt-40 md:grid-cols-[minmax(0,1fr)_auto] md:pb-16`}>

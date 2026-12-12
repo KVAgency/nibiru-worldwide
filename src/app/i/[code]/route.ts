@@ -10,6 +10,6 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ code: strin
   to.searchParams.set('by', code);
   const res = NextResponse.redirect(to);
   res.cookies.set('ww_by', code, cookieOpts);
-  if (!req.cookies.get('ww_src')) res.cookies.set('ww_src', 'friend', cookieOpts);
+  if ((req.cookies.get('ww_src')?.value ?? 'direct') === 'direct') res.cookies.set('ww_src', 'friend', cookieOpts);
   return res;
 }

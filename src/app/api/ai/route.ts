@@ -12,7 +12,7 @@ const no = (error: string, status = 400) => NextResponse.json({ error }, { statu
 const when = (id: string) => { const e = eventById(id); return dates('en', e.from, e.to); };
 /** One door for everything Claude writes. Numbers and kinds of video go out; names never do. */
 export async function POST(req: NextRequest) {
-  if (await tooFast(12)) return no('Too many questions in one minute. Wait a little.', 429);
+  if (await tooFast(12, 'ai ')) return no('Too many questions in one minute. Wait a little.', 429);
   const b = await req.json().catch(() => ({})), s = await sync(), team = await isTeam(s), today = new Date().toISOString().slice(0, 10);
   if (!aiOn()) return no('Claude is not connected yet. The team connects it in Settings.', 503);
   if (s.ai.day === today && s.ai.n >= AI_CAP) return no('Claude wrote enough for today. The prepared texts still work.', 429);

@@ -4,7 +4,7 @@ import { Film, Flag, Icon, act, ago } from '@/components/ui';
 import { CLIPS, TIERS, bestBeat, clock, type Clip } from '@/lib/content';
 import { CLIP_MEDIA, SCENE, cover, photo } from '@/lib/media';
 import { COUNTRIES } from '@/lib/geo';
-import { eventById } from '@/lib/brand';
+import { CLIP, eventById } from '@/lib/brand';
 import { short } from '@/lib/i18n';
 import { Empty, Err, Head, Wait, askAI, n0, toast, useHq, usePart } from './bits';
 
@@ -47,7 +47,7 @@ export function Library() {
         </div>
         <h2 className="mb-4 mt-12 text-[19px] font-semibold">All videos</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{CLIPS.map(k => { const x = bestBeat(k), s = stat(k.id); return <button key={k.id} type="button" onClick={() => { setId(k.id); setAt(null); scrollTo({ top: 0, behavior: 'smooth' }); }} aria-current={k.id === id || undefined} className="group text-left"><span className="relative block aspect-video overflow-hidden rounded-2xl group-aria-[current]:shadow-[0_0_0_2px_#000,0_0_0_4px_var(--a)]"><img src={cover(CLIP_MEDIA[k.id], true)} alt="" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105" /><span className="tab absolute bottom-2.5 right-2.5 rounded-full bg-black/70 px-2.5 py-0.5 text-[13px] font-semibold">{clock(x.t)} to {clock(x.t + x.d)}</span></span><b className="mt-2.5 block truncate text-[15.500px] font-semibold">{k.title}</b><span className="text-[14px] text-soft">{s ? `${n0(s.taken)} creators took it` : ''}</span></button>; })}</div>
-        {d?.licences.length > 0 && <section className="mt-12"><h2 className="mb-2 text-[19px] font-semibold">Licences</h2><div className="overflow-x-auto"><table className="table"><thead><tr><th>Number</th><th>Creator</th><th>Video</th><th>Seconds</th><th className="r">When</th></tr></thead><tbody>{d.licences.map((l: any) => <tr key={l.id}><td className="font-code text-[13.500px]">{l.id}</td><td>{l.name}</td><td>{CLIPS.find(k => k.id === l.clip)?.title}</td><td className="tab">{clock(l.from)} to {clock(l.from + l.secs)}</td><td className="r text-soft">{ago(l.at, now)}</td></tr>)}</tbody></table></div></section>}
+        {d?.licences.length > 0 && <section className="mt-12"><div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-6"><h2 className="text-[19px] font-semibold">Licences</h2><p className="text-[14.500px] text-soft">When TikTok, Instagram or YouTube pays: creator {CLIP.keep}%, festival {CLIP.share}%</p></div><div className="overflow-x-auto"><table className="table"><thead><tr><th>Number</th><th>Creator</th><th>Video</th><th>Seconds</th><th className="r">When</th></tr></thead><tbody>{d.licences.map((l: any) => <tr key={l.id}><td className="font-code text-[13.500px]">{l.id}</td><td>{l.name}</td><td>{CLIPS.find(k => k.id === l.clip)?.title}</td><td className="tab">{clock(l.from)} to {clock(l.from + l.secs)}</td><td className="r text-soft">{ago(l.at, now)}</td></tr>)}</tbody></table></div></section>}
       </>}
     </>
   );

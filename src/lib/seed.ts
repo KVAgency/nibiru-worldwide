@@ -7,7 +7,7 @@ import { rng, hash, pick, normal } from './rand.ts';
 
 export type Creator = {
   code: string; name: string; city: number; cc: string; platform: string; niche: string; doors: string[]; format: string; ev: string;
-  followers: number; median: number; fit: number; status: 'approved' | 'check' | 'paused'; joined: number; src: string; by?: string;
+  followers: number; median: number; fit: number; status: 'approved' | 'check' | 'paused'; left?: boolean; joined: number; src: string; by?: string;
   tickets: number; sold: number; eur: number; earned: number; clicks: number; posts: number; views: number; missions: number; inviteDone?: boolean; seeded: number;
   demo: boolean; keyHash?: string; perWeek: number; handle?: string; email?: string; lang?: string;
 };

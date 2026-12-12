@@ -13,11 +13,11 @@ import { send, welcome } from '@/lib/mail';
 import { dropNote, langOfCreator, notify, soldNote, vapid } from '@/lib/push';
 import { fill } from '@/lib/flows';
 import { eur } from '@/lib/i18n';
-import { append, forget, sha } from '@/lib/store';
+import { forget, sha } from '@/lib/store';
 import { cookieOpts, int, hashPin, isTeam, langFor, me, pinHash, text, tooFast, where } from '@/lib/session';
 
 const no = (error: string, status = 400) => NextResponse.json({ error }, { status });
-const log = (d: object) => append('payout', d), text2 = (v: unknown, max: number) => String(v ?? '').slice(0, max);
+const text2 = (v: unknown, max: number) => String(v ?? '').slice(0, max);
 /** Campaign texts per language, checked: known languages, two short texts each. */
 const own = (w: unknown) => { if (!w || typeof w !== 'object') return undefined; const r = Object.fromEntries(LANGS.flatMap(l => { const x = (w as Record<string, unknown>)[l]; return Array.isArray(x) && x[0] && x[1] ? [[l, [text(x[0], 70), text(x[1], 240)] as [string, string]]] : []; })); return Object.keys(r).length ? r : undefined; };
 const ok = (x: object = {}) => NextResponse.json({ ok: true, ...x });
@@ -27,11 +27,13 @@ export async function POST(req: NextRequest) {
   const b = (await req.json().catch(() => ({}))) as Record<string, any>, s = await sync(), jar = await cookies();
 
   if (b.type === 'pin') {
+    if (await tooFast(10, 'pin ')) return no('Too many tries. Wait a minute and try again.', 429);
     if (hashPin(text(b.pin, 40)) !== pinHash(s)) return no('Wrong PIN.', 401);
     const r = ok(); r.cookies.set('ww_hq', pinHash(s), cookieOpts); return r;
   }
   if (b.type === 'login') { const [code, key] = text(b.k, 60).split('~'), c = s.creators.get(code ?? ''); if (!c?.keyHash || !key || c.keyHash !== sha(key)) return no('This login link is not valid any more.', 401); const r = ok({ code: c.code }); r.cookies.set('ww_me', `${code}~${key}`, cookieOpts); return r; }
   if (b.type === 'signout') { const r = ok(); r.cookies.set('ww_me', '', { ...cookieOpts, maxAge: 0 }); return r; }
+  if (b.type === 'visit') { const r = ok(); if (!jar.get('ww_src')) { const w = await where(); if (!w.bot) { await write('visit', { src: 'direct', cc: w.cc, lang: w.lang }); r.cookies.set('ww_src', 'direct', cookieOpts); } } return r; }
   if (b.type === 'start') { await write('start', { src: jar.get('ww_src')?.value ?? 'direct' }); return ok(); }
   if (b.type === 'join') {
     const name = text(b.name, 24), city = CITIES[int(b.city, 0, CITIES.length - 1)];
@@ -94,6 +96,8 @@ export async function POST(req: NextRequest) {
   }
 
   if (!team) return no('Only the team can do this. Open /hq and type the PIN.', 401);
+  // Online and without a PIN, anybody could open the team page: what could harm others stays shut until the PIN is set.
+  if (process.env.VERCEL && !pinHash(s) && ['setpin', 'reset', 'shop', 'message'].includes(b.type)) return no('Set the team PIN on the server first.');
   switch (b.type) {
     case 'drop': {
       const ev = eventById(b.ev), scope = b.scope === 'Europe' || /^[A-Z]{2}$/.test(b.scope) ? b.scope : 'World';
@@ -113,7 +117,7 @@ export async function POST(req: NextRequest) {
       const ad = { id: newId(6), lines: s.lines.get(v.id), video: v.id, code: v.code, name: v.name, ev: v.ev, format: v.format, hook: v.hook, media: v.media, langs, hooks, perDay: int(b.perDay, 10, 100000), target: int(b.target, 3, 200), secs: int(b.secs ?? 75, 20, 7 * 86400) }; await write('ad', ad); return ok({ ad: { ...ad, at: Date.now() } });
     }
     case 'adstop': await write('adstop', { id: text(b.id, 12) }); return ok();
-    case 'payout': { const all = dues(s, false), pick = all.filter(d => (b.codes ?? []).includes(d.code)); if (!pick.length) return no('Nothing to pay here.'); for (const d of pick.slice(0, 200)) await log(b.paid ? { code: d.code, eur: d.due, status: 'paid' } : { code: d.code, eur: d.due, status: 'approved' }); await sync(true); if (b.paid) after(async () => { for (const d of pick.slice(0, 200)) { const k = s.creators.get(d.code); if (!k || (k.demo && ![...s.subs.values()].some(x => x.code === k.code))) continue; const l = langOfCreator(k), m = fill('paid', l, { name: k.name, eur: eur(d.due, l), app: `${req.nextUrl.origin}/app` }); await notify(x => x.code === k.code, () => ({ title: m.subject, body: m.body.split('\n').filter(Boolean)[1] ?? '', url: '/app/wallet' })); if (!k.demo && k.email) await send(k.email, 'paid', l, { name: k.name, eur: eur(d.due, l), app: `${req.nextUrl.origin}/app` }, k.code); } }); return ok({ n: pick.length }); }
+    case 'payout': { const all = dues(s, false), codes = new Set(Array.isArray(b.codes) ? b.codes : []), pick = all.filter(d => (b.all ? d.status === (b.paid ? 'approved' : 'open') : codes.has(d.code))); if (!pick.length) return no('Nothing to pay here.'); await write('payout', { status: b.paid ? 'paid' : 'approved', list: pick.map(d => [d.code, d.due]) }); if (b.paid) after(async () => { for (const d of pick) { const k = s.creators.get(d.code); if (!k || (k.demo && ![...s.subs.values()].some(x => x.code === k.code))) continue; const l = langOfCreator(k), m = fill('paid', l, { name: k.name, eur: eur(d.due, l), app: `${req.nextUrl.origin}/app` }); await notify(x => x.code === k.code, () => ({ title: m.subject, body: m.body.split('\n').filter(Boolean)[1] ?? '', url: '/app/wallet' })); if (!k.demo && k.email) await send(k.email, 'paid', l, { name: k.name, eur: eur(d.due, l), app: `${req.nextUrl.origin}/app` }, k.code); } }); return ok({ n: pick.length }); }
     case 'collab': {
       const song = songsNow(s).find(x => x.id === b.song); if (!song || !PLANS.includes(b.plan)) return no('Pick a song and a plan first.'); const asked = [...new Set((Array.isArray(b.codes) ? b.codes : []).map((x: unknown) => text(x, 12)))].filter(k => { const c1 = s.creators.get(k as string); return c1?.status === 'approved' && songOpen(song, c1.cc); }).slice(0, 60) as string[]; if (!asked.length) return no('Pick at least one creator.');
       const x = { id: newId(6), song: song.id, plan: b.plan as Plan, eur: int(b.eur, 0, 1000), secs: int(b.secs ?? 50, 20, 7 * 86400), asked }; await write('collab', x);

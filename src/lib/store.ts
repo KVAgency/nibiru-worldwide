@@ -80,7 +80,7 @@ export function fresh() {
   return s;
 }
 export type State = ReturnType<typeof fresh>;
-const SHAPE = 14;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
+const SHAPE = 16;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
 type G = { shape: number; log: Log; s: State; last: number; seen: Set<number>; synced: number; busy: Promise<void> | null };
 const g = globalThis as unknown as { __ww?: G };
 const box = () => (g.__ww?.shape === SHAPE ? g.__ww : (g.__ww = { shape: SHAPE, log: makeLog(), s: fresh(), last: 0, seen: new Set(), synced: 0, busy: null }));
@@ -150,7 +150,7 @@ export function apply(s: State, r: Row): State {
     case 'ai': { const day = new Date(at).toISOString().slice(0, 10); if (s.ai.day !== day) s.ai = { day, n: 0 }; s.ai.n++; break; }
     case 'collab': { s.collabs.push({ ...(d as Collab), at, said: {} }); say('drop', `${songById(d.song)?.artist ?? 'An artist'} asked ${d.asked.length} creators`); break; }
     case 'collabsay': { const x = s.collabs.find(y => y.id === d.id); if (x) x.said[d.code] = d.yes ? 'yes' : 'no'; break; }
-    case 'leave': { const c = s.creators.get(d.code); if (!c) break; Object.assign(c, { name: 'Former creator', status: 'paused', email: undefined, handle: undefined, keyHash: undefined }); s.mails = s.mails.filter(m => m.code !== c.code); s.moments = s.moments.filter(m => m.code !== c.code); for (const [id, x] of s.subs) if (x.code === c.code) s.subs.delete(id); break; }
+    case 'leave': { const c = s.creators.get(d.code); if (!c) break; Object.assign(c, { name: 'Former creator', left: true, status: 'paused', email: undefined, handle: undefined, keyHash: undefined }); s.mails = s.mails.filter(m => m.code !== c.code); s.moments = s.moments.filter(m => m.code !== c.code); for (const [id, x] of s.subs) if (x.code === c.code) s.subs.delete(id); break; }
     case 'status': { const c = s.creators.get(d.code); if (c) c.status = d.status; break; }
     case 'drop': { const x = makeDrop(s, r); s.drops.push(x); say('drop', `Campaign sent: ${x.title}`); break; }
     case 'leads': for (const l of d.list as Lead[]) if (!s.leads.has(l.id)) s.leads.set(l.id, { ...l, at }); break;
@@ -160,7 +160,7 @@ export function apply(s: State, r: Row): State {
     case 'rights': s.rights.set(d.id, { status: d.status, at, code: d.code }); break;
     case 'ad': s.ads.push({ ...(d as Ad), at }); say('drop', `Ads started: ${d.name} in ${d.langs.length} languages`); break;
     case 'adstop': { const a = s.ads.find(x => x.id === d.id); if (a) a.stopped = at; break; }
-    case 'payout': { const x = s.payouts.get(d.code) ?? { paid: 0, ok: false }; if (d.status === 'paid') { x.paid += d.eur; x.ok = false; } else x.ok = d.status === 'approved'; s.payouts.set(d.code, x); break; }
+    case 'payout': for (const [code, eur] of (d.list ?? [[d.code, d.eur]]) as [string, number][]) { const x = s.payouts.get(code) ?? { paid: 0, ok: false }; if (d.status === 'paid') { x.paid += eur; x.ok = false; } else x.ok = d.status === 'approved'; s.payouts.set(code, x); } break;
     case 'note': s.notes.push({ code: d.code, text: d.text, at }); break;
     case 'mail': s.mails.push({ ...(d as Mail), at }); break;
     case 'mailed': { const m = s.mails.find(x => x.id === d.id); if (m) { m.status = d.status; m.why = d.why; } break; }
@@ -236,7 +236,7 @@ export function funnel(s: State, real: boolean) {
   const cs = all(s, real), ids = [...new Set([...SOURCES.map(x => x.id), ...Object.keys(s.visits), ...cs.map(c => c.src)])];
   return ids.map(k => {
     const def = SOURCES.find(x => x.id === k), mine = cs.filter(c => c.src === k), demo = mine.filter(c => c.demo).length;
-    return { id: k, name: def?.name ?? k, where: def?.where ?? 'Own link', how: def?.how ?? '', visits: (s.visits[k]?.visits ?? 0) + (def && !real ? Math.round(demo / def.rate) : 0), joined: mine.length, posted: mine.filter(c => c.posts > 0).length, sold: mine.filter(c => c.sold > 0).length, tickets: mine.reduce((a, c) => a + c.sold, 0) };
+    return { id: k, name: def?.name ?? (k === 'direct' ? 'Came directly' : k), where: def?.where ?? (k === 'direct' ? 'No link' : 'Own link'), how: def?.how ?? '', visits: (s.visits[k]?.visits ?? 0) + (def && !real ? Math.round(demo / def.rate) : 0), joined: mine.length, posted: mine.filter(c => c.posts > 0).length, sold: mine.filter(c => c.sold > 0).length, tickets: mine.reduce((a, c) => a + c.sold, 0) };
   }).filter(x => x.visits || x.joined).sort((a, b) => b.joined - a.joined || b.visits - a.visits);
 }
 /** Buyers per 100 clicks, country by kind of video. The recommendations read this table. */

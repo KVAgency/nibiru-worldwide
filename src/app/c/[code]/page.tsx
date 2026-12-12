@@ -12,7 +12,7 @@ import { Fan } from '@/components/fan';
 
 type P = { params: Promise<{ code: string }>; searchParams: Promise<Record<string, string>> };
 export const dynamic = 'force-dynamic';
-const find = async ({ params, searchParams }: P) => { const code = decodeURIComponent((await params).code).toUpperCase(), q = await searchParams, s = await sync(), c = s.creators.get(code), l = s.links.get(q.l ?? ''), ev = EVENTS.find(e => e.id === (q.ev ?? l?.to)) ?? eventById(c?.ev); return { s, c, l, ev, q }; };
+const find = async ({ params, searchParams }: P) => { const code = decodeURIComponent((await params).code).toUpperCase(), q = await searchParams, s = await sync(), c0 = s.creators.get(code), c = c0?.left ? undefined : c0, l = s.links.get(q.l ?? ''), ev = EVENTS.find(e => e.id === (q.ev ?? l?.to)) ?? eventById(c?.ev); return { s, c, l, ev, q }; };
 export async function generateMetadata(p: P): Promise<Metadata> {
   const { c, ev, q } = await find(p); if (!c) return {};
   const lang = await langFor(q.lang), h = await headers(), base = new URL(`${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host')}`), title = tr(lang, 'invites', { name: c.name.split(' ')[0], event: ev.name }), description = `${dates(lang, ev.from, ev.to)}. ${tr(lang, 'where')}. ${tr(lang, 'perk')}.`;

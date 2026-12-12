@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start -p 3400",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types tests/*.test.ts"
+    "test": "node --test --experimental-strip-types tests/*.test.ts",
+    "online": "node scripts/online.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

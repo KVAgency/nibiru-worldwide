@@ -12,7 +12,7 @@ import { Flag } from './ui';
 const HOME = { lat: 43.95, lng: 28.64 };
 let pics: Promise<[HTMLImageElement, HTMLImageElement]> | undefined;
 const pic = (u: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
-const load = () => (pics ??= Promise.all([pic('/earth/earth-night.jpg'), pic('/earth/relief.jpg')]));
+const load = () => (pics ??= Promise.all([pic('/earth/earth-night.webp'), pic('/earth/relief.webp')]));
 
 export async function dotMap(cv: HTMLCanvasElement, city: { lat: number; lng: number } | undefined, dark: boolean, accent: string, cols = 62) {
   const [night, relief] = await load(), g = cv.getContext('2d')!, W = cv.width, H = cv.height, c = city ?? { lat: 49, lng: 8 }, far = Math.max(Math.abs(c.lng - HOME.lng), Math.abs(c.lat - HOME.lat) * (W / H), 9) * 1.5;
