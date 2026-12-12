@@ -4,13 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { seat } from '@/lib/brand';
 import { CITIES } from '@/lib/geo';
+import { big } from '@/lib/reach';
 import { Count, Flag, useLive } from './ui';
 import { Globe, type Dot, type Ping } from './globe';
 import { Pass } from './pass';
 
 type Join = { code: string; name: string; city: number; spot: number; level: number; /** Set when the pass drops in because of a new level. */ id?: string; up?: string; pct?: number; sample?: boolean };
 type Sale = Ping & { name: string; city: string; cc: string; qty: number; ev: string };
-type Data = { tickets: number; creators: number; cities: number; joins: Join[]; ups?: Join[]; sales: Sale[] };
+type Data = { people: number; tickets: number; creators: number; joins: Join[]; ups?: Join[]; sales: Sale[] };
 
 export function Stage({ origin, dots, first }: { origin: string; dots: Dot[]; first: Data }) {
   const { data } = useLive<Data>('/api/pulse?stage=1', 1800), d = data ?? first, [qr, setQr] = useState(''), [who, setWho] = useState<Join | undefined>(first.joins[0]), [sale, setSale] = useState<Sale>(), [pings, setPings] = useState<Ping[]>([]), [full, setFull] = useState(false);
@@ -34,9 +35,9 @@ export function Stage({ origin, dots, first }: { origin: string; dots: Dot[]; fi
         <h1 className="big text-[min(17vh,8.6vw)]">Put your name<br />on the line-up</h1>
         <div className="mt-[5vh] flex items-center gap-[2.6vw]">
           <div className="size-[33vh] rounded-[2.6vh] bg-white p-[1.2vh] shadow-[0_0_12vh_-2vh_rgb(var(--aglow)/.7)]">{qr && <img src={qr} alt={`QR code to ${origin}/join`} className="size-full" />}</div>
-          <dl className="grid gap-[2.6vh]">{([[d.tickets, 'tickets sold'], [d.creators, 'creators'], [d.cities, 'cities']] as const).map(([n, l]) => <div key={l}><dd className="big text-[6.4vh] leading-none"><Count n={n} /></dd><dt className="mt-[.5vh] text-[2.1vh] leading-tight text-soft">{l}</dt></div>)}</dl>
+          <dl className="grid gap-[2.6vh]">{([[d.people, 'people reached'], [d.tickets, 'tickets sold'], [d.creators, 'creators']] as const).map(([n, l], i) => <div key={l}><dd className={`big text-[6.4vh] leading-none ${i ? '' : 'text-a'}`}><Count n={n} f={i ? undefined : big} /></dd><dt className="mt-[.5vh] text-[2.1vh] leading-tight text-soft">{l}</dt></div>)}</dl>
         </div>
-        <p className="mt-[2.4vh] text-[2.6vh] font-semibold">{origin.replace(/^https?:\/\//, '')}</p>
+        <p className="mt-[2.4vh] flex items-baseline gap-[2.6vw] text-[2.4vh] font-semibold"><span className="min-w-[33vh]">{origin.replace(/^https?:\/\//, '')}</span><span className="text-[1.9vh] font-normal text-soft">Sample numbers</span></p>
       </section>
       <div className="absolute right-[7vw] top-[15vh] w-[min(25vw,50vh)]"><div key={who?.id ?? who?.code ?? 'you'} className="dropin"><div className="swing"><Pass name={who?.name ?? 'Your name'} city={who?.city} spot={who?.spot ?? 1} code={who?.code} level={who?.level ?? 1} look={who?.level ?? 0} w="min(25vw, 50vh)" tilt={false} /></div></div>{who?.up && <p key={`is now ${who.id}`} className="pop mt-[3.2vh] text-center text-[2.5vh] font-semibold" style={{ animationDelay: '.7s' }}>{who.name}{who.sample && <span className="font-normal text-soft"> (sample)</span>} is now {who.up}, {who.pct}%</p>}</div>
       <div className="absolute inset-x-[3.4vw] bottom-[3.4vh] flex h-[6vh] items-center gap-[1vw] overflow-hidden" aria-live="polite">

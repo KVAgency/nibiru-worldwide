@@ -76,8 +76,9 @@ export type Key = keyof typeof T;
 export const tr = (l: Lang, k: Key, v: Record<string, string | number> = {}) => T[k][LANGS.indexOf(l)].replace(/\{(\w+)\}/g, (_, x) => String(v[x] ?? ''));
 export const dates = (l: Lang, from: string, to: string) => new Intl.DateTimeFormat(l === 'en' ? 'en-GB' : l, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).formatRange(new Date(from), new Date(to)).replace(/[\u2009\u202f\u00a0]/g, ' ').replace(/(\d\.?) ?– ?(\d)/g, '$1–$2').replace(/(\p{L}\.?) ?– ?/gu, '$1 – '); // servers and phones space the dash differently
 export const num = (n: number, l: Lang = 'en') => Math.round(n).toLocaleString(l === 'en' ? 'en-GB' : l).replace(/[\u2009\u202f]/g, '\u00a0');
-/** 3M in English, 3 mil. in Romanian. */
-export const compact = (n: number, l: Lang = 'en') => new Intl.NumberFormat(l === 'en' ? 'en-GB' : l, { notation: 'compact', maximumFractionDigits: n < 1e6 ? 0 : 1 }).format(n).replace(/[\u2009\u202f]/g, '\u00a0');
+/** 621k, 16.5M, 2.4 bn. Our own short words: browsers and servers do not agree on them. Order: en, ro, hu, bg, de, it, fr, es, pl. */
+const UNIT = [['k', 'M', ' bn'], [' mii', ' mil.', ' mld.'], [' E', ' M', ' Mrd'], [' хил.', ' млн.', ' млрд.'], [' Tsd.', ' Mio.', ' Mrd.'], [' mila', ' Mln', ' Mld'], [' k', ' M', ' Md'], [' mil', ' M', ' mil M'], [' tys.', ' mln', ' mld']];
+export const compact = (n: number, l: Lang = 'en') => { const u = UNIT[LANGS.indexOf(l)] ?? UNIT[0], one = (x: number) => dec(x, l).replace(/[.,]0$/, ''); return (n < 1e4 ? num(n, l) : n < 999500 ? Math.round(n / 1e3) + u[0] : n < 999.5e6 ? one(n / 1e6) + u[1] : one(n / 1e9) + u[2]).replace(/ /g, '\u00a0'); };
 /** 1.5 in English, 1,5 in the other eight languages. */
 export const dec = (n: number, l: Lang = 'en', k = 1) => (l === 'en' ? n.toFixed(k) : n.toFixed(k).replace('.', ','));
 /** 7.5% in English, 7,5% in the other eight languages. */

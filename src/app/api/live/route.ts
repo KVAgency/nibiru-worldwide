@@ -1,12 +1,11 @@
 // Everything the team screens read. One address, one part per screen: /api/live?part=home&world=bp&real=1
 import { NextResponse, type NextRequest } from 'next/server';
-import { dropNow, forWorld, funnel, heat, inWorld, lineup, moves, storage, sync, totals, type W, rankOf } from '@/lib/store';
+import { dropNow, forWorld, funnel, heat, inWorld, lineup, moves, storage, sync, totals, watched, type W, rankOf } from '@/lib/store';
 import { CITIES, inEurope } from '@/lib/geo';
 import { EVENTS, eventById, levelFor } from '@/lib/brand';
 import { isTeam, pinHash } from '@/lib/session';
 import { STAGES, dues, leadNow, videos, whyWon, type Grade, type Video } from '@/lib/hq';
-import { recNow, whoFits } from '@/lib/recs';
-import { liveScore } from '@/lib/score';
+import { recEarn, recNow, whoFits } from '@/lib/recs';
 import { AI_CAP, aiOn } from '@/lib/ai';
 import { answer, match } from '@/lib/collab';
 import { season } from '@/lib/season';
@@ -26,7 +25,7 @@ export async function GET(req: NextRequest) {
   if (part === 'home') {
     const d = s.drops.at(-1), l = leads(), f = films(), open = dues(s, real).filter(x => x.status === 'open'), seenBy = (v: Video) => v.views || (v.demo && v.clicks ? Math.round((v.clicks * (s.creators.get(v.code)?.views ?? 0)) / Math.max(1, s.creators.get(v.code)?.clicks ?? 0)) : 0);
     return send({
-      totals: totals(s, real, now, w), reach: season(s, real, now, w), moves: moves(s), drop: d && now - d.at < 6 * 36e5 ? { id: d.id, title: d.title, at: d.at, secs: d.secs, wave: d.wave, people: d.people, reach: d.towns, now: dropNow(d, now) } : null,
+      totals: totals(s, real, now, w), reach: season(s, real, now, w), moves: moves(s, real), drop: d && now - d.at < 6 * 36e5 ? { id: d.id, title: d.title, at: d.at, secs: d.secs, wave: d.wave, people: d.people, reach: d.towns, now: dropNow(d, now) } : null,
       todo: { due: l.filter(today).length, find: l.filter(x => x.stage === 'found').length, check: people().filter(c => c.status === 'check').length, won: f.filter(v => v.grade === 'winner' && !s.recs.some(r => r.video === v.id && r.codes.length > 1)).length, versions: s.recs.filter(r => inWorld(r.ev, w)).reduce((a, r) => a + recNow(s, r, now).versions.filter(v => v.best && (!real || v.real)).length, 0), pay: open.length, payEur: open.reduce((a, x) => a + x.due, 0) },
       sales: s.sales.slice(-500).filter(x => seen(x) && inWorld(x.ev, w)).sort((a, b) => b.at - a.at).slice(0, 14).map(x => { const c = s.creators.get(x.code), p = CITIES[c?.city ?? 0]; return { id: x.id, at: x.at, qty: x.qty, eur: x.eur, via: x.via, demo: x.demo, self: x.self, ev: eventById(x.ev).name, world: eventById(x.ev).world, code: x.code, name: c?.name ?? x.code, city: p.name, cc: p.cc, lat: p.lat, lng: p.lng, paid: c ? (x.eur * levelFor(c.tickets).pct) / 100 : 0 }; }),
       watched: f.map(v => ({ v, n: seenBy(v) })).filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 8).map(({ v, n }) => ({ id: v.id, name: v.name, cc: v.cc, hook: v.hook, media: v.media, platform: v.platform, views: n })),
@@ -34,14 +33,14 @@ export async function GET(req: NextRequest) {
     });
   }
   if (part === 'creators') {
-    const f = (q.get('q') ?? '').toLowerCase().trim(), cc = q.get('cc'), st = q.get('status'), lv = +(q.get('level') ?? 0), src = q.get('src'), from = +(q.get('from') ?? 0), by = q.get('by') ?? 'tickets';
-    const list = people().filter(c => (!cc || c.cc === cc) && (!st || c.status === st) && (!lv || levelFor(c.tickets).n === lv) && (!src || c.src === src) && (!f || `${c.name} ${c.code} ${c.handle ?? ''} ${CITIES[c.city].name}`.toLowerCase().includes(f))).map(c => ({ ...c, score: liveScore(c.fit, c) }));
-    const key: Record<string, (c: (typeof list)[number]) => number> = { tickets: c => c.sold, score: c => c.score, earned: c => c.earned, views: c => c.views, joined: c => c.joined, rate: c => (c.clicks > 60 ? c.sold / c.clicks : 0) }; list.sort((a, b) => (by === 'tickets' ? Number(a.demo) - Number(b.demo) : 0) || (key[by] ?? key.tickets)(b) - (key[by] ?? key.tickets)(a));
+    const f = (q.get('q') ?? '').toLowerCase().trim(), cc = q.get('cc'), st = q.get('status'), lv = +(q.get('level') ?? 0), src = q.get('src'), from = +(q.get('from') ?? 0), by = q.get('by') ?? 'views';
+    const list = people().filter(c => (!cc || c.cc === cc) && (!st || c.status === st) && (!lv || levelFor(c.tickets).n === lv) && (!src || c.src === src) && (!f || `${c.name} ${c.code} ${c.handle ?? ''} ${CITIES[c.city].name}`.toLowerCase().includes(f))).map(c => ({ ...c, score: c.fit, earned: c.earned + recEarn(s, c.code, now) }));
+    const key: Record<string, (c: (typeof list)[number]) => number> = { tickets: c => c.sold, score: c => c.score, earned: c => c.earned, views: c => c.views, joined: c => c.joined, rate: c => (c.clicks > 60 ? c.sold / c.clicks : 0) }; list.sort((a, b) => (by === 'views' || by === 'tickets' ? Number(a.demo) - Number(b.demo) : 0) || (key[by] ?? key.tickets)(b) - (key[by] ?? key.tickets)(a));
     return send({ count: list.length, all: people().length, check: people().filter(c => c.status === 'check').length, list: list.slice(0, from + 50).map(({ keyHash, ...c }) => ({ ...c, email: mask(c.email), cityName: CITIES[c.city].name, level: levelFor(c.tickets).n })) });
   }
   if (part === 'creator') {
     const c = s.creators.get((q.get('code') ?? '').toUpperCase()); if (!c) return NextResponse.json({ error: 'Unknown creator' }, { status: 404 }); const { keyHash, ...rest } = c, all = videos(s).filter(v => v.code === c.code);
-    return send({ c: { ...rest, email: mask(c.email), cityName: CITIES[c.city].name, level: levelFor(c.tickets).n, score: liveScore(c.fit, c), spot: rankOf(s, c.code, x => x.city === c.city).rank }, videos: all, links: [...s.links.values()].filter(l => l.code === c.code), posts: s.posts.filter(p => p.code === c.code), notes: s.notes.filter(n => n.code === c.code).reverse(), friends: [...s.creators.values()].filter(x => x.by === c.code).map(x => ({ code: x.code, name: x.name, tickets: x.sold })), due: dues(s, false).find(d => d.code === c.code) ?? null, by: c.by ? (s.creators.get(c.by)?.name ?? null) : null, event: eventById(c.ev).name, sales: s.sales.filter(x => x.code === c.code).slice(-8).reverse() });
+    return send({ c: { ...rest, email: mask(c.email), cityName: CITIES[c.city].name, level: levelFor(c.tickets).n, score: c.fit, earned: c.earned + recEarn(s, c.code, now), spot: rankOf(s, c.code, x => x.city === c.city).rank }, videos: all, links: [...s.links.values()].filter(l => l.code === c.code), posts: s.posts.filter(p => p.code === c.code), notes: s.notes.filter(n => n.code === c.code).reverse(), friends: [...s.creators.values()].filter(x => x.by === c.code).map(x => ({ code: x.code, name: x.name, tickets: x.sold })), due: dues(s, false).find(d => d.code === c.code) ?? null, by: c.by ? (s.creators.get(c.by)?.name ?? null) : null, event: eventById(c.ev).name, sales: s.sales.filter(x => x.code === c.code).slice(-8).reverse() });
   }
   if (part === 'leads') { const l = leads(), n = Object.fromEntries(STAGES.map(x => [x, l.filter(y => y.stage === x).length])), per = CITIES.map(() => 0); for (const c of s.creators.values()) per[c.city]++; return send({ n, due: l.filter(today).length, per, leads: l.map(x => ({ ...x, email: mask(x.email) })).sort((a, b) => b.fit - a.fit) }); }
   if (part === 'winners') {
@@ -65,7 +64,7 @@ export async function GET(req: NextRequest) {
   if (part === 'sources') return send({ list: sources(s, now), night: s.night, names: Object.fromEntries([...s.tracks.values()].map(t => [t.id, t.title])) });
   if (part === 'start') return send({ paths: (['creator', 'artist'] as PathId[]).map(p => { const x = pathNow(s, p, real, now); return { ...x, late: x.stuck.length, stuck: x.stuck.slice(0, 40) }; }) });
   if (part === 'growth') return send({ funnel: funnel(s, real), slugs: s.real.filter(r => r.type === 'visit').length });
-  if (part === 'insight') return send({ heat: heat(s, real), moves: moves(s) });
+  if (part === 'insight') return send({ heat: heat(s, real), watch: watched(s, real), moves: moves(s, real) });
   if (part === 'money') { const l = dues(s, real), f = q.get('show') ?? 'open', sum = (x: string) => l.filter(d => d.status === x).reduce((a, d) => a + d.due, 0); return send({ list: l.filter(d => d.status === f).slice(0, q.get('all') ? undefined : 150), n: { open: l.filter(d => d.status === 'open').length, approved: l.filter(d => d.status === 'approved').length }, open: sum('open'), approved: sum('approved'), paid: [...s.creators.values()].filter(seen).reduce((a, c) => a + c.earned, 0) - sum('open') - sum('approved'), eur: totals(s, real, now).eur, videos: s.posts.filter(p => p.song && p.status === 'counting').map(p => ({ ...p, name: s.creators.get(p.code)?.name })) }); }
   if (part === 'mail') return send({ mails: s.mails.slice(-60).reverse().map(m => ({ ...m, to: mask(m.to) })), ready: !!(process.env.RESEND_API_KEY && process.env.MAIL_FROM), phones: s.subs.size });
   if (part === 'setup') return send({ aiToday: s.ai.day === new Date(now).toISOString().slice(0, 10) ? s.ai.n : 0, aiCap: AI_CAP, keys: { database: storage() === 'postgres', ai: aiOn(), mail: !!(process.env.RESEND_API_KEY && process.env.MAIL_FROM), youtube: !!process.env.YOUTUBE_API_KEY, hook: !!process.env.WEBHOOK_KEY, pinEnv: !!process.env.HQ_PIN }, pin: locked, phones: s.subs.size, shop: s.conf.shop ?? {}, ledger: s.real.slice(-40).reverse().map(r => ({ id: r.id, type: r.type, at: r.at, data: r.type === 'join' ? { code: r.data.c.code, city: CITIES[r.data.c.city].name, from: r.data.c.src } : r.type === 'sale' ? { code: r.data.code, event: r.data.ev, qty: r.data.qty, eur: r.data.eur, via: r.data.via } : r.type === 'mail' ? { flow: r.data.flow } : r.type === 'conf' || r.type === 'sub' ? {} : r.type === 'leads' ? { names: r.data.list.length } : r.data })) });

@@ -264,13 +264,19 @@ export function heat(s: State, real = false) {
   for (const c of all(s, real)) { const x = (m[c.cc + '|' + c.format] ??= { clicks: 0, sold: 0 }); x.clicks += c.clicks; x.sold += c.sold; by[c.cc] = (by[c.cc] ?? 0) + c.sold; }
   return Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([cc]) => ({ cc, cells: FORMATS.map(f => { const x = m[cc + '|' + f]; return x && x.clicks > 150 ? Math.round((x.sold / x.clicks) * 1000) / 10 : null; }) }));
 }
+/** Views of a usual video, country by kind of video. */
+export function watched(s: State, real = false) {
+  const m: Record<string, { views: number; posts: number }> = {}, by: Record<string, number> = {};
+  for (const c of all(s, real)) { const x = (m[c.cc + '|' + c.format] ??= { views: 0, posts: 0 }); x.views += c.views; x.posts += c.posts; by[c.cc] = (by[c.cc] ?? 0) + c.views; }
+  return Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([cc]) => ({ cc, cells: FORMATS.map(f => { const x = m[cc + '|' + f]; return x && x.posts > 9 ? Math.round(x.views / x.posts) : null; }) }));
+}
 export type Move = { id: string; title: string; why: string; act: string; scope: string; ev: string; count: number };
-export function moves(s: State): Move[] {
-  const h = heat(s), per = CITIES.map(() => 0), cs = [...s.creators.values()], name = (cc: string) => COUNTRIES[cc].name, out: Move[] = []; for (const c of cs) per[c.city]++;
+export function moves(s: State, real = false): Move[] {
+  const h = heat(s, real), per = CITIES.map(() => 0), cs = all(s, real), name = (cc: string) => COUNTRIES[cc].name, out: Move[] = []; for (const c of cs) per[c.city]++;
   const best = h.flatMap(r => { const ok = r.cells.filter((x): x is number => x !== null), avg = ok.reduce((a, x) => a + x, 0) / Math.max(1, ok.length); return r.cells.map((v, i) => ({ cc: r.cc, f: FORMATS[i], v: v ?? 0, avg })); }).sort((a, b) => b.v / b.avg - a.v / a.avg)[0];
   if (best) { const n = cs.filter(c => c.cc === best.cc && c.status === 'approved').length; out.push({ id: 'format', title: `Send the "${best.f}" idea to ${n} creators in ${name(best.cc)}`, why: `There it brings ${best.v} tickets per 100 clicks. The average there is ${best.avg.toFixed(1)}.`, act: 'Send it', scope: best.cc, ev: 'bp27', count: n }); }
   const quiet = cs.filter(c => c.posts === 0 && c.status === 'approved').length;
-  out.push({ id: 'quiet', title: `Wake up ${quiet} creators who joined and never posted`, why: 'They have a link and no video yet. A ready idea in their language is the shortest step.', act: 'Send the idea', scope: 'World', ev: 'bp27', count: quiet });
+  if (quiet) out.push({ id: 'quiet', title: `Wake up ${quiet} creators who joined and never posted`, why: 'They have a link and no video yet. A ready idea in their language is the shortest step.', act: 'Send the idea', scope: 'World', ev: 'bp27', count: quiet });
   const gap = h.map(({ cc }) => { const open = CITIES.filter(c => c.cc === cc && per[c.i] < CITY_GOAL); return { cc, open, need: open.reduce((a, c) => a + CITY_GOAL - per[c.i], 0) }; }).filter(x => x.need).sort((a, b) => b.need - a.need)[0];
   if (gap) out.push({ id: 'gap', title: `Find ${gap.need} more creators in ${name(gap.cc)}`, why: `${gap.open.length} cities there have fewer than ${CITY_GOAL}: ${gap.open.slice(0, 3).map(c => c.name).join(', ')}.`, act: 'Open invites', scope: gap.cc, ev: 'bp27', count: gap.need });
   return out;

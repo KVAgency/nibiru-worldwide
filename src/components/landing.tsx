@@ -7,7 +7,7 @@ import { CITY_GOAL, IDEA, INVITE, LEVELS, commission, eventById, levelFor, nextL
 import { aw } from '@/lib/app-words';
 import { TONGUE_CC, TONGUES, TONGUE_NAME, lineIn, recText, type Tongue } from '@/lib/lines';
 import { cover, photo } from '@/lib/media';
-import { eur, num, share, tr } from '@/lib/i18n';
+import { compact, eur, num, share, tr } from '@/lib/i18n';
 import { passWords, site } from '@/lib/site';
 import { STEPS } from '@/lib/label';
 import { Climb } from './artist-send';
@@ -15,7 +15,7 @@ import { Count, Film, Flag, Icon, LangPick, Poster, act, once, useLive, type Nam
 import { Globe, type Dot, type Ping } from './globe';
 import { Pass } from './pass';
 
-type Pulse = { now: number; tickets: number; paid: number; creators: number; countries: number; sales: (Ping & { at: number; name: string; city: string; cc: string; qty: number; ev: string; paid: number })[] };
+type Pulse = { now: number; people: number; paid: number; creators: number; countries: number; sales: (Ping & { at: number; name: string; city: string; cc: string; qty: number; ev: string; paid: number })[] };
 const H2 = 'big text-[clamp(2.7rem,6.4vw,5.6rem)]', WRAP = 'mx-auto w-full max-w-[1320px] px-5 md:px-10';
 
 export function Nav({ lang }: { lang: Lang }) {
@@ -45,7 +45,8 @@ export function Hero({ lang, dots, by, near, first }: { lang: Lang; dots: Dot[];
           <h1 className="big text-[clamp(3.7rem,7.9vw,8.4rem)]">{tr(lang, 'title')}</h1>
           <p className="mt-5 max-w-[34rem] text-[19px] leading-relaxed text-soft">{tr(lang, 'sub')}</p>
           <a href="/join" className="btn mt-8 !min-h-[64px] !px-11 !text-[19px]">{tr(lang, 'cta')}</a>
-          <dl className="mt-9 grid grid-cols-[1.05fr_1.35fr_1fr_.8fr] gap-x-3 gap-y-5 sm:mt-12 sm:flex sm:flex-wrap sm:gap-x-10">{([[n.tickets, t.live[0]], [n.paid, t.live[1]], [n.creators, t.live[2]], [n.countries, t.live[3]]] as const).map(([v, l], i) => <div key={l}><dd className="big text-[clamp(1.55rem,3vw,2.9rem)]"><Count n={v} f={x => (i === 1 ? eur(Math.round(x), lang) : num(x, lang))} /></dd><dt className="mt-1 text-[13px] leading-tight text-soft sm:text-[15px]">{l}</dt></div>)}</dl>
+          <dl className="mt-9 grid grid-cols-[1.05fr_1.35fr_1fr_.8fr] gap-x-3 gap-y-5 sm:mt-12 sm:flex sm:flex-wrap sm:gap-x-10">{([[n.people, t.live[0]], [n.paid, t.live[1]], [n.creators, t.live[2]], [n.countries, t.live[3]]] as const).map(([v, l], i) => <div key={l}><dd className="big text-[clamp(1.55rem,3vw,2.9rem)]"><Count n={v} f={x => (i === 0 ? compact(x, lang) : i === 1 ? eur(Math.round(x), lang) : num(x, lang))} /></dd><dt className="mt-1 text-[13px] leading-tight text-soft sm:text-[15px]">{l}</dt></div>)}</dl>
+          <p className="mt-4 text-[13.5px] text-dim">{tr(lang, 'samplenum')}</p>
         </div>
         <div className="relative mx-auto mt-10 w-[min(78vw,348px)] md:mt-16"><div className="swing"><Pass name="" city={near} level={1} spot={4} w="min(78vw, 348px)" lang={lang} /></div></div>
       </div>

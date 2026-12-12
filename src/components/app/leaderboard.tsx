@@ -43,9 +43,9 @@ export function Leaderboard() {
               {[true, false].map(wide => <span key={String(wide)} className={`relative rounded-full p-[3px] ${wide ? 'hidden md:block' : 'md:hidden'}`} style={{ background: METAL[4 - k] }}><span className="block rounded-full bg-black p-[3px] leading-none"><Face name={x.name} s={wide ? [128, 96, 96][k] : [86, 66, 66][k]} /></span><b className="big absolute -bottom-3.5 left-1/2 grid h-[30px] min-w-[30px] -translate-x-1/2 place-items-center rounded-full px-2 text-[16px] text-black" style={{ background: METAL[4 - k] }}>{k + 1}</b></span>)}
               <b className={`mt-6 line-clamp-2 text-[15px] font-semibold leading-tight md:text-[20px] ${own ? 'text-a' : ''}`}>{x.name}</b>
               <span className="mt-1.5 flex max-w-full items-center gap-1.5 text-[13px] text-white/80 md:text-[15px]"><Flag cc={x.cc} w={16} /><span className="truncate">{town(x.city, lang)}</span></span>
-              <div className={`mt-4 flex w-full flex-col items-center rounded-t-[20px] border border-b-0 border-white/[.14] bg-white/[.07] px-1.5 pt-4 backdrop-blur-md md:pt-5 ${['h-[164px] md:h-[204px]', 'h-[124px] md:h-[158px]', 'h-[104px] md:h-[132px]'][k]}`}>
+              <div className={`mt-4 flex w-full flex-col items-center rounded-t-[20px] border border-b-0 border-white/[.14] bg-white/[.07] px-1.5 pt-4 backdrop-blur-md md:pt-5 ${['h-[164px] md:h-[222px]', 'h-[124px] md:h-[182px]', 'h-[104px] md:h-[154px]'][k]}`}>
                 <b className={`big whitespace-nowrap leading-none ${k ? 'text-[26px] md:text-[42px]' : 'text-[34px] md:text-[62px]'}`}>{val(x)}</b><span className="mt-1.5 text-[13px] text-white/75 md:text-[15px]">{t(by)}</span>
-                {k < 2 && <span className="mt-3 hidden items-center gap-2 text-[14px] text-white/85 md:flex"><Swatch n={x.level} s={14} />{LEVELS[x.level - 1].name}</span>}
+                <span className="mt-3 hidden items-center gap-2 text-[14px] text-white/85 md:flex"><Swatch n={x.level} s={14} />{LEVELS[x.level - 1].name}</span>
               </div>
             </li>
           ) : <li key={k} />; })}

@@ -18,12 +18,6 @@ export function fitScore(p: Profile): { total: number; parts: Part[] } {
   return { total: parts.reduce((a, b) => a + b.got, 0), parts };
 }
 
-/** After the first clicks, half of the score comes from results: buyers per 100 clicks and finished missions. */
-export function liveScore(fit: number, s: { clicks: number; tickets: number; missions: number }) {
-  if (s.clicks < 20) return fit;
-  const conv = Math.min(1, s.tickets / s.clicks / 0.04), done = Math.min(1, s.missions / 4);
-  return Math.round(fit * 0.5 + (conv * 0.75 + done * 0.25) * 50);
-}
 /** 30 points: in at once. Less, or numbers that look bought or too big to believe: a person looks, or three sold tickets prove it. */
 export function review(p: Profile, total: number): 'approved' | 'check' {
   if (p.followers > 5000 && p.median / p.followers < 0.004) return 'check';

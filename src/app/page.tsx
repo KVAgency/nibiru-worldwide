@@ -4,6 +4,7 @@ import { lineup, sync, totals } from '@/lib/store';
 import { langFor, where } from '@/lib/session';
 import { BRAND, STAR } from '@/lib/brand';
 import { site } from '@/lib/site';
+import { peopleOf } from '@/lib/reach';
 import { CITIES } from '@/lib/geo';
 import { Calc, Cities, Foot, Hero, LineUp, Music, Nav, Ways, Winner } from '@/components/landing';
 
@@ -18,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <main lang={lang} className="overflow-x-clip">
       <Nav lang={lang} />
-      <Hero lang={lang} by={by} near={open.i} dots={CITIES.map(c => ({ lat: c.lat, lng: c.lng, w: Math.sqrt(t.per[c.i] / max) }))} first={{ tickets: t.tickets, paid: Math.round(t.earned), creators: t.creators, countries: t.countries }} />
+      <Hero lang={lang} by={by} near={open.i} dots={CITIES.map(c => ({ lat: c.lat, lng: c.lng, w: Math.sqrt(t.per[c.i] / max) }))} first={{ people: Math.round(peopleOf(t.views)), paid: Math.round(t.earned), creators: t.creators, countries: t.countries }} />
       <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-center gap-x-14 gap-y-6 px-5 pt-8 md:px-10"><img src="/marks/bp.svg" alt="Beach, Please!" className="h-[112px]" /><img src="/marks/nibiru.svg" alt="NIBIRU" className="h-[34px]" /><span className="text-[25px] font-semibold tracking-tight">Global Records</span></div>
       <Ways lang={lang} />
       <Calc lang={lang} />

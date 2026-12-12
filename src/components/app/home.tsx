@@ -10,7 +10,8 @@ import { IDEA, eventById, levelFor, nextLevel, pagesOf, runsOf, LEVEL_COLOR } fr
 import { countryName } from '@/lib/geo';
 import { EVENT_MEDIA, cover, photo } from '@/lib/media';
 import { partName, shots, tickets } from '@/lib/app-words';
-import { dates, dec, kit, num, share } from '@/lib/i18n';
+import { compact, dates, dec, kit, num, share } from '@/lib/i18n';
+import { peopleOf } from '@/lib/reach';
 import { passWords, site } from '@/lib/site';
 import { IN, PROVE, fitScore } from '@/lib/score';
 import { MissionCard, SongCard } from './rest';
@@ -30,7 +31,7 @@ export function Home() {
         {media.v ? <Film src={media.v} className="absolute inset-0 -z-20 size-full" /> : <img src={photo(media.p)} alt="" className="zoom absolute inset-0 -z-20 size-full object-cover" />}<i className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/.45),rgb(0_0_0/.88))] md:bg-[linear-gradient(90deg,rgb(0_0_0/.35),rgb(0_0_0/.78)_55%)]" />
         <div className="grid items-center gap-x-12 gap-y-7 p-5 pb-7 md:grid-cols-[auto_minmax(0,1fr)] md:p-10"><div className="mx-auto pt-1"><Pass name={m.name} city={m.city} spot={d.rank.city.rank} code={m.code} level={lv.n} ev={passEv(m)} runs={runsOf(m)} lang={lang} w="min(52vw, 268px)" strap={false} /></div>
           <div><p className="text-[16px] text-white/75">{t('earned')}</p><p className="big text-[clamp(4rem,9.5vw,7.6rem)] leading-[0.92] text-a"><Count n={m.earned} f={x => e(Math.round(x * 100) / 100)} /></p>
-            <dl className="mt-4 flex gap-9">{([[m.sold, t('tickets')], [m.clicks, t('clicks')]] as const).map(([v, k]) => <div key={k}><dd className="text-[26px] font-semibold leading-tight"><Count n={v} f={x => num(x, lang)} /></dd><dt className="text-[15px] text-white/75">{k}</dt></div>)}</dl>
+            <dl className="mt-4 flex gap-6 md:gap-9">{([[peopleOf(m.views), t('people')], [m.clicks, t('clicks')], [m.sold, t('tickets')]] as const).map(([v, k], i) => <div key={k}><dd className="whitespace-nowrap text-[26px] font-semibold leading-tight"><Count n={v} f={x => (i ? num(x, lang) : compact(x, lang))} /></dd><dt className="text-[15px] text-white/75">{k}</dt></div>)}</dl>
             <div className="mt-7"><div className="flex items-end justify-between gap-4 text-[15.500px]"><b className="font-semibold">{lv.name}, {share(lv.pct, lang)}</b>{nx && <span className="text-right text-white/85">{t('tonext', { level: nx.name, x: tickets(lang, nx.at - m.tickets) })}</span>}</div><div className="mt-2.5 h-3 overflow-hidden rounded-full bg-white/15"><i className="block h-full rounded-full transition-[width] duration-1000" style={{ width: `${Math.max(3, p * 100)}%`, background: `linear-gradient(90deg, ${LEVEL_COLOR[lv.n]}, ${LEVEL_COLOR[nx?.n ?? 5]})` }} /></div>{nx && <p className="mt-2.5 text-[14.500px] text-white/75">{share(nx.pct, lang)}. {perks[nx.n - 1]}</p>}</div>
             <div className="mt-7 flex flex-wrap gap-3"><button type="button" className="btn flex-1 md:flex-none" onClick={() => make()}><Icon n="plus" s={19} />{t('newlink')}</button><Copy text={`${origin}/${m.slug}`} label={<><Icon n="link" s={19} />{t('mylink')}</>} done={t('copied')} className="btn ghost flex-1 md:flex-none" /></div>{pages.length > 1 ? <div className="mt-5 rounded-[22px] bg-black/45 px-5 py-4 backdrop-blur"><Pages lang={lang} host={origin.replace(/^https?:\/\//, '')} pages={pages} songs={false} /></div> : <p className="mt-4 break-all font-code text-[15.500px] text-white/75">{origin.replace(/^https?:\/\//, '')}/<b className="font-semibold text-white">{m.slug}</b></p>}
           </div></div>
