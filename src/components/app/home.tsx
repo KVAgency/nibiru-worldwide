@@ -1,4 +1,5 @@
 'use client';
+import { town } from '@/lib/towns';
 import { useState } from 'react';
 import { Count, Copy, Face, Film, Flag, Icon, ago } from '@/components/ui';
 import { Pages, Pass } from '@/components/pass';
@@ -44,7 +45,7 @@ export function Home() {
       {d.mails.slice(0, 2).map((x: any) => <section key={x.id} className="panel flex items-start gap-4 p-5"><span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/[.08]"><Icon n="mail" /></span><div><h2 className="text-[14.500px] text-soft">{t('team')}, {ago(x.at, d.now)}</h2><p className="mt-0.5 text-[17px] leading-snug">{x.body}</p></div></section>)}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
         {task && <MissionCard m={task} className="md:!min-h-0" />}
-        <section className="panel p-6"><h2 className="text-[15px] text-soft">{t('sales')}</h2>{!d.sales.length ? <p className="mt-2 text-[18px] leading-snug">{t('nosales')}</p> : <div className="rows mt-1">{d.sales.slice(0, 5).map((s: any) => <div key={s.id} className="flex items-center gap-3.5 py-3"><Flag cc={s.cc} w={26} /><span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-[16px] font-semibold">{s.qty} × {eventById(s.ev).name}</b><span className="text-[14px] text-soft">{countryName(s.cc)}, {ago(s.at, d.now)}</span></span><b className="tab text-[18px] font-semibold text-a">+{e(s.paid)}</b></div>)}</div>}</section>
+        <section className="panel p-6"><h2 className="text-[15px] text-soft">{t('sales')}</h2>{!d.sales.length ? <p className="mt-2 text-[18px] leading-snug">{t('nosales')}</p> : <div className="rows mt-1">{d.sales.slice(0, 5).map((s: any) => <div key={s.id} className="flex items-center gap-3.5 py-3"><Flag cc={s.cc} w={26} /><span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-[16px] font-semibold">{s.qty} × {eventById(s.ev).name}</b><span className="text-[14px] text-soft">{countryName(s.cc, lang)}, {ago(s.at, d.now)}</span></span><b className="tab text-[18px] font-semibold text-a">+{e(s.paid)}</b></div>)}</div>}</section>
       </div>
       <p className="px-1 text-[13.500px] text-dim">Rates and gifts are drafts for the organiser. Hackstage prototype by Alex and Darius.</p>
     </div>
@@ -54,7 +55,7 @@ export function Home() {
 function Channels() {
   const { d, lang } = useMe(), m = d.me, all = m.social.reduce((a: number, x: [string, number]) => a + x[1], 0), f = fitScore(m);
   return (
-    <div className="grid grid-cols-1 gap-5 md:gap-6 lg:grid-cols-2"><section className="panel flex min-w-0 flex-col p-5 sm:p-6"><div className="flex items-center gap-4"><Face name={m.name} s={60} /><div className="min-w-0"><h2 className="text-[24px] font-semibold leading-tight">{m.name}</h2><p className="mt-1 flex items-center gap-2 text-[15.500px] text-soft"><Flag cc={m.cc} w={18} />{m.cityName}</p></div><p className="ml-auto text-right"><b className="big block text-[clamp(2.4rem,6vw,3.4rem)] leading-[.95]"><Count n={all} f={x => num(Math.round(x), lang)} /></b><span className="text-[14.500px] text-soft">{partName(lang, 'Followers')}</span></p></div>
+    <div className="grid grid-cols-1 gap-5 md:gap-6 lg:grid-cols-2"><section className="panel flex min-w-0 flex-col p-5 sm:p-6"><div className="flex items-center gap-4"><Face name={m.name} s={60} /><div className="min-w-0"><h2 className="text-[24px] font-semibold leading-tight">{m.name}</h2><p className="mt-1 flex items-center gap-2 text-[15.500px] text-soft"><Flag cc={m.cc} w={18} />{town(m.cityName, lang)}</p></div><p className="ml-auto text-right"><b className="big block text-[clamp(2.4rem,6vw,3.4rem)] leading-[.95]"><Count n={all} f={x => num(Math.round(x), lang)} /></b><span className="text-[14.500px] text-soft">{partName(lang, 'Followers')}</span></p></div>
       <div className="mt-7 grid flex-1 content-around gap-5">{m.social.map(([p, n]: [string, number]) => <div key={p}><p className="flex items-center gap-3 text-[17px]"><Plat p={p} />{p}<b className="tab ml-auto text-[21px] font-semibold">{num(n, lang)}</b></p><i className="mt-2.5 block h-2 overflow-hidden rounded-full bg-lift"><i className="block h-full rounded-full bg-a" style={{ width: `${(n / m.social[0][1]) * 100}%` }} /></i></div>)}</div></section>
       <Score lang={lang} total={f.total} parts={f.parts} /></div>
   );
@@ -78,7 +79,7 @@ function Mine({ x }: { x: any }) {
     <section className="panel overflow-hidden"><div className="grid grid-cols-1 gap-x-10 gap-y-6 p-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:p-8">
       <div><h2 className="big text-[clamp(2.2rem,4.4vw,3.4rem)]">{site(lang).w4}</h2><p className="mt-3 text-[17px] text-soft">{t('ideapct', { pct: IDEA.pct })}</p>
         <dl className="mt-6 flex flex-wrap gap-x-9 gap-y-4">{([[<Count key="a" n={x.idea} f={y => e(Math.round(y))} />, t('earned')], [<Count key="b" n={x.tickets} f={y => num(y, lang)} />, t('tickets')], [`${x.filmed}/${x.asked}`, t('filmed')]] as [React.ReactNode, string][]).map(([v, k], i) => <div key={k}><dd className={`big text-[44px] ${i ? '' : 'text-a'}`}>{v}</dd><dt className="mt-1 text-[15px] text-soft">{k}</dt></div>)}</dl></div>
-      <div className="rows">{x.top.map((v: any) => <div key={v.code} className="flex items-center gap-4 py-3"><Flag cc={v.cc} w={30} /><span className="min-w-0 flex-1"><b className="block truncate text-[16px] font-semibold">{v.line}</b><span className="block truncate text-[14px] text-soft">{v.name}, {v.city}</span></span><b className="tab text-[20px] font-semibold">{v.tickets}</b></div>)}</div></div></section>
+      <div className="rows">{x.top.map((v: any) => <div key={v.code} className="flex items-center gap-4 py-3"><Flag cc={v.cc} w={30} /><span className="min-w-0 flex-1"><b className="block truncate text-[16px] font-semibold">{v.line}</b><span className="block truncate text-[14px] text-soft">{v.name}, {town(v.city, lang)}</span></span><b className="tab text-[20px] font-semibold">{v.tickets}</b></div>)}</div></div></section>
   );
 }
 /** An artist asks this creator. Yes puts them in, no takes the card away. */
@@ -99,7 +100,7 @@ function Gate() {
 }
 /** The campaign of the day: news, text and link, ready to post. */
 function Drop() {
-  const { d, lang, t, origin, act, reload } = useMe(), x = d.drop, ev = eventById(x.ev), [link, setLink] = useState(''), [busy, setBusy] = useState(false), url = link || `${origin}/${d.me.slug}?ev=${ev.id}`, k = kit(lang, { city: d.me.cityName, event: ev.name, dates: dates(lang, ev.from, ev.to), link: url }), go = async () => { setBusy(true); const r = await act('link', { to: ev.id, platform: d.me.platform, format: 'Crowd POV', title: x.title }); setBusy(false); if (r.error) return toast(r.error, true); setLink(`${origin}/${d.me.slug}/${r.link.path}`); reload(); };
+  const { d, lang, t, origin, act, reload } = useMe(), x = d.drop, ev = eventById(x.ev), [link, setLink] = useState(''), [busy, setBusy] = useState(false), url = link || `${origin}/${d.me.slug}?ev=${ev.id}`, k = kit(lang, { city: town(d.me.cityName, lang), event: ev.name, dates: dates(lang, ev.from, ev.to), link: url }), go = async () => { setBusy(true); const r = await act('link', { to: ev.id, platform: d.me.platform, format: 'Crowd POV', title: x.title }); setBusy(false); if (r.error) return toast(r.error, true); setLink(`${origin}/${d.me.slug}/${r.link.path}`); reload(); };
   return (
     <section className="pop relative isolate overflow-hidden rounded-[30px]" data-world={ev.world}><img src={photo(EVENT_MEDIA[ev.id].p)} alt="" className="absolute inset-0 -z-20 size-full object-cover" /><i className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(0_0_0/.9),rgb(0_0_0/.5))]" /><div className="p-6 md:p-9"><p className="live gap-2.5 text-[15px] font-medium text-white/85">{ago(x.at, d.now)}</p><h2 className="big mt-3 max-w-[15em] text-[clamp(2.2rem,4.6vw,3.6rem)]">{x.title}</h2><p className="mt-3 max-w-[38rem] text-[17.500px]">{x.text}</p>
       {!link ? <button type="button" className="btn mt-6" disabled={busy} onClick={go}>{t('postit')}</button> : <div className="pop mt-6 max-w-[640px] space-y-3"><Line label={t('first')} text={k.hooks[2].text} /><Line label={t('caption')} text={k.caption} /></div>}</div></section>

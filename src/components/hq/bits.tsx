@@ -2,7 +2,7 @@
 // Parts every team screen uses: numbers, charts, drawers, switches.
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Icon, useLive } from '@/components/ui';
-import { LEVELS, LEVEL_COLOR, HOLO } from '@/lib/brand';
+import { LEVELS, LEVEL_COLOR, CHROME } from '@/lib/brand';
 import { short } from '@/lib/i18n';
 
 export type Ctx = { world: '' | 'bp' | 'nb'; real: boolean; go: (section: string) => void; person: (code: string) => void; pulse: () => void; locked: boolean; origin: string };
@@ -49,7 +49,7 @@ export const Wait = ({ h = 320 }: { h?: number }) => <div className="animate-pul
 export const Err = ({ text }: { text: string }) => (text ? <p className="mb-4 rounded-xl bg-bad/10 px-4 py-2.5 text-[14px] text-[#ff9c9c]" role="alert">{text}</p> : null);
 
 /* ---------- people ---------- */
-const MAT = LEVEL_COLOR.map((c, i) => (i === 5 ? `linear-gradient(135deg, ${HOLO.join(', ')})` : `linear-gradient(135deg, color-mix(in oklab, ${c}, #fff 30%), ${c} 45%, color-mix(in oklab, ${c}, #000 38%))`));
+const MAT = LEVEL_COLOR.map((c, i) => (i === 5 ? CHROME : `linear-gradient(135deg, color-mix(in oklab, ${c}, #fff 30%), ${c} 45%, color-mix(in oklab, ${c}, #000 38%))`));
 export const Swatch = ({ n, s = 12 }: { n: number; s?: number }) => <i className="inline-block shrink-0 rounded-[3px]" style={{ width: s * 0.72, height: s, background: MAT[n], boxShadow: 'inset 0 0 0 1px rgb(255 255 255/.28)' }} />;
 /** The public profile behind a username. */
 export const profileUrl = (platform: string, handle: string) => (platform === 'TikTok' ? `https://www.tiktok.com/@${handle}` : platform === 'YouTube' ? `https://www.youtube.com/@${handle}` : `https://www.instagram.com/${handle}/`);

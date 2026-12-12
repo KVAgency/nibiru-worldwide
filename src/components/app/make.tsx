@@ -1,4 +1,5 @@
 'use client';
+import { town } from '@/lib/towns';
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Copy, Icon, ago } from '@/components/ui';
@@ -21,7 +22,7 @@ export async function share(url: string, text: string, say: (s: string) => void,
 export function NewLink({ start, onClose }: { start: Partial<Draft>; onClose: () => void }) {
   const { d, lang, t, act, reload, origin } = useMe(), idea = (d.ideas as { id: string; hook: string; media: Media; ev: string }[]).find(x => x.id === start.from), song = start.to?.startsWith('song:') ? (d.songs as { id: string; title: string }[]).find(x => 'song:' + x.id === start.to) : undefined, [f, set] = useState<Draft>({ to: start.to ?? d.drop?.ev ?? d.me.ev, format: start.format ?? d.top ?? FORMATS[0], platform: start.platform ?? d.me.platform, title: start.title ?? '', from: start.from ?? '' }), [busy, setBusy] = useState(false), [url, setUrl] = useState(''), [qr, setQr] = useState(''), ev = eventById(f.to);
   const make = async () => { setBusy(true); const w = song ? song.title : lineIn(lang, hookOf(f.format)).hook, r = await act('link', { ...f, title: f.title || w }); setBusy(false); if (r.error) return toast(r.error, true); const u = `${origin}/${d.me.slug}/${r.link.path}`; setUrl(u); setQr(await QRCode.toDataURL(u, { margin: 1, width: 640 })); reload(); };
-  const said = useRef(start.from ? start.title : ''), w0 = words(lang, f.format, { city: d.me.cityName, event: ev.name, dates: dates(lang, ev.from, ev.to), link: url }), w = said.current ? { ...w0, hook: said.current } : w0;
+  const said = useRef(start.from ? start.title : ''), w0 = words(lang, f.format, { city: town(d.me.cityName, lang), event: ev.name, dates: dates(lang, ev.from, ev.to), link: url }), w = said.current ? { ...w0, hook: said.current } : w0;
   return (
     <Sheet open onClose={onClose} label={t('newlink')} w={680}><div data-world={song ? 'gr' : ev.world} className="p-5 md:p-8"><div className="flex items-center justify-between gap-4"><h2 className="big text-[38px]">{t('newlink')}</h2><button type="button" aria-label={t('close')} onClick={onClose} className="grid size-11 place-items-center rounded-full bg-white/[.08]"><Icon n="x" /></button></div>
       {!url ? <div className="mt-6 space-y-7">

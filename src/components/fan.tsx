@@ -1,5 +1,6 @@
 'use client';
 // Where every creator link lands. One job: the fan buys a ticket. Second job: the buyer becomes a creator.
+import { town } from '@/lib/towns';
 import { useEffect, useRef, useState } from 'react';
 import { CITIES, type Lang } from '@/lib/geo';
 import { ACCENT, EVENTS, STAR, eventById } from '@/lib/brand';
@@ -17,7 +18,7 @@ export function Fan({ lang, host, ev: evId, link, cc, near, shop }: { lang: Lang
   const ev = eventById(evId), m = EVENT_MEDIA[ev.id], [city, setCity] = useState(near), [bar, setBar] = useState(false), cv = useRef<HTMLCanvasElement>(null), cta = useRef<HTMLAnchorElement>(null), c = CITIES[city], mark = ev.world === 'bp' ? <img src="/marks/bp.svg" alt="Beach, Please!" className="h-[52px] md:h-[68px]" /> : <img src="/marks/nibiru.svg" alt="NIBIRU" className="h-[22px] md:h-[26px]" />;
   const buy = shop || `/buy?ev=${ev.id}&code=${host.code}${link ? `&l=${link}` : ''}`, first = host.name.split(' ')[0];
   useEffect(() => { if (!link) once('click ' + host.code, () => act('click', { code: host.code })); }, [link, host.code]);
-  useEffect(() => { const v = cv.current; if (!v) return; const small = innerWidth < 768; v.width = small ? 1200 : 1800; v.height = small ? 1320 : 984; routeMap(v, c, { accent: ACCENT[ev.world], at: small ? [0.2, 0.12, 0.8, 0.42] : [0.46, 0.2, 0.86, 0.72] }).catch(() => {}); }, [c, ev.world]);
+  useEffect(() => { const v = cv.current; if (!v) return; const small = innerWidth < 768; v.width = small ? 1200 : 1800; v.height = small ? 1320 : 984; routeMap(v, c, { accent: ACCENT[ev.world], say: x => town(x, lang), at: small ? [0.2, 0.12, 0.8, 0.42] : [0.46, 0.2, 0.86, 0.72] }).catch(() => {}); }, [c, ev.world]);
   useEffect(() => { const n = cta.current; if (!n) return; const io = new IntersectionObserver(([x]) => setBar(!x.isIntersecting && x.boundingClientRect.top < 0)); io.observe(n); return () => io.disconnect(); }, []);
   const price = <span className="tab whitespace-nowrap">{tr(lang, 'from', { n: num(ev.eur, lang) })}</span>;
   return (
@@ -28,7 +29,7 @@ export function Fan({ lang, host, ev: evId, link, cc, near, shop }: { lang: Lang
         <header className={`${WRAP} flex items-center justify-between pt-5 md:pt-8`}>{mark}<LangPick lang={lang} /></header>
         <div className={`${WRAP} mt-auto grid items-end gap-12 pb-9 pt-40 md:grid-cols-[minmax(0,1fr)_auto] md:pb-16`}>
           <div>
-            <p className="flex items-center gap-3 text-[16px] font-semibold"><Face name={host.name} s={40} /><span>{host.name}<span className="ml-2 inline-flex items-center gap-2 font-normal text-white/75"><Flag cc={host.cc} w={18} />{CITIES[host.city].name}</span></span></p>{host.code === STAR && <p className="mt-3 inline-block rounded-full bg-white/90 px-3.5 py-1.5 text-[14px] font-semibold text-black">{tr(lang, 'sample')}</p>}
+            <p className="flex items-center gap-3 text-[16px] font-semibold"><Face name={host.name} s={40} /><span>{host.name}<span className="ml-2 inline-flex items-center gap-2 font-normal text-white/75"><Flag cc={host.cc} w={18} />{town(CITIES[host.city].name, lang)}</span></span></p>{host.code === STAR && <p className="mt-3 inline-block rounded-full bg-white/90 px-3.5 py-1.5 text-[14px] font-semibold text-black">{tr(lang, 'sample')}</p>}
             <h1 className="big mt-5 max-w-[12.5em] text-[clamp(3rem,7.6vw,7.4rem)]">{tr(lang, 'invites', { name: first, event: ev.name })}</h1>
             <p className="mt-5 text-[18px] font-medium md:text-[21px]">{dates(lang, ev.from, ev.to)}<span className="block text-white/75">{tr(lang, 'where')}</span></p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4"><a ref={cta} href={buy} className="btn !min-h-[62px] w-full !px-10 !text-[19px] sm:w-auto">{tr(lang, 'buy')}<span className="opacity-70">{price}</span></a>{ev.perk && <p className="flex items-center gap-2.5 text-[16.500px] font-semibold text-a"><Icon n="bolt" s={20} />{tr(lang, 'perk')}</p>}</div>

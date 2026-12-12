@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CITIES, countryName, type Lang } from '@/lib/geo';
+import { CITIES, countryName, type City, type Lang } from '@/lib/geo';
+import { findTowns, sameTown, town } from '@/lib/towns';
 import { tickets as inTickets } from '@/lib/app-words';
 import { CITY_GOAL, IDEA, INVITE, LEVELS, commission, eventById, levelFor, nextLevel, LEVEL_COLOR } from '@/lib/brand';
 import { aw } from '@/lib/app-words';
@@ -14,7 +15,6 @@ import { Count, Film, Flag, Icon, LangPick, Poster, act, once, useLive, type Nam
 import { Globe, type Dot, type Ping } from './globe';
 import { Pass } from './pass';
 
-export const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').toLowerCase();
 type Pulse = { now: number; tickets: number; paid: number; creators: number; countries: number; sales: (Ping & { at: number; name: string; city: string; cc: string; qty: number; ev: string; paid: number })[] };
 const H2 = 'big text-[clamp(2.7rem,6.4vw,5.6rem)]', WRAP = 'mx-auto w-full max-w-[1320px] px-5 md:px-10';
 
@@ -49,7 +49,7 @@ export function Hero({ lang, dots, by, near, first }: { lang: Lang; dots: Dot[];
         </div>
         <div className="relative mx-auto mt-10 w-[min(78vw,348px)] md:mt-16"><div className="swing"><Pass name="" city={near} level={1} spot={4} w="min(78vw, 348px)" lang={lang} /></div></div>
       </div>
-      <div className="pointer-events-none absolute inset-x-0 bottom-7 z-10 px-5 md:px-10" aria-live="polite">{toast && <div key={toast.id} className="pop glass mx-auto flex w-fit max-w-full items-center gap-3 rounded-full py-2 pl-3 pr-5 text-[15px]"><Flag cc={toast.cc} w={24} /><span className="truncate"><b>{toast.name}</b> <span className="text-soft">{toast.city}</span></span><span className="hidden text-soft sm:inline">{toast.qty} × {toast.ev}</span><b className="tab text-a">+{eur(toast.paid, lang)}</b></div>}</div>
+      <div className="pointer-events-none absolute inset-x-0 bottom-7 z-10 px-5 md:px-10" aria-live="polite">{toast && <div key={toast.id} className="pop glass mx-auto flex w-fit max-w-full items-center gap-3 rounded-full py-2 pl-3 pr-5 text-[15px]"><Flag cc={toast.cc} w={24} /><span className="truncate"><b>{toast.name}</b> <span className="text-soft">{town(toast.city, lang)}</span></span><span className="hidden text-soft sm:inline">{toast.qty} × {toast.ev}</span><b className="tab text-a">+{eur(toast.paid, lang)}</b></div>}</div>
     </section>
   );
 }
@@ -142,19 +142,20 @@ export function LineUp({ lang, world, europe, home, cc }: { lang: Lang; world: N
   const t = site(lang), [v, set] = useState<'w' | 'e' | 'h'>('w'), rows = v === 'w' ? world : v === 'e' ? europe : home;
   return (
     <section id="lineup" className={`${WRAP} pt-28 md:pt-40`}>
-      <div className="flex flex-wrap items-end justify-between gap-6"><div><h2 className={H2}>{t.line}</h2><p className="mt-4 text-[19px] text-soft">{t.lined}</p></div><div className="flex gap-2">{([['w', t.world], ['e', t.europe], ['h', countryName(cc)]] as const).map(([k, n]) => <button key={k} type="button" className="chip" aria-pressed={v === k} onClick={() => set(k)}>{n}</button>)}</div></div>
+      <div className="flex flex-wrap items-end justify-between gap-6"><div><h2 className={H2}>{t.line}</h2><p className="mt-4 text-[19px] text-soft">{t.lined}</p></div><div className="flex gap-2">{([['w', t.world], ['e', t.europe], ['h', countryName(cc, lang)]] as const).map(([k, n]) => <button key={k} type="button" className="chip" aria-pressed={v === k} onClick={() => set(k)}>{n}</button>)}</div></div>
       <div className="relative isolate mt-12 overflow-hidden rounded-[30px] px-5 py-10 md:px-14 md:py-16"><img src={photo('stage')} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" loading="lazy" /><div className="absolute inset-0 -z-10 bg-black/65" /><div key={v} className="pop"><Poster rows={rows} plan={[1, 2, 3, 4, 5, 6, 7]} /></div></div>
     </section>
   );
 }
 
-export function CityField({ lang, value, onPick, cc, big }: { lang: Lang; value?: number; onPick: (i: number) => void; cc: string; big?: boolean }) {
-  const [q, setQ] = useState(value === undefined ? '' : CITIES[value].name), picked = value !== undefined && CITIES[value].name === q;
-  const hits = useMemo(() => { const f = fold(q.trim()); return (f ? CITIES.filter(c => fold(c.name).startsWith(f)).concat(CITIES.filter(c => !fold(c.name).startsWith(f) && fold(c.name).includes(f))) : CITIES.filter(c => c.cc === cc)).slice(0, 6); }, [q, cc]);
+/** Type a city in any language, or pick one. Words that are no city give none, so nobody joins in the wrong one. */
+export function CityField({ lang, value, onPick, cc, big }: { lang: Lang; value?: number; onPick: (i?: number) => void; cc: string; big?: boolean }) {
+  const [q, setQ] = useState(value === undefined ? '' : town(CITIES[value].name, lang)), same = sameTown(q), picked = !!same && same.i === value, take = (c: City) => { setQ(town(c.name, lang)); onPick(c.i); };
+  const hits = useMemo(() => (q.trim() ? findTowns(q) : CITIES.filter(c => c.cc === cc)).slice(0, 6), [q, cc]);
   return (
     <div>
-      <div className="relative"><Icon n="search" className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-soft" /><input className={`field !pl-[52px] ${big ? '!min-h-[62px] !rounded-full !text-[19px]' : ''}`} aria-label={tr(lang, 'cityPh')} placeholder={tr(lang, 'cityPh')} value={q} autoComplete="off" onChange={ev => { const v = ev.target.value, same = CITIES.find(c => fold(c.name) === fold(v.trim())); setQ(same ? same.name : v); if (same) onPick(same.i); }} onKeyDown={ev => { if (ev.key === 'Enter' && hits[0]) { ev.preventDefault(); setQ(hits[0].name); onPick(hits[0].i); } }} /></div>
-      {!picked && <div className="mt-3 flex flex-wrap gap-2">{hits.map(c => <button type="button" key={c.i} className="chip" onClick={() => { setQ(c.name); onPick(c.i); }}><Flag cc={c.cc} w={18} />{c.name}</button>)}{!hits.length && <p className="text-soft">{aw(lang, 'closest')}</p>}</div>}
+      <div className="relative"><Icon n="search" className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-soft" /><input className={`field !pl-[52px] ${big ? '!min-h-[62px] !rounded-full !text-[19px]' : ''}`} aria-label={tr(lang, 'cityPh')} placeholder={tr(lang, 'cityPh')} value={q} autoComplete="off" onChange={ev => { setQ(ev.target.value); onPick(sameTown(ev.target.value)?.i); }} onBlur={() => same && setQ(town(same.name, lang))} onKeyDown={ev => { if (ev.key === 'Enter' && hits[0]) { ev.preventDefault(); take(hits[0]); } }} /></div>
+      {!picked && <div className="mt-3 flex flex-wrap gap-2">{hits.map(c => <button type="button" key={c.i} className="chip" onClick={() => take(c)}><Flag cc={c.cc} w={18} />{town(c.name, lang)}</button>)}{!hits.length && <p className="text-soft">{aw(lang, 'closest')}</p>}</div>}
     </div>
   );
 }
@@ -166,7 +167,7 @@ export function Seats({ lang, i, small }: { lang: Lang; i: number; small?: boole
   return (
     <div key={i} className="pop">
       <ol className={`grid gap-2 ${small ? 'grid-cols-5' : 'grid-cols-5 md:grid-cols-10'}`}>{Array.from({ length: CITY_GOAL }, (_, k) => { const s = list[k]; return <li key={k} className={`relative flex aspect-[3/4.3] flex-col justify-between overflow-hidden rounded-[12px] p-2 ${s ? 'bg-raised' : 'bg-[rgb(var(--aglow)/.07)]'}`} style={{ boxShadow: s ? 'inset 0 0 0 1px rgb(255 255 255 / .1)' : 'inset 0 0 0 1.5px var(--a)' }} title={s ? `${s.name}, ${LEVELS[s.level - 1].name}` : ''}>{s && <i className="absolute inset-x-0 top-0 h-1.5" style={{ background: MAT[s.level] }} />}<span className={`big mt-1.5 ${small ? 'text-[20px]' : 'text-[clamp(1.3rem,2.3vw,2.1rem)]'} ${s ? 'text-white/35' : 'text-a'}`}>{String(k + 1).padStart(2, '0')}</span><span className="truncate text-[12.5px] font-semibold leading-tight">{s ? s.name.split(' ')[0] : ''}</span></li>; })}</ol>
-      {data && <p className="mt-4 text-[19px] font-semibold">{left ? tr(lang, 'left', { n: left, city: CITIES[i].name }) : tr(lang, 'full', { city: CITIES[i].name })}</p>}
+      {data && <p className="mt-4 text-[19px] font-semibold">{left ? tr(lang, 'left', { n: left, city: town(CITIES[i].name, lang) }) : tr(lang, 'full', { city: town(CITIES[i].name, lang) })}</p>}
     </div>
   );
 }
@@ -175,7 +176,7 @@ export function Cities({ lang, cc, start }: { lang: Lang; cc: string; start: num
   return (
     <section id="cities" className="relative isolate mt-28 overflow-hidden py-24 md:mt-40 md:py-36">
       <img src={photo('island')} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" loading="lazy" /><div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#000,rgb(0_0_0/.25)_30%,rgb(0_0_0/.45)_70%,#000)]" />
-      <div className={WRAP}><div className="glass mx-auto max-w-[1060px] rounded-[30px] p-6 md:p-12"><h2 className={H2}>{tr(lang, 'city')}</h2><div className="mt-8 max-w-[30rem]"><CityField lang={lang} cc={cc} onPick={set} big /></div><div className="mt-9"><Seats lang={lang} i={i} /></div><a className="btn mt-7" href={`/join?city=${i}`}>{tr(lang, 'cta')}</a></div></div>
+      <div className={WRAP}><div className="glass mx-auto max-w-[1060px] rounded-[30px] p-6 md:p-12"><h2 className={H2}>{tr(lang, 'city')}</h2><div className="mt-8 max-w-[30rem]"><CityField lang={lang} cc={cc} onPick={x => x !== undefined && set(x)} big /></div><div className="mt-9"><Seats lang={lang} i={i} /></div><a className="btn mt-7" href={`/join?city=${i}`}>{tr(lang, 'cta')}</a></div></div>
     </section>
   );
 }

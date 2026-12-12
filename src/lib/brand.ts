@@ -41,9 +41,9 @@ export const eventFor = (niche: string) => EVENTS.find(e => e.niche === niche) ?
 export const eventById = (id?: string) => EVENTS.find(e => e.id === id) ?? EVENTS[0];
 
 // Tickets sold in a season and the share of each ticket. The organiser sets the final ones.
-/** One colour for each level, the same on every page: 0 is a pass that is not switched on yet. The last level has all the colours. */
-export const LEVEL_COLOR = ['#c3c9d1', '#35ff58', '#58a9ff', '#c084ff', '#ffc84d', '#ff9de6'];
-export const HOLO = ['#ff9de6', '#b9a2ff', '#7fe3ff', '#9dffb8', '#fff59d'];
+/** One colour for each level, the same on every page: 0 is a pass that is not switched on yet. The last level is chrome. */
+export const LEVEL_COLOR = ['#c3c9d1', '#35ff58', '#62a8ff', '#c290ff', '#f7c65c', '#eaf1fd'];
+export const CHROME = 'linear-gradient(135deg, #fff, #8d9cb3 32%, #f4f8ff 48%, #4a5466 68%, #dfe9f8)';
 export const LEVELS = [
   { n: 1, name: 'Insider', at: 0, pct: 5, perk: 'Your link, your page, your first mission' },
   { n: 2, name: 'Performer', at: 25, pct: 7.5, perk: 'One festival pass' },

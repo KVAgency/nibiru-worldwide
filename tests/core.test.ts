@@ -1,3 +1,4 @@
+import { findTowns, sameTown, town } from '../src/lib/towns.ts';
 import { rude } from '../src/lib/clean.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +16,7 @@ import { ideasFor, recNow, recOf, whoFits } from '../src/lib/recs.ts';
 import { videos } from '../src/lib/hq.ts';
 import { HOOKS, lineIn, TONGUES } from '../src/lib/lines.ts';
 import { shots } from '../src/lib/app-words.ts';
-import { LANGS } from '../src/lib/geo.ts';
+import { LANGS, CITIES } from '../src/lib/geo.ts';
 
 const row = (id: number, type: string, data: object, at = 1): Row => ({ id, type, data, at });
 const person = { name: 'Test Ana', city: 1, platform: 'TikTok', niche: 'travel', followers: 12000, median: 3000, perWeek: 3, doors: ['tickets'], src: 'ig-story' };
@@ -152,3 +153,8 @@ test('a real song: plays are the extra streams of the week after the video', () 
   assert.equal(broughtBy(s, s.tracks.get('real1')!, at + 3 * 864e5, 8, true)[0].plays, 900);
 });
 test('only real shop links are saved', () => { assert.ok(shopOk('spotify', 'https://open.spotify.com/track/1')); for (const u of ['http://open.spotify.com/track/1', 'https://open.spotify.com.evil.com/1', 'javascript:alert(1)', '']) assert.ok(!shopOk('spotify', u), u); assert.ok(!shopOk('apple', 'https://open.spotify.com/track/1')); });
+test('a city is found by its name in every language', () => {
+  for (const l of LANGS) for (const c of CITIES) assert.equal(sameTown(town(c.name, l))?.name, c.name, `${l}: ${town(c.name, l)}`);
+  for (const [q, name] of [['Bucuresti', 'Bucharest'], ['cluj', 'Cluj-Napoca'], ['CLUJ NAPOCA', 'Cluj-Napoca'], ['Wien', 'Vienna'], ['koeln', 'Cologne'], ['Варшава', 'Warsaw']]) assert.equal(sameTown(q)?.name, name, q);
+  assert.equal(sameTown('nowhere'), undefined); assert.equal(findTowns('buc')[0].name, 'Bucharest');
+});

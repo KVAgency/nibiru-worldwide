@@ -11,7 +11,7 @@ const CC = `RO:Romania:ro,MD:Moldova:ro,BG:Bulgaria:bg,HU:Hungary:hu,RS:Serbia:e
 export const COUNTRIES: Record<string, { name: string; lang: Lang }> = Object.fromEntries(CC.split(',').map(x => { const [c, name, lang] = x.split(':'); return [c, { name, lang: lang as Lang }]; }));
 const FAR = new Set(['US', 'CA', 'BR', 'AE', 'KR', 'JP', 'AU']);
 export const inEurope = (cc: string) => !FAR.has(cc);
-export const countryName = (cc: string) => COUNTRIES[cc]?.name ?? cc;
+export const countryName = (cc: string, lang: Lang = 'en') => (lang === 'en' ? COUNTRIES[cc]?.name : new Intl.DisplayNames([lang], { type: 'region' }).of(cc)) ?? cc;
 export const langOf = (cc: string): Lang => COUNTRIES[cc]?.lang ?? 'en';
 export function pickLang(header: string | null | undefined, forced?: string | null): Lang {
   if (forced && LANGS.includes(forced as Lang)) return forced as Lang;

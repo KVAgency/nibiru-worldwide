@@ -1,5 +1,6 @@
 'use client';
 // The quiz. Creator or artist, then Beach, Please!, NIBIRU or Global Records, then three numbers: they alone make the score.
+import { town } from '@/lib/towns';
 import { useEffect, useRef, useState } from 'react';
 import { CITIES, type Lang } from '@/lib/geo';
 import { CITY_GOAL, PLATFORMS, WORLDS, joinRuns, pagesOf, type World } from '@/lib/brand';
@@ -51,7 +52,7 @@ export function Join({ lang, cc, name: n0, city: c0, run: r0, per, test }: { lan
           <div className="sticky bottom-0 -mx-5 mt-8 flex gap-3 bg-gradient-to-t from-black via-black/90 to-transparent px-5 pb-4 pt-6 md:mx-0 md:mb-auto md:px-0">{step > 0 && <button type="button" className="btn ghost" onClick={() => setStep(step - 1)}>{t('back')}</button>}{step > 0 && <button type="button" className="btn flex-1" disabled={!ready || busy} onClick={() => (step < 4 ? setStep(step + 1) : send())}>{step < 4 ? t('next') : t('see')}</button>}</div></>}
         {done && <div className="my-auto">
           <div className="swing mb-9 mt-40 flex justify-center md:hidden">{pass('min(74vw, 300px)')}</div>
-          <h1 ref={head} tabIndex={-1} className="big text-[clamp(2.8rem,5.6vw,4.6rem)] !leading-[1.06] outline-none">{inside ? <>{f.name}, {CITIES[f.city!].name} {String(spot).padStart(2, '0')}/10</> : t('notyet', { name: f.name })}</h1>
+          <h1 ref={head} tabIndex={-1} className="big text-[clamp(2.8rem,5.6vw,4.6rem)] !leading-[1.06] outline-none">{inside ? <>{f.name}, {town(CITIES[f.city!].name, lang)} {String(spot).padStart(2, '0')}/10</> : t('notyet', { name: f.name })}</h1>
           {!inside && <p className="mt-5 text-[18px] leading-relaxed">{done.fit.total >= IN ? aw(lang, 'waiting') : aw(lang, song ? 'gates' : 'gate', { p: IN, n: PROVE.tickets, v: num(PROVE.views, lang) })}</p>}
           <div className="mt-7"><Score lang={lang} total={done.fit.total} parts={done.fit.parts} /></div>
           {f.runs.length > 1 ? <div className="panel mt-4 p-5 sm:p-6" data-link data-code={done.code}><Pages lang={lang} host={host} pages={pagesOf({ ...plan, slug: done.slug })} songs={f.runs.includes('gr')} /><a className="btn mt-5 w-full" href="/app">{aw(lang, 'openapp')}</a></div>
