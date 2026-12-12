@@ -2,6 +2,8 @@
 
 Creators in every city of Europe sell tickets for Beach, Please! and NIBIRU and carry Global Records songs. Every click, ticket and euro is counted per video. When a video sells, its idea goes to creators in other countries, who film it in their own language.
 
+Live: https://nibiru-worldwide.vercel.app
+
 Hackstage 2026 entry by Alex and Darius. A working prototype, not an official festival site.
 
 ## Five parts
