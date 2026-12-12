@@ -13,9 +13,9 @@ const face = new Map<string, Promise<HTMLImageElement>>(), photo = (u: string) =
 export const coords = (p: Place) => `${Math.abs(p.lat).toFixed(2)}° ${p.lat < 0 ? 'S' : 'N'}  ${Math.abs(p.lng).toFixed(2)}° ${p.lng < 0 ? 'W' : 'E'}`;
 
 /** `dark` is black ink for a coloured pass. `at` is the part of the canvas where the way has to fit: left, top, right, bottom, from 0 to 1. */
-export type Look = { dark?: boolean; accent: string; at?: [number, number, number, number]; pin?: string; names?: boolean; still?: boolean };
+export type Look = { dark?: boolean; accent: string; at?: [number, number, number, number]; pin?: string; names?: boolean; still?: boolean; /** The colour of the print, or several from left to right. */ tint?: string[] };
 const runs = new WeakMap<HTMLCanvasElement, number>();
-export async function routeMap(cv: HTMLCanvasElement, city: Place | undefined, { dark = false, accent, at = [0.17, 0.2, 0.83, 0.62], pin, names = true, still = false }: Look) {
+export async function routeMap(cv: HTMLCanvasElement, city: Place | undefined, { dark = false, accent, at = [0.17, 0.2, 0.83, 0.62], pin, names = true, still = false, tint }: Look) {
   const run = (runs.get(cv) ?? 0) + 1; runs.set(cv, run);
   const W = cv.width, H = cv.height, from: Place = city ?? { lat: 49.5, lng: 8 }, a: [number, number] = [from.lng, from.lat], b: [number, number] = [BEACH.lng, BEACH.lat], km = geoDistance(a, b) * KM, u = W / 1200, ink = (o: number) => `rgba(${dark ? '0,0,0' : '255,255,255'},${o})`, mid = geoInterpolate(a, b)(0.5);
   const set = km < 520 ? 'near' : km < 4200 ? 'europe' : 'world', [geo, dots, img] = await Promise.all([shapes(set), towns(), pin ? photo(pin).catch(() => null) : null]), css = getComputedStyle(document.documentElement), type = css.getPropertyValue('--font-ui').trim() || 'sans-serif';
@@ -33,6 +33,7 @@ export async function routeMap(cv: HTMLCanvasElement, city: Place | undefined, {
   line(geo.lines, 1.8, ink(dark ? 0.42 : 0.34), [7, 7]); line(geo.coast, 2.4, ink(dark ? 0.8 : 0.72));
   const ring = km < 130 ? 50 : km < 520 ? 100 : km < 1300 ? 250 : km < 4200 ? 500 : 2000; for (let r = ring; r < (W * 1.2) / perKm && r < 19000; r += ring) line(geoCircle().center(b).radius((r / KM) * (180 / Math.PI)).precision(2)(), 1.6, ink(dark ? 0.3 : 0.24), [1.5, 9]);
   const least = km < 520 ? 0 : km < 1300 ? 12 : km < 4200 ? 25 : 120; for (const [x, y, k] of dots) { if (k < least) continue; const q = p([x, y]); if (!q || q[0] < 0 || q[1] < 0 || q[0] > W || q[1] > H) continue; const r = (0.95 + Math.log10(1 + k) * (km < 520 ? 1.5 : 1.15)) * u; g.beginPath(); g.arc(q[0], q[1], r, 0, 7); g.fillStyle = ink(Math.min(0.95, (dark ? 0.34 : 0.3) + Math.log10(1 + k) * 0.2)); g.fill(); }
+  if (tint?.length) { const f = g.createLinearGradient(0, 0, W, H * 0.7); tint.forEach((x, i) => f.addColorStop(tint.length > 1 ? i / (tint.length - 1) : 0, x)); g.globalCompositeOperation = 'source-atop'; g.fillStyle = f; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
   const A = p(a)!, B = p(b)!, N = 90, arc = geoInterpolate(a, b), pts = Array.from({ length: N + 1 }, (_, i) => { const q = p(arc(i / N))!, lift = Math.sin((i / N) * Math.PI) * Math.min(0.16 * Math.hypot(B[0] - A[0], B[1] - A[1]), 120 * u); return [q[0], q[1] - lift] as [number, number]; });
   const put = (s: string, x: number, y: number, size: number, o: number, mode: CanvasTextAlign = 'left', weight = 600) => { g.font = `${weight} ${size * u}px ${type}`; g.textAlign = mode; g.textBaseline = 'middle'; g.lineWidth = 7 * u; g.strokeStyle = dark ? 'rgba(255,255,255,0)' : 'rgba(0,0,0,.55)'; if (!dark) g.strokeText(s, x, y); g.fillStyle = ink(o); g.fillText(s, x, y); };
   if (names) {

@@ -30,7 +30,7 @@ export function Join({ lang, cc, name: n0, city: c0, run: r0, per, test }: { lan
   const put = (x: Partial<typeof f>) => set(o => ({ ...o, ...x })), world = f.runs[0] ?? 'bp', plan = joinRuns(f.runs), flip = (w: World) => put({ runs: f.runs.includes(w) ? f.runs.filter(x => x !== w) : [...f.runs, w] }), spot = f.city === undefined ? undefined : Math.min(CITY_GOAL, per[f.city] + 1), inside = done?.status === 'approved', song = world === 'gr';
   const ready = [false, f.runs.length > 0, f.handle.trim().length > 1 && !!f.perWeek && !!f.followers && !!f.median, f.city !== undefined, f.name.trim().length > 1 && f.adult][step];
   async function send() { setBusy(true); setError(''); const r = await act('join', f); setBusy(false); if (r.error) setError(r.error); else setDone(r); }
-  const pass = (w: string) => <Pass name={f.name} city={f.city} spot={done && !inside ? 0 : spot} code={done?.code} level={1} look={inside ? 2 : 1} ev={song ? 'gr' : plan.ev} runs={f.runs} lang={lang} w={w} />, host = typeof location === 'undefined' ? '' : location.host, home = done ? `${host}/${done.slug}` : '';
+  const pass = (w: string) => <Pass name={f.name} city={f.city} spot={done && !inside ? 0 : spot} code={done?.code} level={1} look={inside ? 1 : 0} ev={song ? 'gr' : plan.ev} runs={f.runs} lang={lang} w={w} />, host = typeof location === 'undefined' ? '' : location.host, home = done ? `${host}/${done.slug}` : '';
 
   return (
     <main lang={lang} data-world={world} className="relative isolate grid min-h-dvh md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

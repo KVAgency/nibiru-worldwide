@@ -2,7 +2,7 @@
 // The all-access pass. The map on it is the creator's own part of the world, with the way from their city to the beach.
 import { useEffect, useRef, useState } from 'react';
 import { CITIES, kmToFestival } from '@/lib/geo';
-import { ACCENT, LEVELS, PHOTO, WORLDS, eventById, type World } from '@/lib/brand';
+import { ACCENT, LEVELS, PHOTO, WORLDS, eventById, HOLO, type World } from '@/lib/brand';
 import { dates, num, tr } from '@/lib/i18n';
 import { BEACH, coords, routeMap } from '@/lib/route-map';
 import { passWords } from '@/lib/site';
@@ -16,12 +16,13 @@ export function Pages({ lang, host, pages, songs }: { lang: Lang; host: string; 
   return <div className="rows">{pages.map(x => <div key={x.w} data-world={x.w} className="flex items-center gap-4 py-3.5 first:pt-0"><div className="min-w-0 flex-1"><b className="block text-[16px] font-semibold text-a">{WORLDS[x.w]}</b><span className="mt-0.5 block break-all font-code text-[15px] leading-snug">{host}/<span className="font-semibold">{x.path}</span></span></div><Copy text={full(x.path)} label={aw(lang, 'copy')} done={aw(lang, 'copied')} className="btn ghost s shrink-0" /></div>)}{songs && <div data-world="gr" className="flex items-center gap-4 py-3.5 last:pb-0"><b className="min-w-0 flex-1 text-[16px] font-semibold text-a">{WORLDS.gr}</b><a href="/app/songs" className="btn ghost s shrink-0"><Icon n="music" s={16} />{aw(lang, 'songs')}</a></div>}</div>;
 }
 
+const TINT = [['#dfe3e8'], ['#a4ffb5'], ['#a9d0ff'], ['#dcbcff'], ['#ffe09a'], HOLO];
 /** The first words of the name field: Your name, Numele tău, Il tuo nome. */
 export const yourName = (l: Lang) => tr(l, 'ph').split(' ').slice(0, l === 'it' ? 3 : 2).join(' ');
 export type PassData = { name: string; city?: number; spot?: number; code?: string; level: number; lang?: Lang; ev?: string; runs?: World[] };
 export function Pass({ name, city, spot, code, level, look = level, lang = 'en', ev = 'bp27', runs = [], w = 320, strap = true, tilt = true, className = '' }: PassData & { look?: number; w?: number | string; strap?: boolean; tilt?: boolean; className?: string }) {
   const el = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), c = city === undefined ? undefined : CITIES[city], lv = LEVELS[level - 1], pin = PHOTO[name], e = eventById(ev === 'gr' ? 'bp27' : ev), [small, setSmall] = useState(false);
-  useEffect(() => { const v = cv.current; if (!v) return; const tiny = v.clientWidth > 0 && v.clientWidth < 215; setSmall(tiny); routeMap(v, c, { accent: getComputedStyle(v).getPropertyValue('--key').trim() || '#14ff2c', pin, names: !tiny }).catch(() => {}); }, [c, look, pin, runs[0]]);
+  useEffect(() => { const v = cv.current; if (!v) return; const tiny = v.clientWidth > 0 && v.clientWidth < 215; setSmall(tiny); routeMap(v, c, { accent: getComputedStyle(v).getPropertyValue('--key').trim() || '#14ff2c', pin, names: !tiny, tint: TINT[look] }).catch(() => {}); }, [c, look, pin, runs[0]]);
   useEffect(() => { const n = el.current; if (!n || !tilt || !matchMedia('(hover: hover)').matches) return; const mv = (ev: PointerEvent) => { const r = n.getBoundingClientRect(), x = (ev.clientX - r.left - r.width / 2) / innerWidth, y = (ev.clientY - r.top - r.height / 2) / innerHeight; n.style.setProperty('--ry', `${x * 34}deg`); n.style.setProperty('--rx', `${-y * 26}deg`); n.style.setProperty('--mx', `${50 + x * 160}%`); n.style.setProperty('--my', `${40 + y * 160}%`); }; addEventListener('pointermove', mv, { passive: true }); return () => removeEventListener('pointermove', mv); }, [tilt]);
   const words = (name.trim() || yourName(lang)).toUpperCase().split(/\s+/), lines = words.length > 1 ? [words[0], words.slice(1).join(' ')] : words, longest = Math.max(...lines.map(l => l.length)), fs = Math.min(lines.length > 1 ? 19 : 25, 176 / Math.max(4, longest)), bars = [...(code ?? 'WORLDWIDE27'), ...(code ?? 'WORLDWIDE27')].flatMap(ch => [(ch.charCodeAt(0) % 3) + 1, (ch.charCodeAt(0) % 2) + 1, ((ch.charCodeAt(0) >> 2) % 3) + 1]);
   const rule = '1px solid color-mix(in srgb, currentColor 26%, transparent)', side = (cc: string, town: string, at: string, end = false) => <div className={`min-w-0 ${end ? 'text-right' : ''}`}><b className={`flex items-center ${end ? 'justify-end' : ''}`} style={{ gap: '1.5cqw', fontSize: '4.5cqw', lineHeight: 1.2 }}>{cc && <Flag cc={cc} w={15} />}<span className="truncate">{town}</span></b><span className="block whitespace-nowrap font-code" style={{ fontSize: '2.75cqw', marginTop: '.7cqw', opacity: 0.78 }}>{at}</span></div>;

@@ -36,7 +36,7 @@ export function Stage({ origin, dots, first }: { origin: string; dots: Dot[]; fi
         </div>
         <p className="mt-[2.4vh] text-[2.6vh] font-semibold">{origin.replace(/^https?:\/\//, '')}</p>
       </section>
-      <div className="absolute right-[7vw] top-[15vh] w-[min(25vw,50vh)]"><div key={who?.code ?? 'you'} className="dropin"><div className="swing"><Pass name={who?.name ?? 'Your name'} city={who?.city} spot={who?.spot ?? 1} code={who?.code} level={who?.level ?? 1} look={who ? Math.max(2, who.level) : 1} w="min(25vw, 50vh)" tilt={false} /></div></div></div>
+      <div className="absolute right-[7vw] top-[15vh] w-[min(25vw,50vh)]"><div key={who?.code ?? 'you'} className="dropin"><div className="swing"><Pass name={who?.name ?? 'Your name'} city={who?.city} spot={who?.spot ?? 1} code={who?.code} level={who?.level ?? 1} look={who?.level ?? 0} w="min(25vw, 50vh)" tilt={false} /></div></div></div>
       <div className="absolute inset-x-[3.4vw] bottom-[3.4vh] flex h-[6vh] items-center gap-[1vw] overflow-hidden" aria-live="polite">
         {sale && <div key={sale.id} className="pop flex shrink-0 items-center gap-[.9vw] rounded-full bg-a py-[1.1vh] pl-[1vw] pr-[1.4vw] text-[2vh] text-on"><Flag cc={sale.cc} w={26} /><b>{sale.name}</b><span>{sale.qty} × {sale.ev}</span></div>}
         {d.joins.map(j => <div key={j.code} className="glass pop flex shrink-0 items-center gap-[.8vw] rounded-full py-[1.1vh] pl-[1vw] pr-[1.3vw] text-[2vh]"><Flag cc={CITIES[j.city].cc} w={26} /><b>{j.name}</b><span className="text-soft">{CITIES[j.city].name}</span><span className="big text-a">{String(j.spot).padStart(2, '0')}/10</span></div>)}
