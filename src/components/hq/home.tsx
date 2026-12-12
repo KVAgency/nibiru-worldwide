@@ -34,7 +34,7 @@ export function Home() {
           <p className="text-[16px] font-medium text-soft">Tickets sold by creators</p>
           <Count n={d.totals.tickets} className="big mt-1 block text-[84px] leading-none md:text-[124px]" />
           <p className="mt-3 text-[17px]"><b className="tab font-semibold">{eur0(d.totals.eur)}</b> <span className="text-soft">in sales</span></p>
-          <dl className="mt-8 grid w-fit grid-cols-2 gap-x-10 gap-y-5">{[['Creators', n0(d.totals.creators)], ['Cities', `${d.totals.cities} of ${CITIES.length}`], ['Views', short(d.totals.views)], ['Paid per ticket', d.totals.tickets ? `€${(d.totals.earned / d.totals.tickets).toFixed(2)}` : '€0']].map(([k, v]) => <div key={k}><dt className="text-[14px] text-soft">{k}</dt><dd className="tab mt-0.5 text-[23px] font-semibold">{v}</dd></div>)}</dl>
+          <dl className="mt-8 grid w-fit grid-cols-2 gap-x-10 gap-y-5">{[['Creators', n0(d.totals.creators)], ['Posts', n0(d.totals.posts)], ['Views', short(d.totals.views)], ['Clicks', n0(d.totals.clicks)], ['Cities', `${d.totals.cities} of ${CITIES.length}`], ['Paid per ticket', d.totals.tickets ? `€${(d.totals.earned / d.totals.tickets).toFixed(2)}` : '€0']].map(([k, v]) => <div key={k}><dt className="text-[14px] text-soft">{k}</dt><dd className="tab mt-0.5 text-[23px] font-semibold">{v}</dd></div>)}</dl>
         </div>
         <div className="glass absolute bottom-24 right-9 top-[92px] hidden w-[330px] flex-col overflow-hidden rounded-[20px] lg:flex">
           <p className="flex items-center gap-2.5 px-5 pb-3 pt-4 text-[15px] font-semibold"><span className="live" />Sales</p>
