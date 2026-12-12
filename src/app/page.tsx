@@ -5,11 +5,11 @@ import { langFor, where } from '@/lib/session';
 import { BRAND } from '@/lib/brand';
 import { site } from '@/lib/site';
 import { CITIES } from '@/lib/geo';
-import { Calc, Cities, Foot, Hero, Library, LineUp, Nav, Ways, Winner } from '@/components/landing';
+import { Calc, Cities, Foot, Hero, LineUp, Music, Nav, Ways, Winner } from '@/components/landing';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata(): Promise<Metadata> {
-  const h = await headers(), base = new URL(`${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host')}`), title = 'NIBIRU Worldwide', description = 'Your own link for Beach, Please!, NIBIRU and Global Records. Get paid for every ticket and every clip.';
+  const h = await headers(), base = new URL(`${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host')}`), title = 'NIBIRU Worldwide', description = 'Your own link for Beach, Please!, NIBIRU and Global Records. Get paid for every ticket.';
   return { metadataBase: base, title, description, openGraph: { title, description, type: 'website', images: [{ url: '/og/world.jpg', width: 1200, height: 630 }] }, twitter: { card: 'summary_large_image' } };
 }
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -22,8 +22,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-center gap-x-14 gap-y-6 px-5 pt-8 md:px-10"><img src="/marks/bp.svg" alt="Beach, Please!" className="h-[112px]" /><img src="/marks/nibiru.svg" alt="NIBIRU" className="h-[34px]" /><span className="text-[25px] font-semibold tracking-tight">Global Records</span></div>
       <Ways lang={lang} />
       <Calc lang={lang} />
-      <Library lang={lang} />
       <Winner lang={lang} />
+      <Music lang={lang} />
       <LineUp lang={lang} world={pick({})} europe={pick({ eu: true })} home={pick({ cc: w.cc })} cc={w.cc} />
       <Cities lang={lang} cc={w.cc} start={open.i} />
       <Foot lang={lang} />

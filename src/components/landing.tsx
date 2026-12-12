@@ -1,13 +1,14 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CITIES, countryName, type Lang } from '@/lib/geo';
-import { AD, CITY_GOAL, CLIP, INVITE, LEVELS, commission, eventById, levelFor, nextLevel } from '@/lib/brand';
-import { CLIPS, bestBeat, clock } from '@/lib/content';
+import { CITY_GOAL, IDEA, INVITE, LEVELS, commission, eventById, levelFor, nextLevel } from '@/lib/brand';
 import { aw } from '@/lib/app-words';
-import { AD_CC, AD_LANGS, AD_LANG_NAME, adText, type AdLang } from '@/lib/ads';
-import { CLIP_MEDIA, cover, photo } from '@/lib/media';
+import { TONGUE_CC, TONGUES, TONGUE_NAME, lineIn, recText, type Tongue } from '@/lib/lines';
+import { cover, photo } from '@/lib/media';
 import { eur, num, tr } from '@/lib/i18n';
 import { passWords, site } from '@/lib/site';
+import { STEPS } from '@/lib/label';
+import { Climb } from './artist-send';
 import { Count, Film, Flag, Icon, LangPick, Poster, act, once, useLive, type Name } from './ui';
 import { Globe, type Dot, type Ping } from './globe';
 import { Pass } from './pass';
@@ -22,7 +23,7 @@ export function Nav({ lang }: { lang: Lang }) {
     <header className="fixed inset-x-0 top-3 z-50 px-3 md:top-5">
       <nav className="glass mx-auto flex h-[58px] max-w-[1180px] items-center gap-1 rounded-full pl-4 pr-2 sm:pl-5">
         <a href="#top" className="flex items-center gap-1.5 sm:gap-2.5" aria-label="NIBIRU Worldwide"><img src="/marks/nibiru.svg" alt="NIBIRU" className="h-[14px] sm:h-[19px]" /><span className="big mt-px text-[16px] tracking-normal text-a sm:text-[21px]">Worldwide</span></a>
-        <div className="mx-auto hidden items-center gap-1 lg:flex">{(['earn', 'clips', 'lineup', 'cities'] as const).map((h, i) => <a key={h} href={`#${h}`} className="rounded-full px-4 py-2 text-[15px] font-medium text-soft transition hover:bg-white/10 hover:text-white">{t.nav[i]}</a>)}</div>
+        <div className="mx-auto hidden items-center gap-1 lg:flex">{(['earn', 'music', 'lineup', 'cities'] as const).map((h, i) => <a key={h} href={`#${h}`} className="rounded-full px-4 py-2 text-[15px] font-medium text-soft transition hover:bg-white/10 hover:text-white">{t.nav[i]}</a>)}</div>
         <div className="ml-auto flex items-center gap-2 lg:ml-0"><LangPick lang={lang} className="hidden max-w-[118px] sm:block" /><a href="/app" className={`px-1 text-[15px] font-medium text-soft hover:text-white sm:px-3 ${tr(lang, 'cta').length > 15 ? 'max-[430px]:hidden' : ''}`} aria-label={t.nav[4]}><Icon n="user" s={22} className="sm:hidden" /><span className="hidden whitespace-nowrap sm:inline">{t.nav[4]}</span></a><a href="/join" className="btn s max-sm:!px-4 max-sm:!text-[14px]">{tr(lang, 'cta')}</a></div>
       </nav>
     </header>
@@ -58,9 +59,9 @@ export function Hero({ lang, dots, by, first }: { lang: Lang; dots: Dot[]; by?: 
 export function Ways({ lang }: { lang: Lang }) {
   const t = site(lang), cards = [
     { big: `${LEVELS[0].pct}–${LEVELS[4].pct}%`, h: tr(lang, 'w1'), d: tr(lang, 'w1d'), m: <Film src="hands" className="h-full w-full" /> },
-    { big: eur(CLIP.eurPer1000, lang), h: tr(lang, 'w2'), d: tr(lang, 'w2d'), m: <Film src="smoke" className="h-full w-full" /> },
+    { big: eur(INVITE.eur, lang), h: tr(lang, 'w2'), d: tr(lang, 'w2d'), m: <Film src="ride" className="h-full w-full" /> },
     { big: `${eur(15, lang)}+`, h: tr(lang, 'w3'), d: tr(lang, 'w3d'), m: <Film src="dance" className="h-full w-full" /> },
-    { big: `${eur(AD.fee, lang)} + ${AD.pct}%`, h: t.w4, d: t.w4d, m: <Film src="drone" className="h-full w-full" /> },
+    { big: `+${IDEA.pct}%`, h: t.w4, d: t.w4d, m: <Film src="drone" className="h-full w-full" /> },
   ];
   return (
     <section id="earn" className={`${WRAP} pt-28 md:pt-40`}>
@@ -70,9 +71,9 @@ export function Ways({ lang }: { lang: Lang }) {
   );
 }
 
-const TK = [0, 1, 2, 3, 5, 8, 10, 15, 20, 30, 40, 50, 70, 100, 140, 200, 280, 380, 500, 650], VW = [0, 5e3, 1e4, 2e4, 4e4, 7e4, 1e5, 1.5e5, 2.5e5, 4e5, 6e5, 8e5, 1e6];
+const TK = [0, 1, 2, 3, 5, 8, 10, 15, 20, 30, 40, 50, 70, 100, 140, 200, 280, 380, 500, 650], OT = [0, 5, 10, 25, 50, 75, 100, 150, 250, 400, 600, 800, 1000];
 export function Calc({ lang }: { lang: Lang }) {
-  const t = site(lang), [a, setA] = useState(9), [b, setB] = useState(6), [c, setC] = useState(4), tickets = TK[a], views = VW[b], parts = [commission(0, tickets, eventById().eur), (views / 1000) * CLIP.eurPer1000, c * INVITE.eur], sum = parts.reduce((x, y) => x + y, 0), lv = levelFor(tickets + c * INVITE.tickets), nx = nextLevel(tickets + c * INVITE.tickets);
+  const t = site(lang), [a, setA] = useState(9), [b, setB] = useState(6), [c, setC] = useState(4), tickets = TK[a], theirs = OT[b], parts = [commission(0, tickets, eventById().eur), (theirs * eventById().eur * IDEA.pct) / 100, c * INVITE.eur], sum = parts.reduce((x, y) => x + y, 0), lv = levelFor(tickets + c * INVITE.tickets), nx = nextLevel(tickets + c * INVITE.tickets);
   const row = (i: number, v: number, max: number, set: (n: number) => void, show: string) => <label className="block"><span className="flex items-baseline justify-between gap-4"><span className="text-[17px] text-soft">{t.s[i]}</span><b className="tab text-[22px]">{show}</b></span><input type="range" min={0} max={max} value={v} style={{ ['--v' as string]: `${(v / max) * 100}%` }} onChange={ev => set(+ev.target.value)} aria-valuetext={show} /></label>;
   return (
     <section className={`${WRAP} pt-28 md:pt-40`}>
@@ -81,7 +82,7 @@ export function Calc({ lang }: { lang: Lang }) {
           <h2 className={H2}>{t.calc}</h2>
           <p className="big mt-8 text-[clamp(5rem,12vw,10.5rem)] leading-[0.86] text-a"><Count n={sum} f={x => eur(Math.round(x), lang)} /></p>
           <div className="mt-6 flex h-3.5 gap-1 overflow-hidden rounded-full">{parts.map((p, i) => <i key={i} className="block h-full rounded-full transition-[flex-grow] duration-500" style={{ flexGrow: Math.max(0.0001, p), background: ['var(--a)', '#fff', '#70757f'][i] }} />)}</div>
-          <div className="mt-9 grid gap-6">{row(0, a, TK.length - 1, setA, num(tickets, lang))}{row(1, b, VW.length - 1, setB, num(views, lang))}{row(2, c, 30, setC, num(c, lang))}</div>
+          <div className="mt-9 grid gap-6">{row(0, a, TK.length - 1, setA, num(tickets, lang))}{row(1, b, OT.length - 1, setB, num(theirs, lang))}{row(2, c, 30, setC, num(c, lang))}</div>
         </div>
         <div className="flex flex-col items-center"><Pass name={lv.name} level={lv.n} spot={4} w="min(72vw, 330px)" strap={false} lang={lang} /><p className="mt-8 text-center text-[19px] font-semibold">{lv.pct}%<span className="mx-2 text-dim">|</span>{passWords(lang)[3][lv.n - 1]}</p>{nx && <p className="mt-1 text-center text-[15px] text-soft">{nx.name}: {num(nx.at, lang)}</p>}</div>
       </div>
@@ -91,38 +92,40 @@ export function Calc({ lang }: { lang: Lang }) {
   );
 }
 
-export function Library({ lang }: { lang: Lang }) {
-  const t = site(lang), row = [...CLIPS, ...CLIPS];
+/** Global Records: a song starts with ten creators and opens country after country. */
+export function Music({ lang }: { lang: Lang }) {
+  const t = site(lang), [at, setAt] = useState(0), box = useRef<HTMLElement>(null), touched = useRef(false), s = STEPS[at], all = [...new Set(CITIES.filter(c => c.cc !== 'XK').map(c => c.cc))].slice(0, 30), flags = at === 4 ? [] : s.cc ?? all;
+  useEffect(() => { const el = box.current; if (!el) return; let i = 0, timer: ReturnType<typeof setInterval> | undefined; const see = new IntersectionObserver(([x]) => { if (!x.isIntersecting || timer) return; timer = setInterval(() => { if (touched.current || ++i > 4) return clearInterval(timer); setAt(i); }, 1000); }, { threshold: 0.35 }); see.observe(el); return () => { see.disconnect(); clearInterval(timer); }; }, []);
   return (
-    <section id="clips" className="pt-28 md:pt-40">
-      <h2 className={`${H2} ${WRAP}`}>{t.clips}</h2>
-      <div className="noscroll fadex mt-10 overflow-x-auto"><div className="marquee gap-4 pr-4" style={{ ['--dur' as string]: '95s' }}>{row.map((c, i) => { const b = bestBeat(c), m = CLIP_MEDIA[c.id]; return (
-        <a key={i} href={`/join?clip=${c.id}`} className="group relative isolate block h-[430px] w-[242px] shrink-0 overflow-hidden rounded-[22px]">{m.v ? <Film src={m.v} className="absolute inset-0 -z-10 h-full w-full" /> : <img src={photo(m.p, true)} alt="" className="zoom absolute inset-0 -z-10 h-full w-full object-cover" loading="lazy" />}
-          <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/.45),transparent_26%,transparent_46%,rgb(0_0_0/.88))]" />
-          <div className="flex items-center justify-between p-4"><span className="tag !bg-black/60 backdrop-blur"><Icon n="play" s={11} />{clock(b.t)} – {clock(b.t + b.d)}</span><span className="tab text-[13px] font-bold text-a">{b.energy}</span></div>
-          <div className="absolute inset-x-0 bottom-0 p-4"><p className="text-[16px] font-semibold leading-snug">{b.say}</p><div className="mt-3 flex h-6 items-end gap-[2px]" aria-hidden>{Array.from({ length: 34 }, (_, k) => { const at = (k / 34) * (c.beats.at(-1)!.t + c.beats.at(-1)!.d), bt = [...c.beats].reverse().find(x => x.t <= at)!; return <i key={k} className="flex-1 rounded-sm" style={{ height: `${Math.max(12, bt.energy * (0.72 + ((k * 37) % 28) / 100))}%`, background: bt === b ? 'var(--a)' : 'rgb(255 255 255 / .4)' }} />; })}</div></div>
-        </a>); })}</div></div>
-      <div className={`${WRAP} mt-10`}><a href="/join" className="btn white">{t.take}</a></div>
+    <section id="music" ref={box} data-world="gr" className="relative isolate mt-28 overflow-hidden py-24 md:mt-40 md:py-32">
+      <img src={photo('blue')} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-40" loading="lazy" /><div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#000,rgb(0_0_0/.45)_30%,rgb(0_0_0/.6)_70%,#000)]" />
+      <div className={`${WRAP} grid items-center gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]`}>
+        <div><p className="text-[21px] font-semibold tracking-tight">Global Records</p><h2 className={`${H2} mt-4`}>{t.music}</h2><p className="mt-5 max-w-[32rem] text-[19px] leading-relaxed text-white/75">{t.musicd}</p><div className="mt-8 flex flex-wrap gap-3"><a href="/join" className="btn">{tr(lang, 'cta')}</a><a href="/artists" className="btn ghost"><Icon n="music" s={18} />{t.imusic}</a></div></div>
+        <div><Climb lang={lang} at={at} pick={i => { touched.current = true; setAt(i); }} names={t.steps} className="h-[330px] md:h-[470px]" /><div className="flex min-h-[74px] flex-wrap items-center gap-2 border-t border-edge2 pt-5">{at === 4 ? <><img src="/marks/bp.svg" alt="Beach, Please!" className="h-[52px]" /><img src="/marks/nibiru.svg" alt="NIBIRU" className="ml-6 h-[22px]" /></> : flags.map(k => <Flag key={k} cc={k} w={flags.length > 12 ? 24 : 34} />)}</div></div>
+      </div>
     </section>
   );
 }
 
-/** One winning video. The caption changes language, the button and the ad label change with it. */
+/** One video that sells, and the creators it goes to. Each of them reads it in their own language and films their own version. */
+const MADE: [string, string, number][] = [['@lena.after8', 'hands', 104], ['@raya.vibes', 'smoke', 61], ['@kuba.on.tour', 'ride', 48], ['@giulia.roams', 'drone', 37], ['@felix.outside', 'laser', 29], ['@ioana.moves', 'prom', 83], ['@dora.nights', 'arena', 22]];
 export function Winner({ lang }: { lang: Lang }) {
-  const t = site(lang), [i, set] = useState(0), [hold, setHold] = useState(false), l = AD_LANGS[i] as AdLang, x = adText(l, 'pov');
-  useEffect(() => { if (hold) return; const t = setInterval(() => set(n => (n + 1) % AD_LANGS.length), 1700); return () => clearInterval(t); }, [hold]);
+  const t = site(lang), [i, set] = useState(0), [hold, setHold] = useState(false), at = (k: number) => TONGUES[(i + k) % TONGUES.length] as Tongue;
+  useEffect(() => { if (hold) return; const t = setInterval(() => set(n => (n + 1) % TONGUES.length), 2100); return () => clearInterval(t); }, [hold]);
+  const phone = (k: number, cls: string, front = false) => { const l = at(k), w = recText(l), [, film] = MADE[k % MADE.length]; return (
+    <div className={`absolute aspect-[9/16] overflow-hidden rounded-[38px] border-[7px] border-[#17181c] bg-black shadow-[0_50px_120px_-30px_#000,0_0_0_1px_rgb(255_255_255/.14)] ${cls}`}><Film src={film} className="absolute inset-0 h-full w-full" /><div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/.45),transparent_28%,transparent_46%,rgb(0_0_0/.85))]" />
+      <div key={l} className="pop absolute inset-0" lang={l}><div className="absolute inset-x-4 top-4 flex items-center gap-2"><Flag cc={TONGUE_CC[l]} w={22} /><span className={`tag truncate ${front ? '!bg-a !text-on' : '!bg-black/60'}`}>{w.rec}</span></div>
+        <p className="absolute inset-x-5 top-[32%] text-center text-[25px] font-extrabold leading-[1.12] [text-shadow:0_2px_14px_#000,0_0_3px_#000]">{lineIn(l, 'pov').hook}</p>
+        <div className="absolute inset-x-4 bottom-5"><p className="mb-3 flex items-baseline justify-between gap-3 text-[14px] font-semibold"><span>{MADE[0][0]}</span><span className="tab text-a">{w.sold}: {MADE[0][2]}</span></p><span className="btn white w-full !min-h-[46px]"><Icon n="play" s={15} />{w.mine}</span></div></div>
+    </div>); };
   return (
     <section className="relative isolate mt-28 overflow-hidden py-24 md:mt-40 md:py-32">
-      <img src={photo('nebpink')} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-45" loading="lazy" /><div className="absolute inset-0 -z-10 bg-[radial-gradient(90%_80%_at_50%_50%,rgb(0_0_0/.55),#000_92%)]" />
-      <div className={`${WRAP} grid items-center gap-x-20 gap-y-14 md:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]`}>
+      <img src={photo('nebgreen')} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-45" loading="lazy" /><div className="absolute inset-0 -z-10 bg-[radial-gradient(90%_80%_at_50%_50%,rgb(0_0_0/.55),#000_92%)]" />
+      <div className={`${WRAP} grid items-center gap-x-16 gap-y-16 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]`}>
         <div><h2 className={H2}>{t.win}</h2><p className="mt-5 max-w-[36rem] text-[19px] leading-relaxed text-white/75">{t.wind}</p>
-          <div className="mt-9 flex max-w-[46rem] flex-wrap gap-2" onMouseLeave={() => setHold(false)}>{AD_LANGS.map((k, n) => <button key={k} type="button" className="chip" aria-pressed={n === i} onMouseEnter={() => { setHold(true); set(n); }} onFocus={() => { setHold(true); set(n); }} onClick={() => { setHold(true); set(n); }}><Flag cc={AD_CC[k]} w={20} />{AD_LANG_NAME[k]}</button>)}</div>
+          <div className="mt-9 flex max-w-[46rem] flex-wrap gap-2" onMouseLeave={() => setHold(false)}>{TONGUES.map((k, n) => <button key={k} type="button" className="chip" aria-pressed={n === i} onMouseEnter={() => { setHold(true); set(n); }} onFocus={() => { setHold(true); set(n); }} onClick={() => { setHold(true); set(n); }}><Flag cc={TONGUE_CC[k]} w={20} />{TONGUE_NAME[k]}</button>)}</div>
         </div>
-        <div className="relative mx-auto aspect-[9/16] w-[min(74vw,322px)] overflow-hidden rounded-[38px] border-[7px] border-[#17181c] bg-black shadow-[0_50px_120px_-30px_#000,0_0_0_1px_rgb(255_255_255/.14)]"><Film src="hands" className="absolute inset-0 h-full w-full" /><div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/.35),transparent_25%,transparent_50%,rgb(0_0_0/.8))]" />
-          <div className="absolute left-4 top-4 flex items-center gap-2 text-[13px] font-semibold"><Flag cc={AD_CC[l]} w={22} /><span className="tag !bg-black/60">{x.tag}</span></div>
-          <p key={l} className="pop absolute inset-x-5 top-[34%] text-center text-[25px] font-extrabold leading-[1.12] [text-shadow:0_2px_14px_#000,0_0_3px_#000]" lang={l}>{x.hook}</p>
-          <div className="absolute inset-x-4 bottom-5"><p className="mb-3 text-[14px] font-semibold">@lena.after8</p><span className="btn white w-full !min-h-[46px]">{x.cta}</span></div>
-        </div>
+        <div className="relative mx-auto aspect-[9/14.4] w-[min(64vw,310px)]">{phone(2, '-right-[30%] top-[9%] hidden w-[82%] rotate-[9deg] opacity-70 sm:block')}{phone(1, '-left-[30%] top-[9%] hidden w-[82%] -rotate-[9deg] opacity-70 sm:block')}{phone(0, 'inset-x-0 top-0 w-full', true)}</div>
       </div>
     </section>
   );

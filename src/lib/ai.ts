@@ -1,7 +1,7 @@
 // Claude writes, a person decides. Without a key every screen keeps its prepared texts and says so.
 // What is sent: kinds of video, countries and numbers. Never a name, an email or a username.
 import Anthropic from '@anthropic-ai/sdk';
-import { AD_LANGS, AD_LANG_NAME, HOOKS, type AdLang, type Hook } from './ads.ts';
+import { TONGUES, TONGUE_NAME, hookOf, type Tongue, type Hook } from './lines.ts';
 import { LANGS, LANG_NAME, type Lang } from './geo.ts';
 import { append } from './store.ts';
 
@@ -32,13 +32,12 @@ async function ask<T>(kind: string, task: string, data: object, schema: Record<s
     throw new AiError('The answer could not be read. Try again.');
   }
 }
-export type AdLines = Partial<Record<AdLang, Record<Hook, string>>>;
-/** Three first lines in 17 languages for one winning video. */
-export async function adLines(v: { title: string; format: string; country: string; event: string; dates: string; from: string; better: number }): Promise<AdLines> {
-  const r = await ask<{ lines: ({ lang: AdLang } & Record<Hook, string>)[] }>('lines', `This video sells far better than average. Write three new first lines for it in each of these languages: ${AD_LANGS.map(l => `${l} = ${AD_LANG_NAME[l]}`).join(', ')}.
-trip: how easy it is to get there. price: curiosity about the cost, without a number. pov: the feeling in the first second.
-Each line is what appears on screen in the first second: at most 46 characters, no full stop at the end. Write each language from zero, do not translate word by word.`, v, obj({ lines: { type: 'array', items: obj({ lang: { type: 'string', enum: [...AD_LANGS] }, trip: str, price: str, pov: str }) } }), 12000);
-  const out: AdLines = {}; for (const x of r.lines) if (AD_LANGS.includes(x.lang) && HOOKS.every(h => x[h]?.trim())) out[x.lang] = { trip: x.trip.slice(0, 64), price: x.price.slice(0, 64), pov: x.pov.slice(0, 64) }; return out;
+export type Lines = Partial<Record<Tongue, Partial<Record<Hook, string>>>>;
+/** One winning idea, one first line in every language, so other creators can film their own version. */
+export async function newLines(v: { title: string; format: string; country: string; event: string; dates: string; from: string; better: number }): Promise<Lines> {
+  const h = hookOf(v.format), r = await ask<{ lines: { lang: Tongue; line: string }[] }>('lines', `This video sells far better than average. Other creators will film the same idea with their own face and their own city. Write its first line in each of these languages: ${TONGUES.map(l => `${l} = ${TONGUE_NAME[l]}`).join(', ')}.
+Keep the idea of the title, leave out its city and its names. It is what appears on screen in the first second and what the creator says: at most 46 characters, no full stop at the end, works for a man and for a woman. Write each language from zero, do not translate word by word.`, v, obj({ lines: { type: 'array', items: obj({ lang: { type: 'string', enum: [...TONGUES] }, line: str }) } }), 12000);
+  const out: Lines = {}; for (const x of r.lines) if (TONGUES.includes(x.lang) && x.line?.trim()) out[x.lang] = { [h]: x.line.trim().slice(0, 64) }; return out;
 }
 export type Review = { verdict: string; why: string; ideas: { line: string; film: string }[] };
 /** What one video did, why, and three videos to make next, in the creator's language. */
@@ -51,7 +50,7 @@ export async function campaign(x: { event: string; dates: string; news: string }
 title: the news itself, at most 52 characters. text: what the creator should do now, at most 110 characters. Their text and their link are already prepared in the app.`, x, obj({ texts: { type: 'array', items: obj({ lang: { type: 'string', enum: [...LANGS] }, title: str, text: str }) } }));
   return Object.fromEntries(r.texts.filter(t => LANGS.includes(t.lang)).map(t => [t.lang, [t.title.slice(0, 70), t.text.slice(0, 160)]])) as Partial<Words>;
 }
-export type Idea = { title: string; detail: string; why: string; go: 'links' | 'clips' | 'songs' | 'invite'; week: boolean };
+export type Idea = { title: string; detail: string; why: string; go: 'links' | 'songs' | 'invite'; week: boolean };
 /** Three missions from this week's numbers. They wait for a person's yes. */
 export const missionIdeas = async (x: object) => (await ask<{ ideas: Idea[] }>('missions', `Propose exactly three missions for creators for the coming days. English. Use the numbers: push what sells, wake up creators who never posted, fill weak countries.
-title: at most 42 characters, starts with a verb. detail: exactly what to film or do, at most 80 characters. why: the number behind it, at most 110 characters. go: links = own video with a link, clips = a clip from the library, songs = a song, invite = bring a creator. week: true if it fits in one week.`, x, obj({ ideas: { type: 'array', items: obj({ title: str, detail: str, why: str, go: { type: 'string', enum: ['links', 'clips', 'songs', 'invite'] }, week: { type: 'boolean' } }) } }))).ideas.slice(0, 3);
+title: at most 42 characters, starts with a verb. detail: exactly what to film or do, at most 80 characters. why: the number behind it, at most 110 characters. go: links = own video with a link, songs = a song, invite = bring a creator. week: true if it fits in one week.`, x, obj({ ideas: { type: 'array', items: obj({ title: str, detail: str, why: str, go: { type: 'string', enum: ['links', 'songs', 'invite'] }, week: { type: 'boolean' } }) } }))).ideas.slice(0, 3);

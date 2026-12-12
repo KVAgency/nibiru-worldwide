@@ -1,5 +1,5 @@
 // The season planner: what a season brings and what it costs, from seven numbers anybody can move.
-import { AD, CLIP, INVITE } from './brand.ts';
+import { IDEA, INVITE } from './brand.ts';
 
 /** Draft costs, changed in Numbers. People and software are per month; a gift is what a pass or a seat costs the festival itself. */
 export const COSTS = { people: 2000, soft: 250, months: 8, gift2: 15, gift3: 40, gift4: 120, gift5: 600, price: 120 };
@@ -23,11 +23,10 @@ export function season(d: Dials, c: Costs = COSTS): Sums & { fresh: number; fres
     joined: d.joined, posted, views, clicks, tickets, sales,
     lines: [
       { id: 'share', name: 'Creators’ share of tickets', eur: (sales * d.pct) / 100, how: `${d.pct}% on average, paid after the sale` },
-      { id: 'clips', name: 'Clips', eur: (views * 0.2 * CLIP.eurPer1000) / 1000, how: 'One view in five comes from a paid clip, €1 for 1,000' },
       { id: 'people', name: 'People', eur: crew * c.people * c.months, how: `${crew === 1 ? 'One person' : `${crew} people`}, ${c.months} months` },
       { id: 'gifts', name: 'Passes and gifts', eur: n.reduce((a, k, i) => a + k * giftOf(c, i), 0), how: `${n[2] + n[3] + n[4] + n[5]} creators above level 1, at the festival’s own cost` },
       { id: 'invites', name: 'Invites', eur: Math.round(400 * z) * INVITE.eur, how: '€10 when a friend has sold 3 tickets' },
-      { id: 'rights', name: 'Video rights for ads', eur: Math.round(20 * z) * AD.fee, how: '€100 for a winning video' },
+      { id: 'ideas', name: 'Ideas', eur: ((sales / 7) * IDEA.pct) / 100, how: 'One ticket in seven comes from a recommended idea, 1% for the creator who had it' },
       { id: 'soft', name: 'Software', eur: crew * c.soft * c.months, how: 'Server, database, emails, AI' },
     ],
   });

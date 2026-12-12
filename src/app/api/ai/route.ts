@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { AI_CAP, AiError, adLines, aiOn, campaign, missionIdeas, review } from '@/lib/ai';
+import { AI_CAP, AiError, newLines, aiOn, campaign, missionIdeas, review } from '@/lib/ai';
 import { EVENTS, FORMATS, eventById } from '@/lib/brand';
 import { COUNTRIES, inEurope } from '@/lib/geo';
 import { dates } from '@/lib/i18n';
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
     if (!team) return no('Only the team can do this.', 401);
     if (b.kind === 'lines') {
       const v = videos(s).find(x => x.id === b.id); if (!v) return no('Unknown video.');
-      const lines = await adLines({ title: v.hook, format: v.format, country: COUNTRIES[v.cc].name, event: eventById(v.ev).name, dates: when(v.ev), from: 'the Black Sea coast of Romania', better: +v.times.toFixed(1) }); if (!Object.keys(lines).length) return no('Claude sent no lines. Try again.');
+      const lines = await newLines({ title: v.hook, format: v.format, country: COUNTRIES[v.cc].name, event: eventById(v.ev).name, dates: when(v.ev), from: 'the Black Sea coast of Romania', better: +v.times.toFixed(1) }); if (!Object.keys(lines).length) return no('Claude sent no lines. Try again.');
       await write('lines', { id: v.id, lines }); return NextResponse.json({ lines });
     }
     if (b.kind === 'campaign') { const e = eventById(b.ev), news = text(b.news, 200); if (news.length < 4) return no('Write what happened first.'); return NextResponse.json({ words: await campaign({ event: e.name, dates: when(e.id), news }) }); }

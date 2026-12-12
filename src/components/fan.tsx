@@ -10,7 +10,7 @@ import { CityField } from './landing';
 import { Pass, dotMap } from './pass';
 import { Face, Film, Flag, Icon, LangPick, act, once } from './ui';
 
-const WRAP = 'mx-auto w-full max-w-[1320px] px-5 md:px-10', STRIP = ['aerial', 'sunset', 'flag', 'food', 'swing', 'camp', 'crowd', 'wheel', 'islandsun', 'drums', 'people', 'night'];
+const WRAP = 'mx-auto w-full max-w-[1320px] px-5 md:px-10', STRIP = ['aerial', 'sunset', 'flag', 'food', 'swing', 'camp', 'crowd', 'wheel', 'islandsun', 'dusk', 'people', 'night'];
 export type Host = { code: string; name: string; city: number; cc: string; level: number; spot: number; sold: number };
 export function Fan({ lang, host, ev: evId, link, cc, near, shop }: { lang: Lang; host: Host; ev: string; link: string; cc: string; near: number; shop: string }) {
   const ev = eventById(evId), m = EVENT_MEDIA[ev.id], [city, setCity] = useState(near), [bar, setBar] = useState(false), cv = useRef<HTMLCanvasElement>(null), cta = useRef<HTMLAnchorElement>(null), c = CITIES[city], mark = ev.world === 'bp' ? <img src="/marks/bp.svg" alt="Beach, Please!" className="h-[52px] md:h-[68px]" /> : <img src="/marks/nibiru.svg" alt="NIBIRU" className="h-[22px] md:h-[26px]" />;

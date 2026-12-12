@@ -1,7 +1,7 @@
 // The song engine for Global Records. Every song is its own small business: what comes in, who gets paid, and when it may move on.
 // It starts with 10 creators and €150. It climbs only when people use it for free, tap on it, and it brings its money back.
 import { CITIES, COUNTRIES } from './geo.ts';
-import { CLIP_MEDIA, SCENE, photo, type Media } from './media.ts';
+import { SCENE, photo, type Media } from './media.ts';
 import { hash, rng } from './rand.ts';
 import type { Row, State } from './store.ts';
 
@@ -16,7 +16,7 @@ export const STEPS: Step[] = [
   { n: 5, name: 'Stage', where: 'A place at Beach, Please! or NIBIRU', cc: null, budget: 8000, days: 0, need: {} },
 ];
 /** Draft rules. The label changes them in Settings, and its own contracts win. Percent, or euro. */
-export const RULES = { test: 15, seats: 10, half: 50, cap: 1, min: 0.1, share: 10, dist: 15, ticket: 8, repost: 10, repostTickets: 2, show: 2500, showCut: 20 };
+export const RULES = { test: 15, seats: 10, half: 50, cap: 1, min: 0.1, share: 10, dist: 15, ticket: 8, repost: 10, repostTickets: 2, show: 2500, showCut: 20, label: 50 };
 export type Rules = typeof RULES;
 /** Euro for 1,000 streams, by country. Estimates from public payout trackers, until the label's own statements are loaded. */
 const RATE: Record<string, number> = { RO: 1.2, MD: 0.9, BG: 1.3, HU: 1.6, RS: 1, SK: 2.2, PL: 1.9, DE: 3.5, GB: 4.1, FR: 3, IT: 2.4, ES: 2.3, NL: 3.8, AT: 3.5, CH: 5.3, SE: 4.4, NO: 4.8, DK: 4.5, FI: 4, BE: 3.5, IE: 4, CZ: 2.1, GR: 1.9, HR: 1.7, SI: 2, PT: 2.1, TR: 0.7, US: 3.8 };
@@ -98,7 +98,7 @@ export function verdict(t: Track, gates: Gate[], now: number): 'climb' | 'stop' 
 }
 
 /* ---------- the best videos, and who should repost them ---------- */
-const HOOKS: [string, Media][] = [['Sunset, last chorus', { p: 'sunset' }], ['The whole train sings it', { p: 'coast' }], ['Everybody knows this line', { v: 'hands', p: 'crowd' }], ['My city at night', { p: 'night' }], ['Two friends, one headphone', { p: 'people' }], ['First swim of the year', { p: 'island' }], ['Dancing on the promenade', { p: 'promenade' }], ['We waited for this drop', { v: 'smoke', p: 'night' }], ['Fireworks on the last beat', SCENE.fireworks], ['Five in the morning', CLIP_MEDIA.sunrise ?? { p: 'sunset' }], ['The wheel, the sea, this song', { p: 'wheel' }], ['Packing for the beach', { p: 'camp' }]];
+const HOOKS: [string, Media][] = [['Sunset, last chorus', { p: 'sunset' }], ['The whole train sings it', { p: 'coast' }], ['Everybody knows this line', { v: 'hands', p: 'crowd' }], ['My city at night', { p: 'night' }], ['Two friends, one headphone', { p: 'people' }], ['First swim of the year', { p: 'island' }], ['Dancing on the promenade', { p: 'promenade' }], ['We waited for this drop', { v: 'smoke', p: 'night' }], ['Fireworks on the last beat', SCENE.fireworks], ['Five in the morning', SCENE.sunrise], ['The wheel, the sea, this song', { p: 'wheel' }], ['Packing for the beach', { p: 'camp' }]];
 export type SongVideo = { id: string; song: string; code: string; name: string; cc: string; city: string; hook: string; media: Media; views: number; taps: number; url?: string; repost?: Repost };
 export function songVideos(s: State, t: Track, now: number, n = 12): SongVideo[] {
   const r = raw.get(t.id), open = STEPS[Math.max(0, t.step - 1)].cc, out: SongVideo[] = [], tagged = new Map(s.reposts.filter(x => x.song === t.id).map(x => [x.video, x]));

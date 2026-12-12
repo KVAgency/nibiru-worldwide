@@ -9,7 +9,7 @@ import { Count, Flag, Icon, act } from '@/components/ui';
 import { Sources } from './sources';
 import { Err, Head, Seg, Sheet, Swatch, Wait, eur0, eur2, n0, toast, useHq, usePart } from './bits';
 
-const SHADE: Record<string, string> = { share: '#ffffff', clips: '#c9d2dc', songs: '#aab5c2', people: '#8e9aa8', gifts: '#76828f', invites: '#626d79', ads: '#515b66', rights: '#515b66', soft: '#424b55' };
+const SHADE: Record<string, string> = { share: '#ffffff', ideas: '#c9d2dc', songs: '#aab5c2', people: '#8e9aa8', gifts: '#76828f', invites: '#626d79', soft: '#424b55' };
 /** One ticket. The stub is what the programme costs, the rest stays with the festival. */
 function Ticket({ x }: { x: Sums }) {
   const price = x.tickets ? x.sales / x.tickets : 0, cost = x.perTicket, part = price ? Math.min(0.9, cost / price) : 0, lines = x.lines.filter(l => l.eur > 0);

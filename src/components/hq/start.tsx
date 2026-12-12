@@ -1,12 +1,12 @@
 'use client';
-// Onboarding: three ways in. How many reach each step, who waits, one button that writes to them.
+// Onboarding: two ways in. How many reach each step, who waits, one button that writes to them.
 import { useState } from 'react';
 import { Face, Flag, Icon, act, ago } from '@/components/ui';
 import { Empty, Err, Head, Seg, Wait, n0, toast, useHq, usePart } from './bits';
 
 type Stop = { id: string; name: string; nudge: string; reach: number; go: number; here: number; stuck: number; wait: number };
 type Spot = { id: string; code: string; name: string; cc: string; city: string; at: number; since: number; demo: boolean; nudged?: number; score: number };
-type Way = { id: 'creator' | 'clipper' | 'artist'; name: string; goal: string; all: number; late: number; stops: Stop[]; stuck: Spot[] };
+type Way = { id: 'creator' | 'artist'; name: string; goal: string; all: number; late: number; stops: Stop[]; stuck: Spot[] };
 
 export function Start() {
   const { data: d, error, reload } = usePart<{ now: number; paths: Way[] }>('start', '', 8000), { person, go } = useHq(), [id, setId] = useState<Way['id']>('creator'), [at, setAt] = useState(-1), [busy, setBusy] = useState(false);

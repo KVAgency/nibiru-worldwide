@@ -1,31 +1,33 @@
 # NIBIRU Worldwide
 
-Creators in every city of Europe sell tickets for Beach, Please! and NIBIRU, post the festival's best seconds and carry Global Records songs. Every click, ticket and euro is counted per video. The videos that sell become ads in 17 languages.
+Creators in every city of Europe sell tickets for Beach, Please! and NIBIRU and carry Global Records songs. Every click, ticket and euro is counted per video. When a video sells, its idea goes to creators in other countries, who film it in their own language.
 
 Hackstage 2026 entry by Alex and Darius. A working prototype, not an official festival site.
 
-## Four parts
+## Five parts
 
 | Part | Address | What it does |
 |---|---|---|
-| Public | `/`, `/join`, `/c/<code>`, `/buy` | Sign-up in four steps, a page for every creator in the visitor's language, a test checkout |
-| Creator app | `/app` | Links, clip library, missions, line-up, songs, friends, wallet, notifications. Installs on the phone |
+| Public | `/`, `/join`, `/c/<code>`, `/s/<song>`, `/buy` | Sign-up in four steps, a page for every creator and every song in the visitor's language, a test checkout |
+| Creator app | `/app` | One recommended idea at a time, links, missions, line-up, songs, friends, wallet, notifications. Installs on the phone |
+| Artists | `/artists`, `/artist`, `/split/<id>` | Send a song and its 15 seconds, everybody who made it says yes to the split, the song climbs five steps, repost creators, see the money |
 | Big screen | `/stage` | A QR code for the room. Whoever signs up sees their pass drop onto the screen |
-| Team | `/hq` | Creators, outreach, campaigns, winners and ads, missions, library, songs, artists, funnel, emails, insights, money |
+| Team | `/hq` | Numbers and margins, creators, onboarding, outreach, campaigns, winners, missions, songs, artists, funnel, emails, insights, money |
 
 ## How it works
 
 1. Every video gets its own link (`/l/<slug>`), so a ticket is tied to one video, one creator and one country.
 2. Every visit, click, sale and decision is one line in an append-only ledger in Postgres. All numbers are computed from these lines, so they can always be replayed and checked.
 3. A video is a winner when even the low end of its 90% range sells better than the average of its country (Wilson interval, at least 40 clicks).
-4. The team asks the creator for the ad rights. The creator says yes in the app and gets a fee and a share.
-5. The winner runs in up to 17 languages and 3 first lines. Weak ads stop, strong ones get the money. The plan exports as a file for Meta Ads and TikTok Ads.
-6. A campaign ("a new name is on the line-up") reaches every creator in their language, by app, notification and email, with text and link ready to post.
+4. The team recommends a winner to 48 creators. The product picks them: their country, what sells there, how well their audience fits, and who has posted without selling. Each one sees the idea with its first line in their own language, out of 17.
+5. A video filmed from a recommendation has a link that remembers the idea. The creator who had it gets 1% of every ticket the others sell with it.
+6. A song starts with ten paid videos. It opens in the next countries only when three gates are passed: viewers who tap, people who use it for free, and cost earned back. Nobody is paid before the split between artist, producer and label adds up to 100 and everybody has said yes.
+7. A campaign ("a new name is on the line-up") reaches every creator in their language, by app, notification and email, with text and link ready to post.
 
 ## What is real and what is sample
 
-Real: sign-up, login, links, clicks, test sales, commissions, levels, notifications, campaigns, ad files, the 1080 × 1920 videos made in the browser, Claude's texts when a key is set.
-Sample: 1,250 invented creators with invented sales, marked in the interface and removable with one switch. Ad results are simulated, because no money was spent on ads. Rates and gifts are drafts for the organiser. No real person's data is in the sample.
+Real: sign-up, login, links, clicks, test sales, commissions, levels, recommendations, notifications, campaigns, song uploads, splits, stream reports, the nightly job that reads YouTube and Soundcharts, Claude's texts when a key is set.
+Sample: 1,250 invented creators with invented sales, marked in the interface and removable with one switch. Invented creators answer a recommendation by themselves, so the flow can be shown in a minute; real people always answer in their own app. Rates, gifts and song rules are drafts for the organiser and the label. No real person's data is in the sample.
 
 ## Run it
 
@@ -37,7 +39,7 @@ npm run dev
 Opens on http://localhost:3400. Everything works without keys: the ledger is then a file in `.data/`. The optional settings are explained in `.env.example`.
 
 ```
-npm test          18 tests for levels, money, matching, winners, ads and names
+npm test          23 tests for levels, money, matching, winners, recommendations, songs, margins and names
 npm run build
 ```
 
@@ -64,7 +66,7 @@ Pictures, films, flags and type: see [docs/CREDITS.md](docs/CREDITS.md).
 ## AI
 
 - **Built with:** Claude Code (Claude Opus 5.5). It wrote the code, the interface texts and the translations from our product decisions, and tested the result in a browser. The idea, the rules, the rates, the campaign logic and the choices are ours.
-- **Inside the product:** the Claude API (`claude-opus-5-5`) writes first lines for ads, reviews a creator's video, turns team news into nine languages and proposes missions. A person approves everything before it goes out. Without a key, prepared texts are used.
+- **Inside the product:** the Claude API (`claude-opus-5-5`) writes the first line of a winning idea in 17 languages, reviews a creator's video, turns team news into nine languages and proposes missions. A person approves everything before it goes out. Without a key, prepared texts are used.
 - **What Claude receives:** kinds of video, countries, numbers. Never a name, an email or a username.
 - No cloned voices and no generated faces.
 

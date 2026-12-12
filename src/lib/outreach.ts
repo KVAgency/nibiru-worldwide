@@ -1,7 +1,7 @@
 // Outreach: who to write to, what to write in their language, and when to write again.
 import { CITIES, COUNTRIES, langOf, type Lang } from './geo.ts';
 import { CITY_GOAL, NICHES } from './brand.ts';
-import { adText, type AdLang } from './ads.ts';
+import { lineIn, type Tongue } from './lines.ts';
 import { fitScore } from './score.ts';
 import { hash } from './rand.ts';
 import type { Stage } from './names.ts';
@@ -28,6 +28,6 @@ const M: Record<Lang, [string, string, string, string]> = {
 };
 export function leadText(l: Lead, per: number[], origin: string, lang: Lang = langOf(l.cc)) {
   const ev = fitScore({ niche: l.niche, followers: l.followers, median: l.median, cc: l.cc, perWeek: 3 }).best, city = l.city !== undefined ? CITIES[l.city].name : COUNTRIES[l.cc].name, step = Math.min(3, l.touches.length);
-  const v: Record<string, string> = { name: l.name, event: ev.name, n: String(Math.min(CITY_GOAL, (l.city !== undefined ? per[l.city] : 3) + 1)), city, link: `${origin}/go/x-${l.id.toLowerCase()}`, hook: adText(lang as AdLang, l.niche === 'travel' ? 'trip' : l.niche === 'comedy' || l.niche === 'lifestyle' ? 'price' : 'pov').hook };
+  const v: Record<string, string> = { name: l.name, event: ev.name, n: String(Math.min(CITY_GOAL, (l.city !== undefined ? per[l.city] : 3) + 1)), city, link: `${origin}/go/x-${l.id.toLowerCase()}`, hook: lineIn(lang as Tongue, l.niche === 'travel' ? 'trip' : l.niche === 'comedy' || l.niche === 'lifestyle' ? 'price' : 'pov').hook };
   return { step: step + 1, lang, text: M[lang][step].replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '') };
 }

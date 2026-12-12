@@ -1,7 +1,7 @@
 import { rude } from '../src/lib/clean.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clipPay, commission, levelFor } from '../src/lib/brand.ts';
+import { commission, levelFor } from '../src/lib/brand.ts';
 import { addressOf } from '../src/lib/posts.ts';
 import { apply, dropNow, fresh, heat, moves, newCreator, tick, totals, type Row } from '../src/lib/store.ts';
 import { fitScore } from '../src/lib/score.ts';
@@ -11,8 +11,10 @@ import { sheetNow } from '../src/lib/pnl.ts';
 import { newest } from '../src/lib/sources.ts';
 import { pathNow } from '../src/lib/steps.ts';
 import { RULES, STEPS, applyLabel, factsOf, gatesOf, moneyOf, readStreams, songCard, songsNow, verdict } from '../src/lib/label.ts';
-import { adNow, adRows } from '../src/lib/adrun.ts';
-import { adText, AD_LANGS } from '../src/lib/ads.ts';
+import { ideasFor, recNow, recOf, whoFits } from '../src/lib/recs.ts';
+import { videos } from '../src/lib/hq.ts';
+import { HOOKS, lineIn, TONGUES } from '../src/lib/lines.ts';
+import { shots } from '../src/lib/app-words.ts';
 import { LANGS } from '../src/lib/geo.ts';
 
 const row = (id: number, type: string, data: object, at = 1): Row => ({ id, type, data, at });
@@ -21,7 +23,6 @@ const sale = (id: number, code: string, qty: number, more: object = {}) => row(i
 
 test('levels change exactly at their limits', () => { for (const [t, n] of [[9, 1], [10, 2], [199, 3], [200, 4], [5000, 5]]) assert.equal(levelFor(t).n, n); });
 test('a sale across a level pays each ticket at its own rate', () => { assert.equal(commission(9, 2, 100), 11); assert.equal(commission(0, 1, 125), 6.25); });
-test('clips: nothing under the minimum, never over the cap', () => { assert.equal(clipPay(3900), 0); assert.equal(clipPay(12500), 12.5); assert.equal(clipPay(9e6), 200); });
 test('Lena reaches the next level with two tickets', () => {
   const s = fresh(); apply(s, sale(1, 'LENA-7K', 2, { link: 'lena-trip' })); const c = s.creators.get('LENA-7K')!;
   assert.equal(c.tickets, 200); assert.equal(levelFor(c.tickets).n, 4); assert.equal(s.links.get('lena-trip')!.tickets, 106); assert.equal(s.moments.at(-1)!.kind, 'level');
@@ -64,14 +65,16 @@ test('nobody real is answered for: a person says yes themselves', () => {
   const x = s.collabs.at(-1)!; assert.equal(answer(x, s.creators.get(c.code)!, 9e12).a, 'waiting'); assert.equal(answer(x, s.creators.get('LENA-7K')!, 9e12).a, 'waiting');
   apply(s, row(3, 'collabsay', { id: 'x1', code: c.code, yes: true })); assert.equal(answer(x, s.creators.get(c.code)!, 9e12).a, 'yes');
 });
-test('every plan and every ad line exists in every language', () => {
+test('every plan, every idea and every shot exists in every language', () => {
   for (const l of LANGS) for (const p of ['duet', 'stage', 'first'] as const) { const w = collabText(l, p, { title: 'Song', artist: 'Artist' }); for (const v of Object.values(w)) assert.ok(v && !v.includes('{'), `${l} ${p}: ${v}`); }
-  for (const l of AD_LANGS) for (const h of ['trip', 'price', 'pov'] as const) assert.ok(adText(l, h).hook.length > 5); assert.equal(adText('de', 'trip', { de: { trip: 'Neu' } }).hook, 'Neu');
+  for (const l of TONGUES) for (const h of HOOKS) { const x = lineIn(l, h).hook; assert.ok(x.length > 5 && x.length <= 52 && !x.endsWith('.'), `${l} ${h}: ${x.length}`); } for (const l of LANGS) for (const h of HOOKS) assert.equal(shots(l, h).length, 3); assert.equal(lineIn('de', 'trip', { de: { trip: 'Neu' } }).hook, 'Neu');
 });
-test('ads: money never goes past the budget, weak ads stop, the file has one row per ad', () => {
-  const a = { id: 't1', video: 'k-lena-trip', code: 'LENA-7K', name: 'Lena', ev: 'bp27', format: 'Getting there', hook: 'x', media: { p: 'coast' }, langs: ['en', 'de', 'ro', 'fr'], hooks: ['trip', 'price', 'pov'], perDay: 500, target: 25, at: 1000, secs: 75 } as any;
-  let before = 0; for (const sec of [1, 10, 30, 60, 75, 200]) { const n = adNow(a, 1000 + sec * 1000); assert.ok(n.spend >= before - 0.01, `spend fell at ${sec}`); assert.ok(n.spend <= 3500.5, `spend ${n.spend}`); before = n.spend; }
-  const end = adNow(a, 1000 + 80e3); assert.ok(end.done); assert.ok(end.cells.some(c => c.state === 'stopped')); assert.equal(adRows(a, 'https://x.test').length, 12);
+test('a winner goes to other creators, and the one who had the idea earns 1%', () => {
+  const s = fresh(), v = videos(s).filter(x => x.grade === 'winner' && x.code !== 'LENA-7K')[0], fits = whoFits(s, v, 48); assert.equal(fits.length, 48); assert.ok(new Set(fits.map(f => f.cc)).size >= 10); assert.ok(!fits.some(f => f.code === v.code)); assert.equal(new Set(fits.map(f => f.code)).size, 48);
+  const n = newCreator(s, { ...person, city: 1, doors: ['tickets'] }).c; apply(s, row(1, 'join', { c: n })); apply(s, row(2, 'recommend', recOf('r1', v, [n.code, ...fits.slice(0, 11).map(f => f.code)], 75), 1000)); assert.equal(ideasFor(s, n.code, 2000)[0].id, 'r1');
+  apply(s, row(3, 'link', { slug: 'ana-1', code: n.code, to: v.ev, platform: 'TikTok', format: v.format, title: 'x', from: 'r1' }, 1500)); assert.ok(!ideasFor(s, n.code, 2000).some(r => r.id === 'r1'));
+  const before = s.creators.get(v.code)!.earned; apply(s, sale(4, n.code, 2, { link: 'ana-1' })); assert.ok(Math.abs(s.creators.get(v.code)!.earned - before - 2.5) < 1e-9);
+  let last = 0; for (const sec of [0, 20, 40, 60, 75, 300]) { const x = recNow(s, s.recs.find(r => r.id === 'r1')!, 1000 + sec * 1000); assert.ok(x.filmed >= last && x.filmed <= x.asked); last = x.filmed; assert.equal(x.versions.find(y => y.code === n.code)!.tickets, 2); }
 });
 
 test('insults stay off the big screen, normal names pass', () => {
@@ -102,9 +105,9 @@ test('copies of a sound add up, copies of a recording do not', () => {
   assert.equal(newest(j, 'sum'), 17); assert.equal(newest(j, 'max'), 10); assert.equal(newest(null, 'sum'), undefined);
 });
 test('the season planner gives the numbers we say out loud', () => {
-  assert.deepEqual([season(PLANS.low).tickets, season(PLANS.middle).tickets, season(PLANS.high).tickets], [2000, 12000, 25000]); const x = season(PLANS.middle); assert.equal(x.sales, 1440000); assert.ok(Math.abs(x.cost - 138215) < 1); assert.ok(Math.abs(x.freshPct - 19.2) < 0.1);
+  assert.deepEqual([season(PLANS.low).tickets, season(PLANS.middle).tickets, season(PLANS.high).tickets], [2000, 12000, 25000]); const x = season(PLANS.middle); assert.equal(x.sales, 1440000); assert.ok(Math.abs(x.cost - 123872) < 1); assert.ok(Math.abs(x.freshPct - 17.2) < 0.1);
   const n = sheetNow(fresh(), false, Date.now()); assert.ok(Math.abs(n.sales - n.cost - n.left) < 1e-6); assert.ok(n.pct > 3 && n.pct < 20, String(n.pct));
 });
 test('onboarding: every step holds at most as many people as the one before', () => {
-  const s = fresh(); for (const p of ['creator', 'clipper', 'artist'] as const) { const x = pathNow(s, p, false, Date.now()); assert.ok(x.all > 0, p); for (let i = 1; i < 6; i++) assert.ok(x.stops[i].reach <= x.stops[i - 1].reach, `${p} ${i}`); assert.equal(x.stops.reduce((a, y) => a + y.here, 0), x.all); }
+  const s = fresh(); for (const p of ['creator', 'artist'] as const) { const x = pathNow(s, p, false, Date.now()); assert.ok(x.all > 0, p); for (let i = 1; i < 6; i++) assert.ok(x.stops[i].reach <= x.stops[i - 1].reach, `${p} ${i}`); assert.equal(x.stops.reduce((a, y) => a + y.here, 0), x.all); }
 });

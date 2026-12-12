@@ -7,7 +7,7 @@ import { Join } from '@/components/join';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata(): Promise<Metadata> {
-  const h = await headers(), base = new URL(`${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host')}`), title = 'NIBIRU Worldwide', description = 'Your own link for Beach, Please!, NIBIRU and Global Records. Get paid for every ticket and every clip.';
+  const h = await headers(), base = new URL(`${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host')}`), title = 'NIBIRU Worldwide', description = 'Your own link for Beach, Please!, NIBIRU and Global Records. Get paid for every ticket.';
   return { metadataBase: base, title, description, openGraph: { title, description, type: 'website', images: [{ url: '/og/world.jpg', width: 1200, height: 630 }] }, twitter: { card: 'summary_large_image' } };
 }
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {

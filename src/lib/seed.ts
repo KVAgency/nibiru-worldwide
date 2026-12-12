@@ -44,7 +44,7 @@ export function seedCreators(): Creator[] {
       const median = Math.round(followers * (0.07 + r() * 0.42)), niche = pick(r, NICHES), perWeek = 1 + Math.floor(r() * 6);
       const f = fitScore({ niche, followers, median, cc: c.cc, perWeek });
       let s = r(), src = SOURCES[0].id; for (const x of SOURCES) { if (s < x.share) { src = x.id; break; } s -= x.share; }
-      out.push({ code, name, city: c.i, cc: c.cc, platform: r() < 0.58 ? 'TikTok' : r() < 0.75 ? 'Instagram' : 'YouTube', niche, doors: r() < 0.3 ? ['tickets', 'clips'] : ['tickets'], format: pick(r, FORMATS), ev: r() < 0.62 ? 'bp27' : f.best.id === 'bp27' ? pick(r, EVENTS).id : f.best.id,
+      out.push({ code, name, city: c.i, cc: c.cc, platform: r() < 0.58 ? 'TikTok' : r() < 0.75 ? 'Instagram' : 'YouTube', niche, doors: r() < 0.3 ? ['tickets', 'songs'] : ['tickets'], format: pick(r, FORMATS), ev: r() < 0.62 ? 'bp27' : f.best.id === 'bp27' ? pick(r, EVENTS).id : f.best.id,
         followers, median, fit: f.total, status: r() < 0.985 ? 'approved' : 'check', joined: T0 - Math.floor(Math.pow(r(), 1.6) * 58 * DAY), src, tickets: 0, sold: 0, eur: 0, earned: 0, clicks: 0, posts: 0, views: 0, missions: 0, seeded: 0, demo: true, perWeek });
     }
   }
@@ -59,7 +59,7 @@ export function seedCreators(): Creator[] {
   });
   // Lena is the account we show on stage: two tickets short of the next level.
   const man = CITIES.find(c => c.name === 'Manchester')!;
-  const lena: Creator = { code: 'LENA-7K', name: 'Lena Films', city: man.i, cc: 'GB', platform: 'TikTok', niche: 'travel', doors: ['tickets', 'clips', 'songs'], format: 'Getting there', ev: 'bp27', followers: 48200, median: 12600, fit: 92, status: 'approved', joined: T0 - 41 * DAY, src: 'ig-comment',
+  const lena: Creator = { code: 'LENA-7K', name: 'Lena Films', city: man.i, cc: 'GB', platform: 'TikTok', niche: 'travel', doors: ['tickets', 'songs'], format: 'Getting there', ev: 'bp27', followers: 48200, median: 12600, fit: 92, status: 'approved', joined: T0 - 41 * DAY, src: 'ig-comment',
     tickets: 198, sold: 198, eur: 198 * 125, earned: commission(0, 198, 125), clicks: 5210, posts: 9, views: 412000, missions: 4, seeded: 198, demo: true, perWeek: 4 };
   out.push(lena);
   return out;

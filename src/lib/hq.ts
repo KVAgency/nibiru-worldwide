@@ -3,11 +3,10 @@ import { CITIES, COUNTRIES, inEurope } from './geo.ts';
 import { FORMATS, NICHES, eventById } from './brand.ts';
 import { mediaFor, type Media } from './media.ts';
 import { hash, normal, pick, rng } from './rand.ts';
-import { CLIPS } from './content.ts';
 import { T0, type Creator } from './seed.ts';
 import { convOf } from './market.ts';
 import type { State } from './store.ts';
-import { adNow } from './adrun.ts';
+import { recEarn } from './recs.ts';
 import { GAPS, LEAD_FROM, makeLead, type Lead } from './outreach.ts';
 import { GRADE_NAME, STAGES, STAGE_NAME, type Grade, type Stage } from './names.ts';
 
@@ -69,20 +68,11 @@ export function whyWon(v: Video) {
   return { sell: `Sells ${v.times.toFixed(1)} times better than the average video in ${COUNTRIES[v.cc].name}.`, hook: REASON[v.format] ?? REASON['Crowd POV'], next };
 }
 
-/** Ad rights. Invented creators answer by themselves after a few seconds; Lena and real people answer in their app. */
-export function rightOf(s: State, v: { id: string; code: string; demo: boolean }, now: number) { const r = s.rights.get(v.id); return !r ? null : r.status === 'asked' && v.demo && v.code !== 'LENA-7K' && r.at >= T0 && now - r.at > 6000 ? { ...r, status: 'yes' as const } : r; }
-
 /* ---------- money ---------- */
-/** The fee and the share of every ad that used this creator's video. */
-export const adEarn = (s: State, code: string, now = Date.now()) => Math.round(s.ads.filter(a => a.code === code).reduce((sum, a) => sum + adNow(a, now).creator, 0) * 100) / 100;
 export type Due = { code: string; name: string; cc: string; tickets: number; earned: number; paid: number; due: number; status: 'open' | 'approved' };
 export function dues(s: State, real: boolean): Due[] {
-  return [...s.creators.values()].filter(c => c.earned > 0 && (!real || !c.demo)).map(c => { const p = s.payouts.get(c.code), earned = Math.round((c.earned + adEarn(s, c.code)) * 100) / 100, paid = (c.demo ? demoPaid(c) : 0) + (p?.paid ?? 0), due = Math.max(0, Math.round((earned - paid) * 100) / 100); return { code: c.code, name: c.name, cc: c.cc, tickets: c.sold, earned, paid, due, status: (p?.ok ? 'approved' : 'open') as Due['status'] }; }).filter(d => d.due > 0.009).sort((a, b) => b.due - a.due);
+  return [...s.creators.values()].filter(c => c.earned > 0 && (!real || !c.demo)).map(c => { const p = s.payouts.get(c.code), earned = Math.round((c.earned + recEarn(s, c.code, Date.now())) * 100) / 100, paid = (c.demo ? demoPaid(c) : 0) + (p?.paid ?? 0), due = Math.max(0, Math.round((earned - paid) * 100) / 100); return { code: c.code, name: c.name, cc: c.cc, tickets: c.sold, earned, paid, due, status: (p?.ok ? 'approved' : 'open') as Due['status'] }; }).filter(d => d.due > 0.009).sort((a, b) => b.due - a.due);
 }
 /** In the sample world, everything sold before December is already paid. */
 const demoPaid = (c: Creator) => { const days = Math.max(0, (Date.UTC(2026, 11, 1) - c.joined) / 864e5), all = Math.max(1, (T0 - c.joined) / 864e5); return Math.round(((c.earned * Math.min(1, days / all)) / 1.6) * 100) / 100; };
 
-/* ---------- songs and clips ---------- */
-export function clipStats(s: State, real: boolean) {
-  return CLIPS.map(k => { const h = hash('clip' + k.id); let taken = s.licences.filter(l => l.clip === k.id).length, posted = s.posts.filter(p => p.clip === k.id).length, views = s.posts.filter(p => p.clip === k.id).reduce((a, p) => a + p.views, 0); if (!real) { const n = 38 + (h % 170); taken += n; posted += Math.round(n * 0.64); views += Math.round(n * 0.64 * (9000 + (h >>> 9) % 22000)); } return { id: k.id, taken, posted, views }; });
-}

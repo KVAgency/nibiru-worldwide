@@ -71,6 +71,7 @@
 .pass[data-level='4'] { --mat: linear-gradient(115deg, #8a5a12, #ffe9a6 20%, #c98d2b 40%, #fff3c4 58%, #a36c18 78%, #f4cf78); --pt: #1c1002; --glow: rgb(255 196 84 / 0.6); --key: #1c1002; --fo: 0.75; }
 .pass[data-level='5'] { --mat: linear-gradient(120deg, #ff9de6, #b9a2ff 22%, #7fe3ff 42%, #9dffb8 60%, #fff59d 78%, #ff9de6); --pt: #08080c; --glow: rgb(190 160 255 / 0.75); --key: #08080c; --fo: 0.9; --blend: overlay; --foil: repeating-linear-gradient(115deg, rgb(255 255 255 / 0.4) 0 2%, transparent 4% 9%); }
 
+@keyframes spin { to { transform: rotate(360deg); } }
 @keyframes zoom { to { transform: scale(1.16); } }
 .zoom { animation: zoom 11s ease-in-out infinite alternate; }
 @keyframes live { 0% { box-shadow: 0 0 0 0 rgb(var(--aglow) / 0.6); } 70%, 100% { box-shadow: 0 0 0 9px rgb(var(--aglow) / 0); } }

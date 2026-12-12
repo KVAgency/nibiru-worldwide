@@ -1,34 +1,10 @@
-// Makes a real 9:16 video file in the browser: the footage, the words burned in, the link and the ad label. Nothing leaves the laptop.
-import type { Media } from './media';
-import { cover, photo } from './media';
-import { tune } from './tune';
+// Pictures made in the browser: the story card, the profile picture, the file for the bank. Nothing leaves the laptop.
 
-export type Words = { hook: string; cta?: string; tag?: string; name?: string; foot?: string; accent: string; dir?: string };
 const W = 1080, H = 1920;
 const image = (u: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('This picture did not load')); i.src = u; });
 function wrap(g: CanvasRenderingContext2D, text: string, max: number) { const out: string[] = []; let l = ''; for (const w of text.split(' ')) { const t = l ? `${l} ${w}` : w; if (g.measureText(t).width > max && l) { out.push(l); l = w; } else l = t; } return l ? [...out, l] : out; }
-export async function makeVideo(m: Media, w: Words, opt: { from?: number; secs?: number; song?: string; onStep?: (p: number) => void } = {}): Promise<{ blob: Blob; ext: string }> {
-  const secs = opt.secs ?? 8, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d')!;
-  const root = getComputedStyle(document.documentElement), big = `${root.getPropertyValue('--font-anton').trim()}, ${root.getPropertyValue('--font-cyr').trim()}, sans-serif`, ui = `${root.getPropertyValue('--font-ui').trim()}, sans-serif`; await Promise.all([document.fonts.load(`400 90px ${big}`, w.hook), document.fonts.load(`600 40px ${ui}`)]).catch(() => {});
-  let v: HTMLVideoElement | null = null, pic: HTMLImageElement | null = null;
-  if (m.v) { v = document.createElement('video'); v.src = `/footage/${m.v}.mp4`; v.muted = true; v.loop = true; v.playsInline = true; await new Promise<void>((ok, no) => { v!.onloadeddata = () => ok(); v!.onerror = () => no(new Error('This video did not load')); }); v.currentTime = opt.from ?? 0; await v.play(); } else pic = await image(photo(m.p));
-  const type = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) ?? '', stream = cv.captureStream(30); let sound: AudioContext | null = null; if (opt.song) { sound = new AudioContext(); const dest = sound.createMediaStreamDestination(), b = sound.createBufferSource(); b.buffer = await tune(opt.song); b.loop = true; b.connect(dest); b.start(0, b.buffer.duration * 0.25); dest.stream.getAudioTracks().forEach(x => stream.addTrack(x)); }
-  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 9e6 }), parts: Blob[] = []; rec.ondataavailable = ev => { if (ev.data.size) parts.push(ev.data); };
-  const src = () => (v ?? pic)!, sw = () => (v ? v.videoWidth : pic!.width), sh = () => (v ? v.videoHeight : pic!.height), t0 = performance.now();
-  const draw = () => {
-    const t = (performance.now() - t0) / 1000, k = Math.max(W / sw(), H / sh()) * (v ? 1 : 1.04 + t * 0.014), dw = sw() * k, dh = sh() * k; g.drawImage(src(), (W - dw) / 2, (H - dh) / 2, dw, dh);
-    const top = g.createLinearGradient(0, 0, 0, 560); top.addColorStop(0, 'rgba(0,0,0,.6)'); top.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = top; g.fillRect(0, 0, W, 560); const bot = g.createLinearGradient(0, H - 900, 0, H); bot.addColorStop(0, 'rgba(0,0,0,0)'); bot.addColorStop(1, 'rgba(0,0,0,.88)'); g.fillStyle = bot; g.fillRect(0, H - 900, W, 900);
-    const show = Math.min(1, t / 0.35), size = w.hook.length > 46 ? 88 : w.hook.length > 30 ? 104 : 122; g.save(); g.globalAlpha = show; g.translate(0, (1 - show) * 60); g.font = `400 ${size}px ${big}`; g.fillStyle = '#fff'; g.textBaseline = 'alphabetic'; g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 26; const ls = wrap(g, w.hook.toUpperCase(), W - 150), base = H - 470 - (ls.length - 1) * size * 1.08; ls.forEach((l, i) => g.fillText(l, 75, base + i * size * 1.08)); g.restore();
-    g.textBaseline = 'middle'; if (w.cta) { const p = Math.max(0, Math.min(1, (t - 1.1) / 0.35)); g.globalAlpha = p; g.font = `700 46px ${ui}`; const bw = g.measureText(w.cta).width + 108; g.fillStyle = w.accent; g.beginPath(); g.roundRect(75, H - 372, bw, 112, 56); g.fill(); g.fillStyle = '#000'; g.fillText(w.cta, 75 + 54, H - 314); g.globalAlpha = 1; }
-    g.font = `600 38px ${ui}`; g.fillStyle = '#fff'; if (w.name) g.fillText(w.name, 75, 128); if (w.tag) { g.font = `600 32px ${ui}`; const tw = g.measureText(w.tag).width + 44; g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.roundRect(W - 75 - tw, 98, tw, 60, 30); g.fill(); g.fillStyle = '#fff'; g.fillText(w.tag, W - 75 - tw + 22, 129); } if (w.foot) { g.font = `500 34px ${ui}`; g.fillStyle = 'rgba(255,255,255,.82)'; g.fillText(w.foot, 75, H - 196); }
-  };
-  draw(); rec.start(400);
-  await new Promise<void>(done => { const step = () => { draw(); const p = (performance.now() - t0) / 1000 / secs; opt.onStep?.(Math.min(1, p)); if (p >= 1) done(); else setTimeout(step, 1000 / 30); }; step(); });
-  await new Promise<void>(ok => { rec.onstop = () => ok(); rec.stop(); }); v?.pause(); sound?.close(); return { blob: new Blob(parts, { type: type.split(';')[0] }), ext: type.includes('mp4') ? 'mp4' : 'webm' };
-}
 export function save(blob: Blob, name: string) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
 export const csv = (rows: (string | number)[][]) => new Blob(['\ufeff' + rows.map(r => r.map(x => { const s = String(x); return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
-export { cover };
 
 const fonts = async () => { const r = getComputedStyle(document.documentElement), big = `${r.getPropertyValue('--font-anton').trim()}, ${r.getPropertyValue('--font-cyr').trim()}, sans-serif`, ui = `${r.getPropertyValue('--font-ui').trim()}, sans-serif`; await Promise.all([document.fonts.load(`400 90px ${big}`, 'AĂБ'), document.fonts.load(`600 40px ${ui}`)]).catch(() => {}); return { big, ui }; };
 const png = (c: HTMLCanvasElement) => new Promise<Blob>((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('The picture could not be made'))), 'image/png'));

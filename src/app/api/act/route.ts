@@ -4,20 +4,21 @@ import { addressOf, readPost } from '@/lib/posts';
 import { latin, newCreator, newId, sync, write } from '@/lib/store';
 import { CITIES, LANGS, countryName } from '@/lib/geo';
 import { EVENTS, FORMATS, NICHES, PLATFORMS, eventById } from '@/lib/brand';
-import { CLIPS } from '@/lib/content';
 import { STEPS, openIn, readStreams, rulesNow, songOf, songVideos, songsNow } from '@/lib/label';
 import { PLANS, collabText, match, type Plan } from '@/lib/collab';
 import { costsNow } from '@/lib/pnl';
 import { night } from '@/lib/sources';
-import { ANSWERS, PATH, spots, type PathId } from '@/lib/steps';
-import { STAGES, dues, rightOf, videos } from '@/lib/hq';
-import { ALL_HOOKS, ALL_LANGS } from '@/lib/adrun';
+import { PATH, spots, type PathId } from '@/lib/steps';
+import { STAGES, dues, videos } from '@/lib/hq';
 import { parseLeads } from '@/lib/leads';
 import { send, welcome } from '@/lib/mail';
-import { dropNote, langOfCreator, notify, soldNote, vapid } from '@/lib/push';
+import { dropNote, langOfCreator, notify, recNote, soldNote, vapid } from '@/lib/push';
+import { recOf, whoFits } from '@/lib/recs';
 import { fill } from '@/lib/flows';
-import { adText } from '@/lib/ads';
+import { lineIn } from '@/lib/lines';
 import { eur } from '@/lib/i18n';
+import { artistWords } from '@/lib/artist-words';
+import type { Lang } from '@/lib/geo';
 import { rude } from '@/lib/clean';
 import { forget, sha } from '@/lib/store';
 import { cookieOpts, int, hashPin, isTeam, langFor, me, pinHash, text, tooFast, where } from '@/lib/session';
@@ -48,7 +49,7 @@ export async function POST(req: NextRequest) {
     if (b.adult !== true) return no('You need to be 18 or older and agree to join.');
     const { c, key, fit } = newCreator(s, {
       name, city: city.i, platform: PLATFORMS.find(p => p === b.platform) ?? 'TikTok', niche: NICHES.includes(b.niche) ? b.niche : 'lifestyle', followers: int(b.followers, 0, 5e7), median: int(b.median, 0, 5e7), perWeek: int(b.perWeek ?? 3, 0, 30),
-      doors: ['tickets', 'clips', 'songs'].filter(d => (b.doors ?? ['tickets']).includes(d)), src: jar.get('ww_src')?.value ?? 'direct', by: jar.get('ww_by')?.value,
+      doors: ['tickets', 'songs'], src: jar.get('ww_src')?.value ?? 'direct', by: jar.get('ww_by')?.value,
       handle: text(b.handle, 40).replace(/^@+/, ''), email: /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(text(b.email, 90)) ? text(b.email, 90).toLowerCase() : '', lang: await langFor(),
     });
     const lead = [...s.leads.values()].find(l => l.id.toLowerCase() === jar.get('ww_lead')?.value)?.id;
@@ -74,33 +75,26 @@ export async function POST(req: NextRequest) {
     await write('sub', { id: newId(10), code: b.team ? undefined : c!.code, team: b.team ? true : undefined, sub: { endpoint: end.slice(0, 600), keys: { auth: text(b.sub.keys.auth, 90), p256dh: text(b.sub.keys.p256dh, 180) } } }); return ok();
   }
   if (b.type === 'leave') { const own = await me(s); if (!own) return no('Sign in first.', 401); await forget(own.code); const r = ok(); r.cookies.set('ww_me', '', { ...cookieOpts, maxAge: 0 }); return r; }
-  if (['link', 'post', 'licence', 'mission', 'answer', 'collabsay', 'rules'].includes(b.type)) {
+  if (['link', 'post', 'mission', 'collabsay'].includes(b.type)) {
     if (!c) return no('Join first, then try again.', 401);
     if (c.status === 'paused') return no('This account is paused. Write to the team.', 403);
     if (b.type === 'link') {
       const song = songsNow(s).find(x => 'song:' + x.id === b.to && openIn(x, c.cc)), stem = latin(c.name).trim().split(' ')[0].toLowerCase() || 'me'; let slug = ''; do slug = `${stem}-${newId(4)}`; while (s.links.has(slug));
-      const link = { slug, code: c.code, to: song ? 'song:' + song.id : eventById(b.to).id, platform: text(b.platform, 12) || 'TikTok', format: FORMATS.includes(b.format) ? b.format : FORMATS[0], title: text(b.title, 60) || (song ? song.title : 'New video') };
+      const link = { slug, code: c.code, to: song ? 'song:' + song.id : eventById(b.to).id, platform: text(b.platform, 12) || 'TikTok', format: FORMATS.includes(b.format) ? b.format : FORMATS[0], title: text(b.title, 60) || (song ? song.title : 'New video'), from: s.recs.find(r => r.id === b.from && r.codes.includes(c.code))?.id };
       await write('link', link); return ok({ link });
     }
     if (b.type === 'post') {
       const a = addressOf(text(b.url, 300)); if (!a) return no('Paste a TikTok, Instagram or YouTube link.');
       if (s.posts.some(p => p.url === a.url)) return no('This post is already in the list.');
-      const lk = s.links.get(text(b.link, 40)), post = { id: newId(8), code: c.code, link: lk?.slug, song: lk?.to.startsWith('song:') ? lk.to.slice(5) : undefined, clip: CLIPS.find(k => k.id === b.clip)?.id, ...a, ...(await readPost(a)) };
+      const lk = [s.links.get(text(b.link, 40))].find(l => l?.code === c.code), post = { id: newId(8), code: c.code, link: lk?.slug, song: lk?.to.startsWith('song:') ? lk.to.slice(5) : undefined, ...a, ...(await readPost(a)) };
       await write('post', post);
-      const clips = s.posts.filter(p => p.code === c.code && p.clip).length;
-      await write('mission', { code: c.code, id: 'first' }); if (clips >= 3) await write('mission', { code: c.code, id: 'clip3' });
+      await write('mission', { code: c.code, id: 'first' }); if (lk?.from) await write('mission', { code: c.code, id: 'idea1' }); if (post.song) await write('mission', { code: c.code, id: 'song1' });
       return ok({ post });
     }
-    if (b.type === 'rules') { if (!Array.isArray(b.say) || ANSWERS.some((x, i) => b.say[i] !== x)) return no('One answer is not right yet.'); if (!s.rules.has(c.code)) await write('rules', { code: c.code }); return ok(); }
-    if (b.type === 'licence') {
-      if (!c.demo && !s.rules.has(c.code)) return NextResponse.json({ error: 'Answer the 3 questions first.', rules: true }, { status: 400 });
-      const k = CLIPS.find(x => x.id === b.clip); if (!k) return no('This clip is gone. Pick another one.');
-      const licence = { id: `${new Date().getFullYear()}-${newId(5).toUpperCase()}`, code: c.code, clip: k.id, from: int(b.from, 0, 36000), secs: int(b.secs, 5, 90) };
-      await write('licence', licence); return ok({ licence });
-    }
     if (b.type === 'collabsay') { const x = s.collabs.find(y => y.id === b.id && y.asked.includes(c.code)); if (!x) return no('Nobody asked for this.'); await write('collabsay', { id: x.id, code: c.code, yes: !!b.yes }); if (b.yes) after(() => notify(y => !!y.team, () => ({ title: `${c.name} said yes`, body: `${songOf(s, x.song)?.title ?? 'Song'}, ${countryName(c.cc)}`, url: '/hq/artists' }))); return ok(); }
-    if (b.type === 'answer') { const v = videos(s).find(x => x.id === b.id && x.code === c.code); if (!v || !s.rights.get(v.id)) return no('Nobody asked for this video.'); await write('rights', { id: v.id, status: b.yes ? 'yes' : 'no', code: text(b.spark, 120) || undefined }); return ok(); }
     if (!s.missions.some(m => m.id === b.id)) return no('This mission is over.');
+    if (!c.demo && ['first', 'idea1', 'song1'].includes(b.id)) return no('Post the video and paste its link. It counts by itself.');
+    if (!c.demo && b.id === 'friend2' && [...s.creators.values()].filter(x => x.by === c.code).length < 2) return no('Two friends have to join with your link first.');
     await write('mission', { code: c.code, id: b.id }); return ok();
   }
 
@@ -119,13 +113,10 @@ export async function POST(req: NextRequest) {
     case 'touch': { const l = s.leads.get(text(b.id, 20)); if (!l) return no('Unknown name.'); await write('touch', { id: l.id, how: text(b.how, 20) || 'Direct message' }); return ok(); }
     case 'stage': { const l = s.leads.get(text(b.id, 20)); if (!l || !STAGES.includes(b.stage)) return no('Unknown name or stage.'); await write('stage', { id: l.id, stage: b.stage }); return ok(); }
     case 'leadnote': if (!s.leads.has(b.id)) return no('Unknown name.'); await write('leadnote', { id: b.id, text: text(b.text, 400) }); return ok();
-    case 'rights': { const v = videos(s).find(x => x.id === b.id); if (!v) return no('Unknown video.'); await write('rights', { id: v.id, status: 'asked' }); after(async () => { const k = s.creators.get(v.code); if (!k) return; const l = langOfCreator(k), m = fill('won', l, { name: k.name, hook: v.hook, app: `${req.nextUrl.origin}/app` }); await notify(x => x.code === k.code, () => ({ title: m.subject, body: m.body.split('\n').filter(Boolean).find(y => y.includes(v.hook)) ?? v.hook, url: k.demo ? `/app?as=${k.code}` : '/app', tag: 'won' })); if (!k.demo && k.email) await send(k.email, 'won', l, { name: k.name, hook: v.hook, app: `${req.nextUrl.origin}/app` }, k.code); }); return ok(); }
-    case 'ad': {
-      const v = videos(s).find(x => x.id === b.id); if (!v) return no('Unknown video.'); if (rightOf(s, v, Date.now())?.status !== 'yes') return no(`${v.name} has not given the ad rights yet.`);
-      const langs = ALL_LANGS.filter(l => (b.langs ?? []).includes(l)), hooks = ALL_HOOKS.filter(h => (b.hooks ?? []).includes(h)); if (!langs.length || !hooks.length) return no('Pick at least one language and one first line.');
-      const ad = { id: newId(6), lines: s.lines.get(v.id), video: v.id, code: v.code, name: v.name, ev: v.ev, format: v.format, hook: v.hook, media: v.media, langs, hooks, perDay: int(b.perDay, 10, 100000), target: int(b.target, 3, 200), secs: int(b.secs ?? 75, 20, 7 * 86400) }; await write('ad', ad); return ok({ ad: { ...ad, at: Date.now() } });
+    case 'recommend': {
+      const v = videos(s).find(x => x.id === b.id); if (!v) return no('Unknown video.'); const skip = new Set(Array.isArray(b.skip) ? b.skip : []), fits = whoFits(s, v, int(b.n ?? 48, 4, 120)).filter(f => !skip.has(f.code)); if (!fits.length) return no('Everybody who fits already has this idea.');
+      const rec = recOf(newId(8), v, fits.map(f => f.code), int(b.secs ?? 75, 20, 7 * 86400)); await write('recommend', rec); after(() => recNote(rec, req.nextUrl.origin)); return ok({ id: rec.id, n: fits.length });
     }
-    case 'adstop': await write('adstop', { id: text(b.id, 12) }); return ok();
     case 'payout': { const all = dues(s, false), codes = new Set(Array.isArray(b.codes) ? b.codes : []), pick = all.filter(d => (b.all ? d.status === (b.paid ? 'approved' : 'open') : codes.has(d.code))); if (!pick.length) return no('Nothing to pay here.'); await write('payout', { status: b.paid ? 'paid' : 'approved', list: pick.map(d => [d.code, d.due]) }); if (b.paid) after(async () => { for (const d of pick) { const k = s.creators.get(d.code); if (!k || (k.demo && ![...s.subs.values()].some(x => x.code === k.code))) continue; const l = langOfCreator(k), m = fill('paid', l, { name: k.name, eur: eur(d.due, l), app: `${req.nextUrl.origin}/app` }); await notify(x => x.code === k.code, () => ({ title: m.subject, body: m.body.split('\n').filter(Boolean)[1] ?? '', url: '/app/wallet' })); if (!k.demo && k.email) await send(k.email, 'paid', l, { name: k.name, eur: eur(d.due, l), app: `${req.nextUrl.origin}/app` }, k.code); } }); return ok({ n: pick.length }); }
     case 'collab': {
       const song = songsNow(s).find(x => x.id === b.song); if (!song || !PLANS.includes(b.plan)) return no('Pick a song and a plan first.'); const asked = [...new Set((Array.isArray(b.codes) ? b.codes : []).map((x: unknown) => text(x, 12)))].filter(k => { const c1 = s.creators.get(k as string); return c1?.status === 'approved' && openIn(song, c1.cc); }).slice(0, 60) as string[]; if (!asked.length) return no('Pick at least one creator.');
@@ -137,13 +128,14 @@ export async function POST(req: NextRequest) {
       const k = s.tracks.get(text(b.id, 20)), step = int(b.step, 1, 5); if (!k) return no('Unknown song.'); if (k.split.some(p => !p.ok)) return no(`${k.split.find(p => !p.ok)!.name} has not said yes to the split yet.`);
       await write('trackstep', { id: k.id, step }); const song = { id: k.id, step, fits: k.sure }, asked = match([...s.creators.values()], song, step === 1 ? rulesNow(s).seats : 60).list.map(x => x.code), info = songOf(s, k.id)!;
       if (step === 1 && asked.length) await write('collab', { id: newId(6), song: k.id, plan: 'first', eur: rulesNow(s).test, secs: 3600, asked });
+      const chief = s.artists.get(k.by), up = (chief?.lang === 'ro' ? 'ro' : 'en') as Lang; if (chief?.email && !chief.left) after(() => send(chief.email!, 'songup', up, { name: chief.name, title: k.title, step: artistWords(up).step[step - 1], eur: eur(STEPS[step - 1].budget, up), app: `${req.nextUrl.origin}/artist` }, chief.id));
       after(() => notify(y => !!y.code && (step === 1 ? asked.includes(y.code) : openIn(song, s.creators.get(y.code)?.cc ?? '')), () => ({ title: `${info.title}, ${info.artist}`, body: step === 1 ? 'New song. You are one of the first ten.' : `Open in ${STEPS[step - 1].name}`, url: '/app/songs', tag: 'song' }))); return ok({ asked: asked.length });
     }
     case 'costs': { const now = costsNow(s); await write('conf', { costs: Object.fromEntries(Object.keys(now).map(x => [x, Number.isFinite(+b.costs?.[x]) ? Math.min(1e6, Math.max(0, +b.costs[x])) : now[x as 'people']])) }); return ok(); }
     case 'nudge': {
-      const path = (['creator', 'clipper', 'artist'].includes(b.path) ? b.path : 'creator') as PathId, ids = new Set((Array.isArray(b.ids) ? b.ids : []).map(String)), list = spots(s, path, false, Date.now()).filter(x => ids.has(x.id)).slice(0, 60); if (!list.length) return no('Nobody to write to.');
+      const path = (['creator', 'artist'].includes(b.path) ? b.path : 'creator') as PathId, ids = new Set((Array.isArray(b.ids) ? b.ids : []).map(String)), list = spots(s, path, false, Date.now()).filter(x => ids.has(x.id)).slice(0, 60); if (!list.length) return no('Nobody to write to.');
       for (const x of list) await write('nudge', { code: x.id });
-      after(async () => { for (const x of list) { const k = path === 'artist' ? undefined : s.creators.get(x.code), l = langOfCreator(k), v = { name: k?.name ?? x.name, link: `${req.nextUrl.origin}/c/${x.code}`, hook: adText(l, x.at >= 3 ? 'price' : 'trip').hook }, flow = x.at >= 3 ? 'again' as const : 'first' as const, m = fill(flow, l, v); if (!k) continue; await notify(y => y.code === k.code, () => ({ title: m.subject, body: m.body.split('\n').filter(Boolean)[0] ?? '', url: k.demo ? `/app?as=${k.code}` : '/app', tag: 'nudge' })); if (!k.demo && k.email) await send(k.email, flow, l, v, k.code); } }); return ok({ n: list.length });
+      after(async () => { for (const x of list) { const k = path === 'artist' ? undefined : s.creators.get(x.code), l = langOfCreator(k), v = { name: k?.name ?? x.name, link: `${req.nextUrl.origin}/c/${x.code}`, hook: lineIn(l, x.at >= 3 ? 'price' : 'trip').hook }, flow = x.at >= 3 ? 'again' as const : 'first' as const, m = fill(flow, l, v); if (!k) continue; await notify(y => y.code === k.code, () => ({ title: m.subject, body: m.body.split('\n').filter(Boolean)[0] ?? '', url: k.demo ? `/app?as=${k.code}` : '/app', tag: 'nudge' })); if (!k.demo && k.email) await send(k.email, flow, l, v, k.code); } }); return ok({ n: list.length });
     }
     case 'songstop': if (!s.tracks.has(b.id)) return no('Unknown song.'); await write('trackstop', { id: b.id, why: text(b.why, 120) || 'Stopped by the team' }); return ok();
     case 'songcount': if (!s.tracks.has(b.id)) return no('Unknown song.'); await write('songcount', { id: b.id, videos: int(b.videos, 0, 1e8) }); return ok();
@@ -163,7 +155,7 @@ export async function POST(req: NextRequest) {
     case 'sim': await write('sim', { on: !!b.on }); return ok();
     case 'idea': if (!s.ideas.some(i => i.id === b.id)) return no('Unknown idea.'); await write('idea', { id: b.id, ok: !!b.ok, title: text(b.title, 70) }); return ok();
     case 'status': if (!s.creators.has(b.code)) return no('Unknown creator.'); await write('status', { code: b.code, status: ['approved', 'check', 'paused'].includes(b.status) ? b.status : 'check' }); return ok();
-    case 'pay': { const p = s.posts.find(x => x.id === text(b.id, 12)); if (!p) return no('Unknown post.'); const k = p.song ? songsNow(s).find(x => x.id === p.song) : undefined; await write('pay', { id: p.id, eur: p.song ? (k?.perVideo ? rulesNow(s).test : Math.min(150, Math.round(((p.views / 1000) * (k?.price ?? 0)) * 100) / 100)) : undefined }); return ok(); }
+    case 'pay': { const p = s.posts.find(x => x.id === text(b.id, 12)); if (!p?.song) return no('Only videos with a song are paid by the view.'); const k = p.song ? songsNow(s).find(x => x.id === p.song) : undefined; await write('pay', { id: p.id, eur: p.song ? (k?.perVideo ? rulesNow(s).test : Math.min(150, Math.round(((p.views / 1000) * (k?.price ?? 0)) * 100) / 100)) : undefined }); return ok(); }
     case 'test': {
       const k = s.creators.get(text(b.code, 12)) ?? s.creators.get('LENA-7K')!, ev = EVENTS[0], qty = int(b.qty ?? 1, 1, 4);
       const id = newId(8); await write('sale', { id, code: k.code, ev: ev.id, qty, eur: qty * ev.eur, cc: k.cc, city: CITIES[k.city].name, via: 'test button' }); after(() => soldNote(id)); return ok({ code: k.code });

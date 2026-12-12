@@ -1,5 +1,5 @@
 // Every number has a source. Taps and tickets arrive by themselves; once a night this file asks the others and decides what happened with every song.
-import { adText } from './ads.ts';
+import { lineIn } from './lines.ts';
 import { songCard, type Track } from './label.ts';
 import { send } from './mail.ts';
 import { langOfCreator, notify } from './push.ts';
@@ -63,9 +63,9 @@ export async function night(origin: string, now = Date.now()): Promise<Night> {
 
   // Somebody who joined and got stuck hears the next step in their own language, at most once a week.
   for (const c of [...s.creators.values()].filter(x => !x.demo && !x.left && x.status === 'approved').slice(0, 300)) {
-    const p = spotOf(s, c, 'creator', now), stop = PATH.creator.stops[p.at]; if (!stop.days || now - p.since < stop.days * DAY || now - (s.nudges.get(c.code) ?? 0) < 7 * DAY) continue;
+    const p = spotOf(s, c, now), stop = PATH.creator.stops[p.at]; if (!stop.days || now - p.since < stop.days * DAY || now - (s.nudges.get(c.code) ?? 0) < 7 * DAY) continue;
     const l = langOfCreator(c), flow = p.at >= 3 ? 'again' as const : 'first' as const; await write('nudge', { code: c.code });
-    if (c.email) await send(c.email, flow, l, { name: c.name, link: `${origin}/c/${c.code}`, hook: adText(l, p.at >= 3 ? 'price' : 'trip').hook }, c.code); out.wrote++;
+    if (c.email) await send(c.email, flow, l, { name: c.name, link: `${origin}/c/${c.code}`, hook: lineIn(l, p.at >= 3 ? 'price' : 'trip').hook }, c.code); out.wrote++;
   }
 
   await write('night', out); const title = (ids: string[]) => ids.map(id => s.tracks.get(id)?.title).join(', ');

@@ -2,10 +2,13 @@
 import { generateVAPIDKeys, sendNotification, type PushSubscription } from 'web-push';
 import { eventById, levelFor } from './brand.ts';
 import { inEurope, langOf, type Lang } from './geo.ts';
+import { lineIn, hookOf } from './lines.ts';
+import { tickets } from './app-words.ts';
 import { fill } from './flows.ts';
 import { eur } from './i18n.ts';
 import { news } from './news.ts';
 import { send } from './mail.ts';
+import type { Rec } from './recs.ts';
 import { sync, write, type Sale, type Sub } from './store.ts';
 import type { Creator } from './seed.ts';
 
@@ -21,6 +24,14 @@ export async function soldNote(id: string) {
   const s = await sync(), x: Sale | undefined = [...s.sales].reverse().find(y => y.id === id), c = x && s.creators.get(x.code); if (!x || !c || x.self) return; const lang = langOfCreator(c), lv = levelFor(c.tickets), up = lv.n > levelFor(c.tickets - x.qty).n, url = c.demo ? `/app?as=${c.code}` : '/app';
   await notify(y => y.code === c.code, () => { const m = fill('sale', lang, { qty: String(x.qty), event: eventById(x.ev).name, eur: eur(x.paid ?? 0, lang), name: c.name }); return { title: m.subject, body: m.body, url, tag: x.id }; });
   if (up) { await notify(y => y.code === c.code, () => { const m = fill('level', lang, { level: lv.name, pct: String(lv.pct), name: c.name }); return { title: m.subject, body: m.body, url, tag: 'level' }; }); await notify(y => !!y.team, () => ({ title: `${c.name} is now ${lv.name}`, body: `${c.sold} tickets sold.`, url: `/hq/creators?creator=${c.code}` })); }
+}
+/** One idea, everybody in their own language: the creators the AI picked, and the one who had it. */
+export async function recNote(r: Omit<Rec, 'at'>, origin: string) {
+  const s = await sync(), h = hookOf(r.format), own = s.lines.get(r.video), app = `${origin}/app`, words = (c: Creator) => { const l = langOfCreator(c), hook = lineIn(l, h, own).hook; return { l, hook, v: { name: c.name, hook, owner: r.name, tickets: tickets(l, r.sold), app } }; };
+  await notify(x => !!x.code && r.codes.includes(x.code), (_, c) => { if (!c) return null; const w = words(c); return { title: fill('idea', w.l, w.v).subject, body: w.hook, url: c.demo ? `/app?as=${c.code}` : '/app', tag: 'idea' }; });
+  for (const code of r.codes) { const c = s.creators.get(code); if (c && !c.demo && c.email) { const w = words(c); await send(c.email, 'idea', w.l, w.v, c.code); } }
+  const o = s.creators.get(r.code); if (!o) return; const l = langOfCreator(o), v = { name: o.name, hook: r.hook, n: String(r.codes.length), m: String(new Set(r.codes.map(k => s.creators.get(k)?.cc)).size), app }, m = fill('won', l, v);
+  await notify(x => x.code === o.code, () => ({ title: m.subject, body: m.body.split('\n\n')[1].replace(/\s*[^.!?]*\{?https?:.*$/, ''), url: o.demo ? `/app?as=${o.code}` : '/app', tag: 'won' })); if (!o.demo && o.email) await send(o.email, 'won', l, v, o.code);
 }
 export const inScope = (c: Creator, scope: string) => scope === 'World' || (scope === 'Europe' ? inEurope(c.cc) : c.cc === scope);
 export async function dropNote(d: { ev: string; scope: string; title: string; text: string; kind?: string; words?: Record<string, [string, string]> }, origin: string) {

@@ -22,7 +22,7 @@ export function Home() {
   if (!d) return <><Err text={error} /><Wait h={620} /></>;
   const series = [{ id: 'bp', name: 'Beach, Please!', color: INK.bp }, { id: 'nb', name: 'NIBIRU', color: INK.nb }].filter(s => !world || s.id === world), T = d.todo;
   const todo = [
-    { n: T.due, name: 'people to write to', at: 'outreach', icon: 'send' }, { n: T.won, name: 'winning videos to ask for', at: 'winners', icon: 'trophy' }, { n: T.ready, name: 'videos ready for ads', at: 'winners', icon: 'ad' }, { n: T.check, name: 'sign-ups to check', at: 'creators', icon: 'users' }, { n: T.payEur, name: `owed to ${n0(T.pay)} creators`, at: 'money', icon: 'wallet', eur: true },
+    { n: T.due, name: 'people to write to', at: 'outreach', icon: 'send' }, { n: T.won, name: 'winners to recommend', at: 'winners', icon: 'trophy' }, { n: T.versions, name: 'versions beat the original', at: 'winners', icon: 'film' }, { n: T.check, name: 'sign-ups to check', at: 'creators', icon: 'users' }, { n: T.payEur, name: `owed to ${n0(T.pay)} creators`, at: 'money', icon: 'wallet', eur: true },
   ].filter(x => x.n > 0);
   return (
     <>

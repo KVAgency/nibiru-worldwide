@@ -4,22 +4,22 @@ import { Count, Copy, Film, Flag, Icon, ago } from '@/components/ui';
 import { Pass } from '@/components/pass';
 import { toast } from '@/components/hq/bits';
 import { Disc, TONE } from '@/components/hq/content';
-import { AD, eventById, levelFor, nextLevel } from '@/lib/brand';
+import { hookOf, recText } from '@/lib/lines';
+import { IDEA, eventById, levelFor, nextLevel } from '@/lib/brand';
 import { countryName } from '@/lib/geo';
 import { EVENT_MEDIA, cover, photo } from '@/lib/media';
-import { tickets } from '@/lib/app-words';
+import { shots, tickets } from '@/lib/app-words';
 import { dates, kit, num } from '@/lib/i18n';
-import { passWords } from '@/lib/site';
-import { save, storyCard } from '@/lib/render';
+import { passWords, site } from '@/lib/site';
 import { MissionCard } from './rest';
 import { useMe } from './shell';
 
 export function Home() {
-  const { d, lang, t, e, go, make } = useMe(), m = d.me, lv = levelFor(m.tickets), nx = nextLevel(m.tickets), media = EVENT_MEDIA[m.ev], p = nx ? (m.tickets - lv.at) / (nx.at - lv.at) : 1, perks = passWords(lang)[3], task = d.missions.find((x: any) => !x.done);
+  const { d, lang, t, e, make, origin } = useMe(), m = d.me, lv = levelFor(m.tickets), nx = nextLevel(m.tickets), media = EVENT_MEDIA[m.ev], p = nx ? (m.tickets - lv.at) / (nx.at - lv.at) : 1, perks = passWords(lang)[3], task = d.missions.find((x: any) => !x.done);
   return (
     <div className="space-y-5 md:space-y-6">
       {m.status === 'check' && <p className="rounded-2xl bg-warn/15 px-5 py-3.5 text-[15.500px] text-[#ffcb6b]">{t('waiting')}</p>}
-      {d.won.filter((w: any) => w.status === 'asked').map((w: any) => <Won key={w.id} w={w} />)}
+      {d.ideas.length > 0 && d.now - d.ideas[0].at < 864e5 && <Idea />}
       {d.collab && !d.collab.said && <Together />}
       <section className="relative isolate overflow-hidden rounded-[30px]">
         {media.v ? <Film src={media.v} className="absolute inset-0 -z-20 size-full" /> : <img src={photo(media.p)} alt="" className="zoom absolute inset-0 -z-20 size-full object-cover" />}<i className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/.45),rgb(0_0_0/.88))] md:bg-[linear-gradient(90deg,rgb(0_0_0/.35),rgb(0_0_0/.78)_55%)]" />
@@ -27,10 +27,11 @@ export function Home() {
           <div><p className="text-[16px] text-white/75">{t('earned')}</p><p className="big text-[clamp(4rem,9.5vw,7.6rem)] leading-[0.92] text-a"><Count n={m.earned} f={x => e(Math.round(x * 100) / 100)} /></p>
             <dl className="mt-4 flex gap-9">{([[m.sold, t('tickets')], [m.clicks, t('clicks')]] as const).map(([v, k]) => <div key={k}><dd className="text-[26px] font-semibold leading-tight"><Count n={v} f={x => num(x, lang)} /></dd><dt className="text-[15px] text-white/75">{k}</dt></div>)}</dl>
             <div className="mt-7"><div className="flex items-end justify-between gap-4 text-[15.500px]"><b className="font-semibold">{lv.name}, {lv.pct}%</b>{nx && <span className="text-right text-white/85">{t('tonext', { level: nx.name, x: tickets(lang, nx.at - m.tickets) })}</span>}</div><div className="mt-2.5 h-3 overflow-hidden rounded-full bg-white/15"><i className="block h-full rounded-full bg-a transition-[width] duration-1000" style={{ width: `${Math.max(3, p * 100)}%` }} /></div>{nx && <p className="mt-2.5 text-[14.500px] text-white/75">{nx.pct}%. {perks[nx.n - 1]}</p>}</div>
-            <div className="mt-7 flex flex-wrap gap-3"><button type="button" className="btn flex-1 md:flex-none" onClick={() => make()}><Icon n="plus" s={19} />{t('newlink')}</button><button type="button" className="btn ghost flex-1 md:flex-none" onClick={() => go('library')}><Icon n="film" s={19} />{t('makevid')}</button></div>
+            <div className="mt-7 flex flex-wrap gap-3"><button type="button" className="btn flex-1 md:flex-none" onClick={() => make()}><Icon n="plus" s={19} />{t('newlink')}</button><Copy text={`${origin}/c/${m.code}`} label={<><Icon n="link" s={19} />{t('mylink')}</>} done={t('copied')} className="btn ghost flex-1 md:flex-none" /></div>
           </div></div>
       </section>
-      {d.won.filter((w: any) => w.status !== 'asked').map((w: any) => <Won key={w.id} w={w} />)}
+      {d.ideas.length > 0 && d.now - d.ideas[0].at >= 864e5 && <Idea />}
+      {d.mine.filter((x: any) => x.filmed > 0 || !x.done).slice(0, 1).map((x: any) => <Mine key={x.id} x={x} />)}
       {d.collab?.said && <Together />}
       {d.drop && <Drop />}
       {d.mails.slice(0, 2).map((x: any) => <section key={x.id} className="panel flex items-start gap-4 p-5"><span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/[.08]"><Icon n="mail" /></span><div><h2 className="text-[14.500px] text-soft">{t('team')}, {ago(x.at, d.now)}</h2><p className="mt-0.5 text-[17px] leading-snug">{x.body}</p></div></section>)}
@@ -42,16 +43,26 @@ export function Home() {
     </div>
   );
 }
-/** The team found a winner. One tap gives the ad rights; the creator watches their own ad earn. */
-function Won({ w }: { w: any }) {
-  const { d, lang, t, e, act, reload, origin } = useMe(), [busy, setBusy] = useState(false), say = async (yes: boolean) => { setBusy(true); const r = await act('answer', { id: w.id, yes }); setBusy(false); if (r.error) toast(r.error, true); else reload(); };
-  const card = async () => save(await storyCard({ big: t('won'), top: d.me.name, line: w.hook, code: d.me.code, link: `${origin.replace(/^https?:\/\//, '')}/c/${d.me.code}`, pic: cover(w.media), accent: '#14ff2c' }), 'my-video-won.png');
+/** A video that sells somewhere else, picked for this creator: the first line in their language, three shots, one button. */
+function Idea() {
+  const { d, lang, t, make } = useMe(), [i, set] = useState(0), x = d.ideas[i % d.ideas.length], w = recText(lang), v = x.media;
   return (
-    <section className="pop relative isolate overflow-hidden rounded-[30px] bg-[#08110a] shadow-[inset_0_0_0_1.500px_rgb(var(--aglow)/.5),0_0_90px_-30px_rgb(var(--aglow)/.6)]"><div className="grid gap-x-9 gap-y-6 p-5 md:grid-cols-[168px_minmax(0,1fr)] md:p-7"><div className="relative mx-auto aspect-[9/14] w-[150px] overflow-hidden rounded-[20px] md:w-full">{w.media.v ? <Film src={w.media.v} className="absolute inset-0 size-full" /> : <img src={photo(w.media.p)} alt="" className="zoom absolute inset-0 size-full object-cover" />}<span className="absolute left-3 top-3 rounded-full bg-a px-3 text-[16px] font-bold text-on">{w.times.toFixed(1)}×</span><b className="absolute inset-x-3 bottom-3 text-[14px] font-semibold leading-tight [text-shadow:0_1px_8px_#000]">{w.hook}</b></div>
-      <div className="self-center text-center md:text-left"><h2 className="big text-[clamp(2.6rem,5.4vw,4.2rem)]">{w.ad && !w.ad.stopped ? t('running', { n: w.ad.langs }) : t('won')}</h2>
-        {w.status === 'asked' ? <><p className="mt-4 max-w-[36rem] text-[18px] leading-relaxed">{t('wond', { fee: AD.fee, pct: AD.pct })}</p><div className="mt-6 flex flex-wrap justify-center gap-3 md:justify-start"><button type="button" className="btn !min-h-[56px] !px-9 !text-[18px]" disabled={busy} onClick={() => say(true)}>{t('yesrun')}</button><button type="button" className="btn ghost !min-h-[56px]" disabled={busy} onClick={() => say(false)}>{t('nothx')}</button></div></>
-          : w.ad ? <><dl className="mt-5 flex flex-wrap justify-center gap-x-10 gap-y-4 md:justify-start">{([[<Count key="a" n={w.ad.creator} f={x => e(Math.round(x))} />, t('earned')], [<Count key="b" n={w.ad.tickets} />, t('tickets')], [<Count key="c" n={w.ad.seen} f={x => num(x, lang)} />, t('ads')]] as [React.ReactNode, string][]).map(([v, k]) => <div key={k}><dd className="big text-[42px] text-a">{v}</dd><dt className="mt-1 text-[15px] text-white/75">{k}</dt></div>)}</dl><button type="button" className="btn ghost s mt-6" onClick={card}><Icon n="down" s={17} />{t('story')}</button></>
-            : <><p className="mt-4 text-[18px]">{t('thanksad')}</p><button type="button" className="btn ghost s mt-5" onClick={card}><Icon n="down" s={17} />{t('story')}</button></>}</div></div></section>
+    <section data-world={eventById(x.ev).world} className="pop relative isolate overflow-hidden rounded-[30px] bg-[#070b08] shadow-[inset_0_0_0_1.5px_rgb(var(--aglow)/.45)]"><img src={cover(v, true)} alt="" className="absolute inset-0 -z-20 size-full scale-110 object-cover opacity-45 blur-2xl" /><i className="absolute inset-0 -z-10 bg-black/60" />
+      <div className="grid grid-cols-1 items-center gap-x-10 gap-y-6 p-5 md:grid-cols-[236px_minmax(0,1fr)] md:p-8">
+        <div key={x.id} className="pop relative mx-auto aspect-[9/15] w-[min(58vw,220px)] overflow-hidden rounded-[30px] border-[6px] border-[#17181c] bg-black shadow-[0_30px_80px_-20px_#000,0_0_0_1px_rgb(255_255_255/.16)] md:w-full">{v.v ? <Film src={v.v} className="absolute inset-0 size-full" /> : <img src={photo(v.p)} alt="" className="zoom absolute inset-0 size-full object-cover" />}<i className="absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/.45),transparent_32%,transparent_55%,rgb(0_0_0/.85))]" /><p className="absolute inset-x-4 top-[30%] text-center text-[20px] font-extrabold leading-[1.12] [text-shadow:0_2px_14px_#000,0_0_3px_#000]">{x.hook}</p><p className="absolute inset-x-4 bottom-4 flex items-baseline justify-between text-[13.5px] font-semibold"><Flag cc={x.cc} w={22} /><span className="tab text-a">{w.sold}: {num(x.sold, lang)}</span></p></div>
+        <div><p className="tag good !h-8 !px-3.5 !text-[15px]">{w.rec}</p><h2 className="mt-4 text-[clamp(1.6rem,3.2vw,2.3rem)] font-semibold leading-[1.12] tracking-tight">{t('sellsit', { name: x.owner, x: tickets(lang, x.sold) })}</h2><p className="mt-2 text-[17px] text-white/75">{x.why.k === 'sells' ? t('whysells', { x: x.why.x }) : t('whysame')}</p>
+          <ol className="mt-6 grid gap-2.5">{shots(lang, hookOf(x.format)).map((s, k) => <li key={k} className="flex items-center gap-4 text-[17px]"><span className="big grid size-9 shrink-0 place-items-center rounded-full bg-white/[.12] text-[18px]">{k + 1}</span>{s}</li>)}</ol>
+          <div className="mt-7 flex flex-wrap gap-3"><button type="button" className="btn !min-h-[56px] flex-1 !px-9 !text-[18px] md:flex-none" onClick={() => make({ to: x.ev, format: x.format, title: x.hook, from: x.id })}><Icon n="play" s={17} />{w.mine}</button>{d.ideas.length > 1 && <button type="button" className="btn ghost !min-h-[56px]" onClick={() => set(i + 1)}>{t('another')}</button>}</div></div></div></section>
+  );
+}
+/** This creator's own video went to others. Their versions, and what the idea earns. */
+function Mine({ x }: { x: any }) {
+  const { lang, t, e } = useMe();
+  return (
+    <section className="panel overflow-hidden"><div className="grid grid-cols-1 gap-x-10 gap-y-6 p-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:p-8">
+      <div><h2 className="big text-[clamp(2.2rem,4.4vw,3.4rem)]">{site(lang).w4}</h2><p className="mt-3 text-[17px] text-soft">{t('ideapct', { pct: IDEA.pct })}</p>
+        <dl className="mt-6 flex flex-wrap gap-x-9 gap-y-4">{([[<Count key="a" n={x.idea} f={y => e(Math.round(y))} />, t('earned')], [<Count key="b" n={x.tickets} f={y => num(y, lang)} />, t('tickets')], [`${x.filmed}/${x.asked}`, t('filmed')]] as [React.ReactNode, string][]).map(([v, k], i) => <div key={k}><dd className={`big text-[44px] ${i ? '' : 'text-a'}`}>{v}</dd><dt className="mt-1 text-[15px] text-soft">{k}</dt></div>)}</dl></div>
+      <div className="rows">{x.top.map((v: any) => <div key={v.code} className="flex items-center gap-4 py-3"><Flag cc={v.cc} w={30} /><span className="min-w-0 flex-1"><b className="block truncate text-[16px] font-semibold">{v.line}</b><span className="block truncate text-[14px] text-soft">{v.name}, {v.city}</span></span><b className="tab text-[20px] font-semibold">{v.tickets}</b></div>)}</div></div></section>
   );
 }
 /** An artist asks this creator. Yes puts them in, no takes the card away. */

@@ -30,8 +30,7 @@ export const LEVELS = [
   { n: 5, name: 'Brand Ambassador', at: 500, pct: 12, perk: 'Travel, Ultra VIP and your own campaign' },
 ];
 export const INVITE = { after: 3, tickets: 5, eur: 10 };            // one step only, paid on real sales
-export const CLIP = { eurPer1000: 1, min: 4, cap: 200, countDays: 7, checkDays: 3, keep: 80, share: 20 };
-export const AD = { fee: 100, pct: 2 };                                // draft: when a creator's video runs as an ad
+export const IDEA = { pct: 1 };                                       // draft: for the creator whose idea another creator films
 export const ACCENT: Record<World, string> = { bp: '#14ff2c', nb: '#ff9fdb', gr: '#8fd6ff' };
 export const CITY_GOAL = 10;
 export const REF_DAYS = 30;
@@ -44,10 +43,6 @@ export function commission(before: number, qty: number, eurEach: number) {
   for (let i = 0; i < qty; i++) sum += (eurEach * levelFor(before + i).pct) / 100;
   return Math.round(sum * 100) / 100;
 }
-export const clipPay = (views: number) => {
-  const eur = Math.min(CLIP.cap, (views / 1000) * CLIP.eurPer1000);
-  return eur < CLIP.min ? 0 : Math.round(eur * 100) / 100;
-};
 export const NICHES = ['hip-hop', 'travel', 'lifestyle', 'k-pop', 'electronic', 'rock', 'retro', 'comedy', 'dance'];
 export const PLATFORMS = ['TikTok', 'Instagram', 'YouTube'] as const;
 // What a video is about. The AI learns which of these sells in which country.

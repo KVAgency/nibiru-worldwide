@@ -8,7 +8,7 @@ import { Hq, Level, Switch, Toasts, Wait, toast, type Ctx } from './bits';
 const load = (f: () => Promise<any>, name: string) => dynamic(() => f().then(m => m[name]), { ssr: false, loading: () => <Wait h={520} /> });
 const VIEW: Record<string, React.ComponentType> = {
   home: load(() => import('./home'), 'Home'), creators: load(() => import('./creators'), 'Creators'), outreach: load(() => import('./outreach'), 'Outreach'), winners: load(() => import('./winners'), 'Winners'),
-  campaigns: load(() => import('./campaigns'), 'Campaigns'), missions: load(() => import('./content'), 'Missions'), library: load(() => import('./content'), 'Library'), songs: load(() => import('./label'), 'Label'), numbers: load(() => import('./numbers'), 'Numbers'), start: load(() => import('./start'), 'Start'), artists: load(() => import('./artists'), 'Artists'),
+  campaigns: load(() => import('./campaigns'), 'Campaigns'), missions: load(() => import('./content'), 'Missions'), songs: load(() => import('./label'), 'Label'), numbers: load(() => import('./numbers'), 'Numbers'), start: load(() => import('./start'), 'Start'), artists: load(() => import('./artists'), 'Artists'),
   links: load(() => import('./growth'), 'Links'), emails: load(() => import('./growth'), 'Emails'), insights: load(() => import('./growth'), 'Insights'), money: load(() => import('./money'), 'Money'), settings: load(() => import('./settings'), 'Settings'),
 };
 const Person = load(() => import('./creators'), 'Person') as React.ComponentType<{ code: string; onClose: () => void }>;
@@ -16,7 +16,7 @@ type Item = { id: string; name: string; icon: string; badge?: string };
 const NAV: Item[][] = [
   [{ id: 'home', name: 'Overview', icon: 'globe' }, { id: 'numbers', name: 'Numbers', icon: 'percent' }],
   [{ id: 'creators', name: 'Creators', icon: 'users', badge: 'check' }, { id: 'start', name: 'Onboarding', icon: 'door' }, { id: 'outreach', name: 'Outreach', icon: 'send', badge: 'due' }, { id: 'campaigns', name: 'Campaigns', icon: 'bolt' }],
-  [{ id: 'winners', name: 'Winners', icon: 'trophy', badge: 'won' }, { id: 'library', name: 'Library', icon: 'film' }, { id: 'missions', name: 'Missions', icon: 'flag', badge: 'ideas' }, { id: 'songs', name: 'Songs', icon: 'music' }, { id: 'artists', name: 'Artists', icon: 'mic' }],
+  [{ id: 'winners', name: 'Winners', icon: 'trophy', badge: 'won' }, { id: 'missions', name: 'Missions', icon: 'flag', badge: 'ideas' }, { id: 'songs', name: 'Songs', icon: 'music' }, { id: 'artists', name: 'Artists', icon: 'mic' }],
   [{ id: 'links', name: 'Links and funnel', icon: 'link' }, { id: 'emails', name: 'Emails', icon: 'mail' }, { id: 'insights', name: 'Insights', icon: 'chart' }, { id: 'money', name: 'Money', icon: 'wallet', badge: 'pay' }, { id: 'settings', name: 'Settings', icon: 'gear' }],
 ];
 const ALL = NAV.flat();
