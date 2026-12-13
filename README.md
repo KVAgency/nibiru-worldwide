@@ -47,7 +47,7 @@ npm run dev
 Opens on http://localhost:3400. Everything works without keys: the ledger is then a file in `.data/`. The optional settings are explained in `.env.example`.
 
 ```
-npm test          32 tests for the quiz, levels, money, matching, winners, recommendations, songs, artists, margins and names
+npm test          33 tests for the quiz, levels, money, matching, winners, recommendations, songs, artists, margins and names
 npm run build
 ```
 
@@ -73,9 +73,9 @@ Pictures, films, flags and type: see [docs/CREDITS.md](docs/CREDITS.md).
 
 ## AI
 
-- **Built with:** Claude Code (Claude Opus 5.5). It wrote the code, the interface texts and the translations from our product decisions, and tested the result in a browser. The idea, the rules, the rates, the campaign logic and the choices are ours.
+- **Built with:** Claude Code (Claude Opus 5.5). It wrote the code, the interface texts and the translations from our product decisions, and tested the result in a browser. The idea, the rules, the rates, the campaign logic and the choices are ours: we run two businesses, KV Agency and Esquina Archive, and brought the marketing and the direction. The chat is part of our hand-in.
 - **Inside the product:** the Claude API (`claude-opus-5-5`) writes the first line of a winning idea in 17 languages, reviews a creator's video, turns team news into nine languages and proposes missions. A person approves everything before it goes out. Without a key, prepared texts are used.
 - **What Claude receives:** kinds of video, countries, numbers. Never a name, an email or a username.
 - No cloned voices and no generated faces.
 
-All work was done at the event, from Saturday 12 December 2026, 10:00.
+All code was written at the event, on 12 and 13 December 2026. The idea and the plan were prepared before.
