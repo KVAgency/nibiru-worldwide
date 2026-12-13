@@ -15,11 +15,11 @@ const face = new Map<string, Promise<HTMLImageElement>>(), photo = (u: string) =
 export const coords = (p: Place) => `${Math.abs(p.lat).toFixed(2)}° ${p.lat < 0 ? 'S' : 'N'}  ${Math.abs(p.lng).toFixed(2)}° ${p.lng < 0 ? 'W' : 'E'}`;
 
 /** `dark` is black ink for a coloured pass. `at` is the part of the canvas where the way has to fit: left, top, right, bottom, from 0 to 1. */
-export type Look = { dark?: boolean; accent: string; at?: [number, number, number, number]; pin?: string; names?: boolean; still?: boolean; /** City names in the language of the page. */ say?: (name: string) => string };
+export type Look = { dark?: boolean; accent: string; /** The colour of the map itself, three numbers: 255,214,140. */ land?: string; at?: [number, number, number, number]; pin?: string; names?: boolean; still?: boolean; /** City names in the language of the page. */ say?: (name: string) => string };
 const runs = new WeakMap<HTMLCanvasElement, number>();
-export async function routeMap(cv: HTMLCanvasElement, city: Place | undefined, { dark = false, accent, at = [0.17, 0.2, 0.83, 0.62], pin, names = true, still = false, say: called = x => x }: Look) {
+export async function routeMap(cv: HTMLCanvasElement, city: Place | undefined, { dark = false, accent, land = '255,255,255', at = [0.17, 0.2, 0.83, 0.62], pin, names = true, still = false, say: called = x => x }: Look) {
   const run = (runs.get(cv) ?? 0) + 1; runs.set(cv, run);
-  const W = cv.width, H = cv.height, from: Place = city ?? { lat: 49.5, lng: 8 }, a: [number, number] = [from.lng, from.lat], b: [number, number] = [BEACH.lng, BEACH.lat], km = geoDistance(a, b) * KM, u = W / 1200, ink = (o: number) => `rgba(${dark ? '0,0,0' : '255,255,255'},${o})`, mid = geoInterpolate(a, b)(0.5);
+  const W = cv.width, H = cv.height, from: Place = city ?? { lat: 49.5, lng: 8 }, a: [number, number] = [from.lng, from.lat], b: [number, number] = [BEACH.lng, BEACH.lat], km = geoDistance(a, b) * KM, u = W / 1200, ink = (o: number) => `rgba(${dark ? '0,0,0' : land},${o})`, mid = geoInterpolate(a, b)(0.5);
   const set = km < 520 ? 'near' : km < 4200 ? 'europe' : 'world', [geo, dots, img] = await Promise.all([shapes(set), towns(), pin ? photo(pin).catch(() => null) : null]), css = getComputedStyle(document.documentElement), type = css.getPropertyValue('--font-ui').trim() || 'sans-serif';
   if (runs.get(cv) !== run) return;
   // the way fits into its part of the canvas, and a short way still shows the coast around it

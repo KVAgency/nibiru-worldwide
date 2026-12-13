@@ -12,6 +12,8 @@ const W = {
   forlink: ['Which link is in this post?', 'Ce link are postarea?', 'Melyik link van ebben a posztban?', 'Кой линк е в този пост?', 'Welcher Link ist in dem Post?', 'Quale link c’è nel post?', 'Quel lien est dans ce post ?', '¿Qué enlace lleva este post?', 'Który link jest w tym poście?'],
   home: ['Home', 'Acasă', 'Kezdőlap', 'Начало', 'Start', 'Home', 'Accueil', 'Inicio', 'Start'],
   links: ['Links', 'Linkuri', 'Linkek', 'Линкове', 'Links', 'Link', 'Liens', 'Enlaces', 'Linki'],
+  bonus: ['Bonus', 'Bonus', 'Bónusz', 'Бонус', 'Bonus', 'Bonus', 'Bonus', 'Bonus', 'Bonus'],
+  fee: ['Fixed fee', 'Sumă fixă', 'Fix díj', 'Фиксирана сума', 'Festes Honorar', 'Compenso fisso', 'Montant fixe', 'Cantidad fija', 'Stała kwota'],
   missions: ['Missions', 'Misiuni', 'Küldetések', 'Мисии', 'Missionen', 'Missioni', 'Missions', 'Misiones', 'Misje'],
   lineup: ['Leaderboard', 'Clasament', 'Ranglista', 'Класация', 'Rangliste', 'Classifica', 'Classement', 'Clasificación', 'Ranking'],
   views: ['Views', 'Vizualizări', 'Megtekintések', 'Гледания', 'Aufrufe', 'Visualizzazioni', 'Vues', 'Visualizaciones', 'Wyświetlenia'],

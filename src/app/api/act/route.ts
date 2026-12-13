@@ -3,13 +3,15 @@ import { cookies } from 'next/headers';
 import { addressOf, readPost } from '@/lib/posts';
 import { latin, newCreator, newId, newPath, sync, write } from '@/lib/store';
 import { CITIES, LANGS, countryName } from '@/lib/geo';
-import { EVENTS, FORMATS, PHOTO, PLATFORMS, STAR, eventById, joinRuns, nowCode } from '@/lib/brand';
+import { EVENTS, FORMATS, PHOTO, PLATFORMS, STAR, eventById, joinRuns, nowCode, sizeOf } from '@/lib/brand';
 import { SHOPS, SHOP_IDS, STEPS, openIn, readStreams, rulesNow, shopOk, songOf, songVideos, songsNow, type Shop } from '@/lib/label';
 import { PLANS, collabText, match, type Plan } from '@/lib/collab';
 import { costsNow } from '@/lib/pnl';
 import { night } from '@/lib/sources';
 import { PATH, spots, type PathId } from '@/lib/steps';
-import { STAGES, dues, videos } from '@/lib/hq';
+import { STAGES, dues, toCheck, videos } from '@/lib/hq';
+import { RULES } from '@/lib/filter';
+import { how } from '@/lib/how';
 import { parseLeads } from '@/lib/leads';
 import { send, welcome } from '@/lib/mail';
 import { dropNote, langOfCreator, notify, recNote, soldNote, vapid } from '@/lib/push';
@@ -76,7 +78,7 @@ export async function POST(req: NextRequest) {
     await write('sub', { id: newId(10), code: b.team ? undefined : c!.code, team: b.team ? true : undefined, sub: { endpoint: end.slice(0, 600), keys: { auth: text(b.sub.keys.auth, 90), p256dh: text(b.sub.keys.p256dh, 180) } } }); return ok();
   }
   if (b.type === 'leave') { const own = await me(s); if (!own) return no('Sign in first.', 401); await forget(own.code); const r = ok(); for (const k of ['ww_me', 'ww_card']) r.cookies.set(k, '', { ...cookieOpts, maxAge: 0 }); return r; }
-  if (['link', 'post', 'mission', 'collabsay'].includes(b.type)) {
+  if (['link', 'post', 'mission', 'collabsay', 'agree'].includes(b.type)) {
     if (!c) return no('Join first, then try again.', 401);
     if (c.status === 'paused') return no('This account is paused. Write to the team.', 403);
     if (b.type === 'link') {
@@ -85,6 +87,7 @@ export async function POST(req: NextRequest) {
       const link = { slug, code: c.code, to: song ? 'song:' + song.id : eventById(b.to).id, platform: text(b.platform, 12) || 'TikTok', format: FORMATS.includes(b.format) ? b.format : FORMATS[0], title: text(b.title, 60) || (song ? song.title : 'New video'), from, path: '' }; link.path = newPath(s, c.code, link.title);
       await write('link', link); return ok({ link });
     }
+    if (b.type === 'agree') { if (c.demo) return ok(); const now = (await write('agree', { code: c.code, reuse: !!b.reuse })).creators.get(c.code), r = ok(); if (now) keepCard(r, now); return r; }
     if (b.type === 'post') {
       const a = addressOf(text(b.url, 300)); if (!a) return no('Paste a TikTok, Instagram or YouTube link.');
       if (s.posts.some(p => p.url === a.url)) return no('This post is already in the list.');
@@ -157,6 +160,11 @@ export async function POST(req: NextRequest) {
     case 'setpin': { const pin = text(b.pin, 40); if (process.env.HQ_PIN) return no('The PIN is set on the server.'); if (pin && pin.length < 4) return no('Use at least 4 characters.'); await write('conf', { pin: pin ? hashPin(pin) : '' }); const r = ok(); r.cookies.set('ww_hq', pin ? hashPin(pin) : '', cookieOpts); return r; }
     case 'sim': await write('sim', { on: !!b.on }); return ok();
     case 'idea': if (!s.ideas.some(i => i.id === b.id)) return no('Unknown idea.'); await write('idea', { id: b.id, ok: !!b.ok, title: text(b.title, 70) }); return ok();
+    case 'judge': {
+      const v = toCheck(s).find(x => x.id === text(b.id, 40)), why = RULES.find(r => r === b.why); if (!v) return no('Unknown video.'); if (!b.ok && !why) return no('Pick a reason first.'); const { ev: _e, state: _s, why: _w, checks: _c, ...seen } = v;
+      await write('judge', { id: v.id, ok: !!b.ok, why: b.ok ? undefined : why, v: v.url ? undefined : seen }); if (!b.ok) after(() => notify(x => x.code === v.code, (_, k) => { const w = how(langOfCreator(k)); return { title: `${w.off}: ${v.title}`, body: `${w.nos[RULES.indexOf(why!)]}. ${w.redo}`, url: k?.demo ? `/app/links?as=${k.code}` : '/app/links', tag: 'judge' }; })); return ok();
+    }
+    case 'fee': { const k = s.creators.get(text(b.code, 12)); if (!k || sizeOf(k.followers) !== 'big') return no('A fixed fee is for creators with 100,000 followers and more.'); await write('fee', { code: k.code, eur: int(b.eur, 0, 20000) }); return ok(); }
     case 'status': if (!s.creators.has(b.code)) return no('Unknown creator.'); await write('status', { code: b.code, status: ['approved', 'check', 'paused'].includes(b.status) ? b.status : 'check' }); return ok();
     case 'pay': { const p = s.posts.find(x => x.id === text(b.id, 12)); if (!p?.song) return no('Only videos with a song are paid by the view.'); const k = p.song ? songsNow(s).find(x => x.id === p.song) : undefined; await write('pay', { id: p.id, eur: p.song ? (k?.perVideo ? rulesNow(s).test : Math.min(150, Math.round(((p.views / 1000) * (k?.price ?? 0)) * 100) / 100)) : undefined }); return ok(); }
     case 'test': {

@@ -7,7 +7,8 @@ import { Pass } from '@/components/pass';
 import { Seg, Sheet, Switch, toast } from '@/components/hq/bits';
 import { Disc } from '@/components/hq/content';
 import { Courtesy, Player } from '@/components/song';
-import { ACCENT, CITY_GOAL, INVITE, PHOTO, WORLDS, levelFor, runsOf, type World } from '@/lib/brand';
+import { ACCENT, CITY_GOAL, INVITE, PHOTO, WORLDS, levelFor, runsOf, sizeOf, type World } from '@/lib/brand';
+import { how } from '@/lib/how';
 import { fitScore } from '@/lib/score';
 import { Score } from '@/components/score';
 import { MISSIONS } from '@/lib/content';
@@ -53,11 +54,12 @@ export function Friends() {
 }
 
 export function Wallet() {
-  const { d, t, e } = useMe(), m = d.money, rows = ([['tickets', m.by.tickets], ['ideas', m.by.ideas], ['songs', m.by.songs], ['friends', m.by.friends], ['missions', m.by.missions]] as const).filter(([, v]) => v > 0), max = Math.max(1, ...rows.map(r => r[1])), two = (x: number) => e(Math.round(x * 100) / 100);
+  const { d, t, e, lang } = useMe(), m = d.money, w = how(lang), rows = ([['tickets', m.by.tickets], ['bonus', m.by.bonus], ['fee', m.by.fee], ['ideas', m.by.ideas], ['songs', m.by.songs], ['friends', m.by.friends], ['missions', m.by.missions]] as const).filter(([, v]) => v > 0), max = Math.max(1, ...rows.map(r => r[1])), two = (x: number) => e(Math.round(x * 100) / 100);
   return (
     <div><Top id="wallet" />
       <section className="relative isolate overflow-hidden rounded-[30px] p-6 md:p-10"><img src={photo('galfire')} alt="" className="absolute inset-0 -z-20 size-full object-cover" /><i className="absolute inset-0 -z-10 bg-black/65" /><p className="text-[17px] text-white/80">{t('tobe')}</p><p className="big mt-1 text-[clamp(4rem,11vw,8.4rem)] leading-[0.92] text-a"><Count n={m.due} f={two} /></p>{m.ok && <span className="tag good mt-4 !h-8 !px-3.5 !text-[14.500px]">{t('approved')}</span>}<dl className="mt-7 flex gap-12">{([[m.earned, t('earned')], [m.paid, t('paid')]] as const).map(([v, k]) => <div key={k}><dd className="text-[25px] font-semibold"><Count n={v} f={two} /></dd><dt className="text-[15px] text-white/75">{k}</dt></div>)}</dl></section>
       <section className="panel mt-5 p-6"><div className="space-y-4">{rows.map(([k, v]) => <div key={k} className="grid grid-cols-[96px_1fr_auto] items-center gap-4 text-[16px] md:grid-cols-[130px_1fr_auto]"><span>{t(k)}</span><span className="h-3"><i className="block h-full rounded-r-[5px] bg-a transition-[width] duration-700" style={{ width: `${Math.max(1, (v / max) * 100)}%` }} /></span><b className="tab font-semibold">{two(v)}</b></div>)}</div></section>
+      <a href="/how" target="_blank" rel="noreferrer" className="panel mt-5 flex items-center justify-between gap-5 p-6 transition hover:bg-white/[.04]"><span><b className="block text-[17px] font-semibold">{w.pay}</b><span className="mt-1 block text-[15.5px] text-soft">{w.deals[['small', 'mid', 'big'].indexOf(sizeOf(d.me.followers))][0]}. {w.when}</span></span><Icon n="right" s={20} className="shrink-0 text-a" /></a>
     </div>
   );
 }

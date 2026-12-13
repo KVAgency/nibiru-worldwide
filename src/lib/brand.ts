@@ -41,9 +41,9 @@ export const eventFor = (niche: string) => EVENTS.find(e => e.niche === niche) ?
 export const eventById = (id?: string) => EVENTS.find(e => e.id === id) ?? EVENTS[0];
 
 // Tickets sold in a season and the share of each ticket. The organiser sets the final ones.
-/** One metal for each level, the same on every page: 0 is a pass that is not switched on yet, then black, bronze, silver, gold and chrome. */
-export const LEVEL_COLOR = ['#c3c9d1', '#eef0f3', '#d8b096', '#d3dbe6', '#e2cc98', '#f4f8ff'];
-export const METAL = ['#3a3f47', 'linear-gradient(135deg, #6a7079, #24272c 60%)', 'linear-gradient(135deg, #f0d3bd, #b98b6d 46%, #6d4b38)', 'linear-gradient(135deg, #fff, #aab3bf 46%, #666f7a)', 'linear-gradient(135deg, #fff2cf, #cdb06b 46%, #7f6631)', 'linear-gradient(135deg, #fff, #8d9cb3 30%, #f4f8ff 46%, #343c49 64%, #dfe9f8)'];
+/** One material for each level, the same on every page: 0 is a pass that is not switched on yet, then night green, copper, steel, gold and chrome. */
+export const LEVEL_COLOR = ['#c3c9d1', '#b6f5c2', '#ffb083', '#b9dcff', '#ffd766', '#f4f8ff'];
+export const METAL = ['#3a3f47', 'linear-gradient(135deg, #4f8a5e, #12271a 60%)', 'linear-gradient(135deg, #ffd9c2, #c8683a 46%, #6b2d13)', 'linear-gradient(135deg, #eff7ff, #86acd2 46%, #304b69)', 'linear-gradient(135deg, #fff3c4, #dda922 46%, #7a5200)', 'linear-gradient(135deg, #fff, #b9a3ff 22%, #9ad8ff 40%, #f4f8ff 52%, #3a4250 68%, #ffb0e0 86%, #fff)'];
 export const LEVELS = [
   { n: 1, name: 'Insider', at: 0, pct: 5, perk: 'Your link, your page, your first mission' },
   { n: 2, name: 'Performer', at: 25, pct: 7.5, perk: 'One festival pass' },
@@ -67,6 +67,14 @@ export function commission(before: number, qty: number, eurEach: number) {
   for (let i = 0; i < qty; i++) sum += (eurEach * levelFor(before + i).pct) / 100;
   return Math.round(sum * 100) / 100;
 }
+/** Three sizes, three ways to be paid. Draft: the organiser sets the final amounts. */
+export const SIZES = [{ id: 'small', from: 1000 }, { id: 'mid', from: 20000 }, { id: 'big', from: 100000 }] as const;
+export type Size = (typeof SIZES)[number]['id'];
+export const sizeOf = (followers: number): Size => (followers >= SIZES[2].from ? 'big' : followers >= SIZES[1].from ? 'mid' : 'small');
+/** The middle size gets this on top of the share, every time another 25 tickets are sold. The big ones agree on a fixed fee first. */
+export const BONUS = { every: 25, eur: 50 };
+export const bonusOf = (followers: number, sold: number) => (sizeOf(followers) === 'mid' ? Math.floor(sold / BONUS.every) * BONUS.eur : 0);
+export const PAY: Record<Size, string> = { small: 'A share of every ticket', mid: `A share, and €${BONUS.eur} for every ${BONUS.every} tickets`, big: 'A fixed fee and a share' };
 export const NICHES = ['hip-hop', 'travel', 'lifestyle', 'k-pop', 'electronic', 'rock', 'retro', 'comedy', 'dance'];
 export const PLATFORMS = ['TikTok', 'Instagram', 'YouTube'] as const;
 // What a video is about. The AI learns which of these sells in which country.

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Pool } from 'pg';
 import { CITIES, COUNTRIES, inEurope } from './geo.ts';
-import { CITY_GOAL, FORMATS, IDEA, INVITE, PAGE, STAR, commission, eventById, eventFor, levelFor, runsOf, type World } from './brand.ts';
+import { CITY_GOAL, FORMATS, IDEA, INVITE, PAGE, STAR, bonusOf, commission, eventById, eventFor, levelFor, runsOf, type World } from './brand.ts';
 import { IDEAS, MISSIONS, type Mission } from './content.ts';
 import { photo } from './media.ts';
 import { news } from './news.ts';
@@ -19,11 +19,12 @@ import { match, type Collab } from './collab.ts';
 import { applyLabel, seedLabel, songOf } from './label.ts';
 import { GAPS, type Lead } from './outreach.ts';
 import type { Stage } from './names.ts';
+import type { Judged } from './filter.ts';
 
 export type Row = { id: number; type: string; data: Record<string, any>; at: number };
 export type Sale = { id: string; code: string; link?: string; ev: string; qty: number; eur: number; cc: string; city: string; via: string; at: number; demo: boolean; self?: boolean; paid?: number; song?: string; idea?: string; ideaEur?: number };
 export type Link = { slug: string; code: string; to: string; platform: string; format: string; title: string; clicks: number; tickets: number; eur: number; at: number; demo?: boolean; from?: string; path: string };
-export type Post = { id: string; code: string; url: string; platform: string; title: string; thumb?: string; views: number; live: boolean; link?: string; song?: string; status: 'counting' | 'paid'; pay: number; at: number };
+export type Post = { id: string; code: string; url: string; platform: string; title: string; thumb?: string; views: number; live: boolean; link?: string; song?: string; status: 'counting' | 'paid'; pay: number; at: number; /** Why the team refused it. */ off?: string };
 export type Drop = { id: string; ev: string; kind?: string; words?: Record<string, [string, string]>; title: string; text: string; scope: string; at: number; secs: number; people: number; wave: number[]; curve: { posts: number[]; views: number[]; tickets: number[] }; cities: number; towns: number };
 export type Moment = { kind: 'join' | 'level' | 'post' | 'drop' | 'flag'; text: string; at: number; code?: string; city?: number; demo: boolean };
 export type Mail = { id: string; to: string; code?: string; flow: string; subject: string; body: string; status: 'waiting' | 'sent' | 'failed' | 'app'; why?: string; at: number };
@@ -65,7 +66,7 @@ export function fresh() {
     done: new Map<string, Set<string>>(), missions: [...MISSIONS] as Mission[], rejected: new Set<string>(), visits: {} as Record<string, { visits: number; starts: number }>,
     sims: [] as { from: number; to: number; next: number }[], base: T0, real: [] as Row[], seeded: total,
     leads: new Map<string, Lead>(seedLeads(list).map(l => [l.id, l])), recs: [] as Rec[], payouts: new Map<string, { paid: number; ok: boolean }>(),
-    notes: [] as { code: string; text: string; at: number }[], mails: [] as Mail[], subs: new Map<string, Sub>(), conf: {} as Record<string, any>,
+    notes: [] as { code: string; text: string; at: number }[], mails: [] as Mail[], subs: new Map<string, Sub>(), judged: new Map<string, Judged>(), refused: [] as Post[], conf: {} as Record<string, any>,
     ...seedLabel(T0), nudges: new Map<string, number>(), night: null as null | { at: number; youtube: number; songs: number; climb: string[]; stop: string[]; wrote: number }, ideas: [...IDEAS], lines: new Map<string, Record<string, Record<string, string>>>(), collabs: [] as Collab[], ai: { day: '', n: 0 },
   };
   // Three ideas already went out: one from the star, one for the star, one that other creators are filming.
@@ -73,14 +74,14 @@ export function fresh() {
     ([[trip, 'i1', 6, 5], [won.find(v => v !== other), 'i2', 4, 4], [other, 'i3', 0.25, 0.2]] as const).forEach(([v, id, ago, days]) => { if (v) s.recs.push({ ...recOf(id, v, [...(id === 'i3' ? [STAR] : []), ...whoFits(s as State, v, 48).map(x => x.code).filter(x => x !== STAR)].slice(0, 48), days * 86400), at: T0 - ago * 864e5 }); }); }
   { const song = { id: 'tren', step: 3 }; s.collabs.push({ id: 'c1', song: song.id, plan: 'duet', eur: 60, at: T0 - 6 * 864e5, secs: 3 * 86400, asked: match(list, song, 14).list.map(x => x.code), said: {} }); }
   // The star is the creator the team opens first: three friends brought in, two finished missions, four posts.
-  const mates = list.filter(c => c.cc === 'RO' && c.code !== STAR && !c.by), near = [mates.find(c => c.sold >= 9), mates.find(c => c.sold >= 4 && c.sold < 9), mates.find(c => c.sold === 2)]; near.forEach(c => { if (c) { c.by = STAR; c.inviteDone = c.sold >= INVITE.after; } });
+  const mates = list.filter(c => c.cc === 'RO' && c.code !== STAR && !c.by), near = [mates.find(c => c.sold >= 9), mates.find(c => c.sold >= 4 && c.sold < 9), mates.find(c => c.sold === 3)]; near.forEach(c => { if (c) { c.by = STAR; c.inviteDone = c.sold >= INVITE.after; } });
   s.done.set(STAR, new Set(['first', 'avatar']));
   ([['selly-trip', 'TikTok', 'Bucharest to the beach in three hours', 'promenade', 1240000, 0, 8], ['selly-friends', 'Instagram', 'Who is coming with me?', 'people', 610000, 0, 6], ['selly-song', 'TikTok', 'The song everybody will know by July', 'night', 96000, 29, 4], ['selly-pov', 'YouTube', 'First bass on the sand', 'crowd', 1100000, 0, 2]] as const).forEach(([link, platform, title, pic, views, pay, ago], i) => s.posts.push({ id: 'lp' + i, code: STAR, url: '', platform, title, thumb: photo(pic, true), views, live: true, link: link || undefined, song: pay ? 'seara' : undefined, status: pay ? 'paid' : 'counting', pay, at: T0 - ago * 864e5 }));
   { const w = news('artist', 'en', eventById('bp27').name); s.drops.push(makeDrop(s as State, { id: 0, type: 'drop', at: T0 - 3 * 36e5, data: { id: 'first', ev: 'bp27', kind: 'artist', title: w.title, text: w.text, scope: 'Europe', secs: 60 } })); }
   return s;
 }
 export type State = ReturnType<typeof fresh>;
-const SHAPE = 31;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
+const SHAPE = 33;                                                      // raise it when the state gets a new part: a running server then rebuilds itself from the ledger
 type G = { shape: number; log: Log; s: State; last: number; seen: Set<number>; synced: number; busy: Promise<void> | null };
 const g = globalThis as unknown as { __ww?: G };
 const box = () => (g.__ww?.shape === SHAPE ? g.__ww : (g.__ww = { shape: SHAPE, log: makeLog(), s: fresh(), last: 0, seen: new Set(), synced: 0, busy: null }));
@@ -93,7 +94,7 @@ function levelUp(s: State, c: Creator, was: number, at: number, demo: boolean) {
 export function addSale(s: State, x: Sale) {
   const c = s.creators.get(x.code); s.sales.push(x); if (!c) return;
   if (x.self) { s.moments.push({ kind: 'flag', text: `${c.name} bought with their own link. Not counted.`, at: x.at, code: c.code, city: c.city, demo: x.demo }); return; }
-  const was = c.tickets; x.paid = commission(was, x.qty, x.eur / x.qty); c.earned += x.paid; c.tickets += x.qty; c.sold += x.qty; c.eur += x.eur; if (c.status === 'check' && c.sold >= PROVE.tickets) c.status = 'approved'; levelUp(s, c, was, x.at, x.demo);
+  const was = c.tickets; x.paid = commission(was, x.qty, x.eur / x.qty); c.earned += x.paid; c.earned += bonusOf(c.followers, c.sold + x.qty) - bonusOf(c.followers, c.sold); c.tickets += x.qty; c.sold += x.qty; c.eur += x.eur; if (c.status === 'check' && c.sold >= PROVE.tickets) c.status = 'approved'; levelUp(s, c, was, x.at, x.demo);
   const l = x.link ? s.links.get(x.link) : undefined; if (l) { l.tickets += x.qty; l.eur += x.eur; if (l.to.startsWith('song:')) x.song = l.to.slice(5); }      // a ticket from a song link counts for the song
   const idea = l?.from ? s.recs.find(r => r.id === l.from) : undefined, o = idea && idea.code !== x.code ? s.creators.get(idea.code) : undefined;
   if (o && !o.left) { x.idea = o.code; x.ideaEur = Math.round(x.eur * IDEA.pct) / 100; o.earned += x.ideaEur; }      // the creator who had the idea
@@ -155,6 +156,12 @@ export function apply(s: State, r: Row): State {
     case 'nudge': s.nudges.set(d.code, at); break;
     case 'night': s.night = { ...(d as any), at }; break;
     case 'status': { const c = s.creators.get(d.code); if (c) c.status = d.status; break; }
+    case 'agree': { const c = s.creators.get(d.code); if (c) { c.rules = at; c.reuse = !!d.reuse; } break; }
+    case 'fee': { const c = s.creators.get(d.code); if (c) { c.earned += d.eur - (c.fee ?? 0); c.fee = d.eur; } break; }
+    case 'judge': {                                                        // a no takes the video out of every number, a later yes puts it back
+      s.judged.set(d.id, { ok: !!d.ok, why: d.ok ? undefined : d.why, at, v: d.v }); const from = d.ok ? s.refused : s.posts, i = from.findIndex(x => x.id === d.id); if (i < 0) break;
+      const [p] = from.splice(i, 1), c = s.creators.get(p.code), k = d.ok ? 1 : -1; (d.ok ? s.posts : s.refused).push({ ...p, off: d.ok ? undefined : d.why }); if (c) { c.posts += k; c.views += k * p.views; } break;
+    }
     case 'drop': { const x = makeDrop(s, r); s.drops.push(x); say('drop', `Campaign sent: ${x.title}`); break; }
     case 'leads': for (const l of d.list as Lead[]) if (!s.leads.has(l.id)) s.leads.set(l.id, { ...l, at }); break;
     case 'touch': { const l = s.leads.get(d.id); if (!l) break; l.touches.push({ at, how: d.how }); if (l.stage === 'found') l.stage = 'contacted'; const gap = GAPS[l.touches.length - 1]; l.due = l.stage === 'contacted' && gap ? at + gap * 864e5 : undefined; break; }
@@ -206,7 +213,7 @@ export const newId = (n = 6) => randomBytes(16).toString('base64url').replace(/[
 export const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const CYR: Record<string, string> = Object.fromEntries('а:a,б:b,в:v,г:g,д:d,е:e,ж:zh,з:z,и:i,й:y,к:k,л:l,м:m,н:n,о:o,п:p,р:r,с:s,т:t,у:u,ф:f,х:h,ц:ts,ч:ch,ш:sh,щ:sht,ъ:a,ь:y,ю:yu,я:ya'.split(',').map(x => x.split(':') as [string, string]));
 export const latin = (s: string) => ascii([...s.toLowerCase()].map(ch => CYR[ch] ?? ch).join(''));
-const RESERVED = new Set('app api artist artists buy c go hq i join l review s split stage quiz invite admin login www'.split(' '));
+const RESERVED = new Set('app api artist artists buy c go how hq i join l review s split stage quiz invite admin login www'.split(' '));
 const dash = (x: string, max: number) => { let b = ''; for (const w of latin(x).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean)) { if (b && b.length + 1 + w.length > max) break; b = b ? `${b}-${w}` : w.slice(0, max); } return b; };
 const free = (b: string, taken: (x: string) => boolean, next = '') => { if (!taken(b)) return b; if (next && !taken(`${b}-${next}`)) return `${b}-${next}`; for (let n = 2; ; n++) if (!taken(`${b}-${n}`)) return `${b}-${n}`; };
 /** The address of a creator is the name: /selly. The second Selly gets the city behind it. */

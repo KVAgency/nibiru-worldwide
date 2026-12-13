@@ -1,5 +1,5 @@
 // What the programme brought and cost so far, counted from the ledger.
-import { INVITE, LEVELS, levelFor } from './brand.ts';
+import { BONUS, INVITE, LEVELS, bonusOf, levelFor } from './brand.ts';
 import { COUNTRIES } from './geo.ts';
 import { recEarn } from './recs.ts';
 import { factsOf, moneyOf, rulesNow } from './label.ts';
@@ -12,11 +12,13 @@ export const costsNow = (s: Pick<State, 'conf'>): Costs => ({ ...COSTS, ...(s.co
 /** The same sheet, counted from what happened. */
 export function sheetNow(s: State, real: boolean, now: number, w?: W): Sums {
   const c = costsNow(s), t = totals(s, real, now, w), cs = [...s.creators.values()].filter(x => (!real || !x.demo) && inWorld(x.ev, w)), in_ = new Set(cs.map(x => x.code)), months = Math.max(0.1, (now - (T0 - (real ? 0 : SEASON * 864e5))) / (30 * 864e5)), part = w ? t.tickets / Math.max(1, totals(s, real, now).tickets) : 1;
-  const paid = s.posts.filter(p => in_.has(p.code)).reduce((a, p) => a + p.pay, 0), ideas = s.sales.filter(x => x.idea && in_.has(x.idea) && (!real || !x.demo)).reduce((a, x) => a + (x.ideaEur ?? 0), 0), said = real ? 0 : [...new Set(s.recs.filter(r => inWorld(r.ev, w)).map(r => r.code))].reduce((a, k) => a + recEarn(s, k, now), 0), own = cs.filter(x => x.inviteDone).length * INVITE.eur, invites = own + cs.filter(x => x.demo && x.src === 'friend' && !x.inviteDone && x.sold >= INVITE.after).length * INVITE.eur, gifts = cs.reduce((a, x) => a + giftOf(c, levelFor(x.tickets).n), 0), songs = w ? 0 : [...s.tracks.values()].filter(k => !real || !k.demo).reduce((a, k) => a + moneyOf(factsOf(s, k, now, real), k, rulesNow(s)).spent, 0);
+  const paid = s.posts.filter(p => in_.has(p.code)).reduce((a, p) => a + p.pay, 0), ideas = s.sales.filter(x => x.idea && in_.has(x.idea) && (!real || !x.demo)).reduce((a, x) => a + (x.ideaEur ?? 0), 0), said = real ? 0 : [...new Set(s.recs.filter(r => inWorld(r.ev, w)).map(r => r.code))].reduce((a, k) => a + recEarn(s, k, now), 0), own = cs.filter(x => x.inviteDone).length * INVITE.eur, invites = own + cs.filter(x => x.demo && x.src === 'friend' && !x.inviteDone && x.sold >= INVITE.after).length * INVITE.eur, gifts = cs.reduce((a, x) => a + giftOf(c, levelFor(x.tickets).n), 0), bonus = cs.reduce((a, x) => a + bonusOf(x.followers, x.sold), 0), fees = cs.reduce((a, x) => a + (x.fee ?? 0), 0), songs = w ? 0 : [...s.tracks.values()].filter(k => !real || !k.demo).reduce((a, k) => a + moneyOf(factsOf(s, k, now, real), k, rulesNow(s)).spent, 0);
   return close({
     joined: cs.length, posted: cs.filter(x => x.posts).length, views: t.views, clicks: t.clicks, tickets: t.tickets, sales: t.eur,
     lines: [
-      { id: 'share', name: 'Creators’ share of tickets', eur: Math.max(0, t.earned - paid - own - ideas), how: 'Level by level, 5% to 15%' },
+      { id: 'share', name: 'Creators’ share of tickets', eur: Math.max(0, t.earned - paid - own - ideas - bonus - fees), how: 'Level by level, 5% to 15%' },
+      { id: 'bonus', name: 'Bonuses', eur: bonus, how: `€${BONUS.eur} for every ${BONUS.every} tickets, from 20,000 to 100,000 followers` },
+      { id: 'fees', name: 'Fixed fees', eur: fees, how: '100,000 followers and more, agreed before the first video' },
       { id: 'ideas', name: 'Ideas', eur: ideas + said, how: '1% when others sell with your idea' },
       { id: 'songs', name: 'Songs', eur: songs, how: 'Tests, paid song videos and reposts' },
       { id: 'gifts', name: 'Passes and gifts', eur: gifts, how: 'At the festival’s own cost' },

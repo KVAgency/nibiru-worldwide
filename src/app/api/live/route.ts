@@ -4,7 +4,7 @@ import { dropNow, forWorld, funnel, heat, inWorld, lineup, moves, storage, sync,
 import { CITIES, inEurope } from '@/lib/geo';
 import { EVENTS, eventById, levelFor } from '@/lib/brand';
 import { isTeam, pinHash } from '@/lib/session';
-import { STAGES, dues, leadNow, videos, whyWon, type Grade, type Video } from '@/lib/hq';
+import { STAGES, dues, leadNow, toCheck, videos, whyWon, type Grade, type Video } from '@/lib/hq';
 import { recEarn, recNow, whoFits } from '@/lib/recs';
 import { AI_CAP, aiOn } from '@/lib/ai';
 import { answer, match } from '@/lib/collab';
@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
   const mask = (e?: string) => (!e ? undefined : locked ? e : e.replace(/^(.).*(@.).*(\.\w+)$/, '$1•••$2•••$3')), seen = <T extends { demo: boolean }>(x: T) => !real || !x.demo, send = (x: object) => NextResponse.json({ now, ...x });
   const people = () => [...s.creators.values()].filter(c => !c.left && seen(c) && forWorld(c, w)), films = () => videos(s).filter(v => seen(v) && inWorld(v.ev, w)), leads = () => [...s.leads.values()].filter(seen).map(l => leadNow(s, l)), today = (l: { due?: number }) => !!l.due && l.due <= now + 6 * 36e5;
 
-  if (part === 'badges') { const l = leads(), f = films(); return send({ pin: locked, storage: storage(), real: [...s.creators.values()].filter(c => !c.demo).length, sim: s.sims.some(x => x.to > now), due: l.filter(today).length, won: f.filter(v => v.grade === 'winner' && !s.recs.some(r => r.video === v.id && r.codes.length > 1)).length, check: people().filter(c => c.status === 'check').length, ai: aiOn(), ideas: s.ideas.filter(i => !s.missions.some(m => m.id === i.id) && !s.rejected.has(i.id)).length, pay: dues(s, real).filter(d => d.status === 'open').length }); }
+  if (part === 'badges') { const l = leads(), f = films(); return send({ pin: locked, storage: storage(), real: [...s.creators.values()].filter(c => !c.demo).length, sim: s.sims.some(x => x.to > now), due: l.filter(today).length, won: f.filter(v => v.grade === 'winner' && !s.recs.some(r => r.video === v.id && r.codes.length > 1)).length, check: people().filter(c => c.status === 'check').length, ai: aiOn(), ideas: s.ideas.filter(i => !s.missions.some(m => m.id === i.id) && !s.rejected.has(i.id)).length, pay: dues(s, real).filter(d => d.status === 'open').length, films: toCheck(s).filter(v => seen(v) && inWorld(v.ev, w) && v.state === 'wait').length }); }
   if (part === 'home') {
     const d = s.drops.at(-1), l = leads(), f = films(), open = dues(s, real).filter(x => x.status === 'open'), seenBy = (v: Video) => v.views || (v.demo && v.clicks ? Math.round((v.clicks * (s.creators.get(v.code)?.views ?? 0)) / Math.max(1, s.creators.get(v.code)?.clicks ?? 0)) : 0);
     return send({
@@ -43,6 +43,7 @@ export async function GET(req: NextRequest) {
     return send({ c: { ...rest, email: mask(c.email), cityName: CITIES[c.city].name, level: levelFor(c.tickets).n, score: c.fit, earned: c.earned + recEarn(s, c.code, now), spot: rankOf(s, c.code, x => x.city === c.city).rank }, videos: all, links: [...s.links.values()].filter(l => l.code === c.code), posts: s.posts.filter(p => p.code === c.code), notes: s.notes.filter(n => n.code === c.code).reverse(), friends: [...s.creators.values()].filter(x => x.by === c.code).map(x => ({ code: x.code, name: x.name, tickets: x.sold })), due: dues(s, false).find(d => d.code === c.code) ?? null, by: c.by ? (s.creators.get(c.by)?.name ?? null) : null, event: eventById(c.ev).name, sales: s.sales.filter(x => x.code === c.code).slice(-8).reverse() });
   }
   if (part === 'leads') { const l = leads(), n = Object.fromEntries(STAGES.map(x => [x, l.filter(y => y.stage === x).length])), per = CITIES.map(() => 0); for (const c of s.creators.values()) per[c.city]++; return send({ n, due: l.filter(today).length, per, leads: l.map(x => ({ ...x, email: mask(x.email) })).sort((a, b) => b.fit - a.fit) }); }
+  if (part === 'videos') { const l = toCheck(s).filter(v => seen(v) && inWorld(v.ev, w)), by = (x: string) => l.filter(v => v.state === x); return send({ list: by(q.get('show') ?? 'wait').slice(0, 60), n: { wait: by('wait').length, ok: by('ok').length, no: by('no').length } }); }
   if (part === 'winners') {
     const all = films(), n: Record<string, number> = {}; for (const v of all) n[v.grade] = (n[v.grade] ?? 0) + 1;
     const g = (q.get('grade') ?? 'winner') as Grade, cc = q.get('cc'), list = all.filter(v => v.grade === g && (!cc || v.cc === cc)); const by = q.get('by'); if (by === 'views') list.sort((a, b) => b.views - a.views); else if (by === 'tickets') list.sort((a, b) => b.tickets - a.tickets || b.clicks - a.clicks); else if (by !== 'rate') list.sort((a, b) => (g === 'weak' ? a.gain - b.gain : b.gain - a.gain));

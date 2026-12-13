@@ -14,10 +14,14 @@ import { pathNow } from '../src/lib/steps.ts';
 import { RULES, STEPS, applyLabel, factsOf, gatesOf, moneyOf, readStreams, songCard, songVideos, songsNow, verdict, broughtBy, shopOk, SHOP_IDS } from '../src/lib/label.ts';
 import { ROSTER } from '../src/lib/roster.ts';
 import { ideasFor, recNow, recOf, whoFits } from '../src/lib/recs.ts';
-import { videos } from '../src/lib/hq.ts';
+import { toCheck, videos } from '../src/lib/hq.ts';
 import { HOOKS, lineIn, TONGUES } from '../src/lib/lines.ts';
 import { shots } from '../src/lib/app-words.ts';
 import { LANGS, CITIES } from '../src/lib/geo.ts';
+import { HOW } from '../src/lib/how.ts';
+import { RULES as NO, saysAd } from '../src/lib/filter.ts';
+import { kit } from '../src/lib/i18n.ts';
+import { bonusOf, sizeOf } from '../src/lib/brand.ts';
 
 const row = (id: number, type: string, data: object, at = 1): Row => ({ id, type, data, at });
 const person = { name: 'Test Ana', city: 1, platform: 'TikTok', niche: 'travel', followers: 12000, median: 3000, perWeek: 3, doors: ['tickets'], src: 'ig-story' };
@@ -137,7 +141,7 @@ test('copies of a sound add up, copies of a recording do not', () => {
   assert.equal(newest(j, 'sum'), 17); assert.equal(newest(j, 'max'), 10); assert.equal(newest(null, 'sum'), undefined);
 });
 test('the season planner gives the numbers we say out loud', () => {
-  assert.deepEqual([season(PLANS.low).tickets, season(PLANS.middle).tickets, season(PLANS.high).tickets], [2000, 12000, 25000]); const x = season(PLANS.middle); assert.equal(x.sales, 1440000); assert.ok(Math.abs(x.cost - 129572) < 1); assert.ok(Math.abs(x.freshPct - 18.0) < 0.1);
+  assert.deepEqual([season(PLANS.low).tickets, season(PLANS.middle).tickets, season(PLANS.high).tickets], [2000, 12000, 25000]); const x = season(PLANS.middle); assert.equal(x.sales, 1440000); assert.ok(Math.abs(x.cost - 149672) < 1); assert.ok(Math.abs(x.back - 9.62) < 0.01); assert.ok(Math.abs(x.backNew - 4.81) < 0.01); assert.deepEqual([x.first, x.cover], [33000, 300]);
   const n = sheetNow(fresh(), false, Date.now()); assert.ok(Math.abs(n.sales - n.cost - n.left) < 1e-6); assert.ok(n.pct > 3 && n.pct < 20, String(n.pct));
 });
 test('onboarding: every step holds at most as many people as the one before', () => {
@@ -172,4 +176,24 @@ test('the hall: every new name in Bucharest gets a place of its own', () => {
   const got = Array.from({ length: 8 }, (_, i) => { const c = newCreator(s, { ...person, name: `Juror ${i}`, city: b }).c; const at = Date.now() + i; apply(s, row(i + 1, 'join', { c: { ...c, joined: at } }, at)); return seat(lastIn(s).find(x => x.code === c.code)!.spot); });
   assert.deepEqual(got, ['05/10', '06/10', '07/10', '08/10', '09/10', '10/10', '#11', '#12']);
   const all = [...s.creators.values()], names = new Set(all.map(c => c.name)), slugs = new Set(all.map(c => c.slug)); assert.equal(names.size, all.length); assert.equal(slugs.size, all.length);
+});
+test('three sizes are paid in three ways', () => {
+  assert.deepEqual([900, 19999, 20000, 99999, 100000].map(sizeOf), ['small', 'small', 'mid', 'mid', 'big']); assert.deepEqual([bonusOf(50000, 24), bonusOf(50000, 25), bonusOf(50000, 60), bonusOf(5000, 60), bonusOf(500000, 60)], [0, 50, 100, 0, 0]);
+  const run = (followers: number) => { const s = fresh(), { c } = newCreator(s, { ...person, followers }); apply(s, row(1, 'join', { c })); for (let i = 0; i < 25; i++) apply(s, sale(2 + i, c.code, 1)); return { s, c: s.creators.get(c.code)! }; };
+  const small = run(5000), mid = run(50000), big = run(500000); assert.equal(mid.c.earned - small.c.earned, 50); assert.equal(big.c.earned, small.c.earned);
+  apply(big.s, row(40, 'fee', { code: big.c.code, eur: 800 })); apply(big.s, row(41, 'fee', { code: big.c.code, eur: 600 })); assert.equal(big.c.earned - small.c.earned, 600); assert.equal(big.c.fee, 600);
+});
+test('a refused video leaves every number, and comes back with a yes', () => {
+  const s = fresh(), { c } = newCreator(s, person); apply(s, row(1, 'join', { c })); apply(s, row(2, 'post', { id: 'p1', code: c.code, url: 'https://x.test/1', platform: 'TikTok', title: 'One', views: 900, live: true })); const me = s.creators.get(c.code)!; assert.deepEqual([me.posts, me.views], [1, 900]);
+  apply(s, row(3, 'judge', { id: 'p1', ok: false, why: 'music' })); assert.deepEqual([me.posts, me.views, s.refused[0].off], [0, 0, 'music']); apply(s, row(4, 'views', { id: 'p1', views: 5000 })); apply(s, row(5, 'pay', { id: 'p1', eur: 15 })); assert.deepEqual([me.views, me.earned], [0, 0]);
+  apply(s, row(6, 'judge', { id: 'p1', ok: true })); assert.deepEqual([me.posts, me.views, s.refused.length, s.posts.at(-1)!.off], [1, 900, 0, undefined]);
+  const wait = toCheck(s).filter(v => v.state === 'wait'), one = wait.find(v => v.demo)!; assert.equal(wait.filter(v => v.demo).length, 9); assert.ok(videos(s).some(v => v.id === one.id)); const { ev: _e, state: _s, checks: _c, why: _w, ...v } = one; apply(s, row(7, 'judge', { id: one.id, ok: false, why: 'ad', v })); assert.ok(!videos(s).some(x => x.id === one.id)); assert.equal(toCheck(s).filter(x => x.state === 'wait' && x.demo).length, 8); assert.equal(toCheck(s).find(x => x.id === one.id)!.why, 'ad');
+});
+test('the guide says the same in nine languages', () => {
+  assert.equal(HOW.length, LANGS.length); const shape = (x: unknown): unknown => (Array.isArray(x) ? x.map(shape) : typeof x === 'string' ? (x.match(/\{\w+\}/g) ?? []).sort().join() : Object.fromEntries(Object.entries(x as object).map(([k, v]) => [k, shape(v)]))), one = shape(HOW[0]);
+  for (const [i, h] of HOW.entries()) { assert.deepEqual(shape(h), one, LANGS[i]); assert.equal(h.nos.length, NO.length); assert.ok(!JSON.stringify(h).includes('""')); }
+  for (const l of LANGS) assert.ok(saysAd(kit(l, { city: 'A', event: 'B', dates: 'C', link: 'D' }).caption), l); assert.ok(!saysAd('My road to the beach')); assert.ok(!saysAd('A sad day, add me'));
+});
+test('the star waits for the hall: no sample sale brings him to the top level', () => {
+  const s = fresh(); tick(s, Date.now() + 2 * 864e5); const star = s.creators.get('SELLY')!; assert.equal(star.tickets, 298); assert.equal(levelFor(star.tickets).n, 4); apply(s, sale(1, 'SELLY', 2)); assert.equal(levelFor(star.tickets).n, 5);
 });

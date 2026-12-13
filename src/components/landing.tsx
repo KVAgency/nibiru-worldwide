@@ -9,6 +9,7 @@ import { TONGUE_CC, TONGUES, TONGUE_NAME, lineIn, recText, type Tongue } from '@
 import { cover, photo } from '@/lib/media';
 import { compact, eur, num, share, tr } from '@/lib/i18n';
 import { passWords, site } from '@/lib/site';
+import { how } from '@/lib/how';
 import { STEPS } from '@/lib/label';
 import { Climb } from './artist-send';
 import { Count, Film, Flag, Icon, LangPick, Poster, act, once, useLive, type Name } from './ui';
@@ -18,13 +19,13 @@ import { Pass } from './pass';
 type Pulse = { now: number; people: number; paid: number; creators: number; countries: number; sales: (Ping & { at: number; name: string; city: string; cc: string; qty: number; ev: string; paid: number })[] };
 const H2 = 'big text-[clamp(2.7rem,6.4vw,5.6rem)]', WRAP = 'mx-auto w-full max-w-[1320px] px-5 md:px-10';
 
-export function Nav({ lang }: { lang: Lang }) {
+export function Nav({ lang, base = '' }: { lang: Lang; /** Where the links of the menu lead when this is not the home page. */ base?: string }) {
   const t = site(lang);
   return (
     <header className="fixed inset-x-0 top-3 z-50 px-3 md:top-5">
       <nav className="glass mx-auto flex h-[58px] max-w-[1180px] items-center gap-1 rounded-full pl-4 pr-2 sm:pl-5">
-        <a href="#top" className="flex items-center gap-1.5 sm:gap-2.5" aria-label="NIBIRU Worldwide"><img src="/marks/nibiru.svg" alt="NIBIRU" className="h-[14px] sm:h-[19px]" /><span className="big mt-px text-[16px] tracking-normal text-a sm:text-[21px]">Worldwide</span></a>
-        <div className="mx-auto hidden items-center gap-1 lg:flex">{(['earn', 'music', 'lineup', 'cities'] as const).map((h, i) => <a key={h} href={`#${h}`} className="rounded-full px-4 py-2 text-[15px] font-medium text-soft transition hover:bg-white/10 hover:text-white">{t.nav[i]}</a>)}</div>
+        <a href={base || '#top'} className="flex items-center gap-1.5 sm:gap-2.5" aria-label="NIBIRU Worldwide"><img src="/marks/nibiru.svg" alt="NIBIRU" className="h-[14px] sm:h-[19px]" /><span className="big mt-px text-[16px] tracking-normal text-a sm:text-[21px]">Worldwide</span></a>
+        <div className="mx-auto hidden items-center gap-1 lg:flex"><a href="/how" aria-current={base ? 'page' : undefined} className="whitespace-nowrap rounded-full px-4 py-2 text-[15px] font-medium text-soft transition hover:bg-white/10 hover:text-white aria-[current]:text-white">{how(lang).name}</a>{(['earn', 'music', 'lineup', 'cities'] as const).map((h, i) => <a key={h} href={`${base}#${h}`} className="rounded-full px-4 py-2 text-[15px] font-medium text-soft transition hover:bg-white/10 hover:text-white">{t.nav[i]}</a>)}</div>
         <div className="ml-auto flex items-center gap-2 lg:ml-0"><LangPick lang={lang} className="hidden max-w-[118px] sm:block" /><a href="/app" className={`px-1 text-[15px] font-medium text-soft hover:text-white sm:px-3 ${tr(lang, 'cta').length > 15 ? 'max-[430px]:hidden' : ''}`} aria-label={t.nav[4]}><Icon n="user" s={22} className="sm:hidden" /><span className="hidden whitespace-nowrap sm:inline">{t.nav[4]}</span></a><a href="/join" className="btn s max-sm:!px-4 max-sm:!text-[14px]">{tr(lang, 'cta')}</a></div>
       </nav>
     </header>
@@ -44,7 +45,7 @@ export function Hero({ lang, dots, by, near, first }: { lang: Lang; dots: Dot[];
           {by && <p className="tag good pop mb-5 h-9 px-4 text-[15px]">{tr(lang, 'by', { name: by })}</p>}
           <h1 className="big text-[clamp(3.7rem,7.9vw,8.4rem)]">{tr(lang, 'title')}</h1>
           <p className="mt-5 max-w-[34rem] text-[19px] leading-relaxed text-soft">{tr(lang, 'sub')}</p>
-          <a href="/join" className="btn mt-8 !min-h-[64px] !px-11 !text-[19px]">{tr(lang, 'cta')}</a>
+          <div className="mt-8 flex flex-wrap gap-2.5 sm:gap-3"><a href="/join" className="btn !min-h-[58px] !px-6 !text-[17px] sm:!min-h-[64px] sm:!px-11 sm:!text-[19px]">{tr(lang, 'cta')}</a><a href="/how" className="btn ghost !min-h-[58px] !px-6 !text-[17px] sm:!min-h-[64px] sm:!px-9 sm:!text-[19px]">{how(lang).name}</a></div>
           <dl className="mt-9 grid grid-cols-[1.05fr_1.35fr_1fr_.8fr] gap-x-3 gap-y-5 sm:mt-12 sm:flex sm:flex-wrap sm:gap-x-10">{([[n.people, t.live[0]], [n.paid, t.live[1]], [n.creators, t.live[2]], [n.countries, t.live[3]]] as const).map(([v, l], i) => <div key={l}><dd className="big text-[clamp(1.55rem,3vw,2.9rem)]"><Count n={v} f={x => (i === 0 ? compact(x, lang) : i === 1 ? eur(Math.round(x), lang) : num(x, lang))} /></dd><dt className="mt-1 text-[13px] leading-tight text-soft sm:text-[15px]">{l}</dt></div>)}</dl>
           <p className="mt-4 text-[13.5px] text-dim">{tr(lang, 'samplenum')}</p>
         </div>

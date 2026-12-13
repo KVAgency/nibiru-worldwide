@@ -10,11 +10,11 @@ Hackstage 2026 entry by Alex and Darius. A working prototype, not an official fe
 
 | Part | Address | What it does |
 |---|---|---|
-| Public | `/`, `/join`, `/<name>`, `/s/<song>`, `/buy`, `/review` | A quiz that scores a creator by posts a day, followers and views, a page for every creator and every song in the visitor's language, a night map with the way from the visitor's city to the beach, a ticket button straight to the official shop, a test checkout for the demo, all links on one page |
+| Public | `/`, `/how`, `/join`, `/<name>`, `/s/<song>`, `/buy`, `/review` | A quiz that scores a creator by posts a day, followers and views, a page for every creator and every song in the visitor's language, a night map with the way from the visitor's city to the beach, a ticket button straight to the official shop, a test checkout for the demo, all links on one page |
 | Creator app | `/app` | One recommended idea at a time, links, missions, a leaderboard by city, country, Europe and world, songs, friends, wallet, notifications. Installs on the phone |
 | Artists | `/artists`, `/artist`, `/split/<id>` | Send a song and its 15 seconds, everybody who made it says yes to the split, the song climbs five steps, repost creators, see the money |
 | Big screen | `/stage` | A QR code for the room. Whoever signs up sees their pass drop onto the screen |
-| Team | `/hq` | How many people were reached, who they are and which video brought them, numbers and margins, creators, onboarding, outreach, campaigns, winners, missions, songs, artists, funnel, emails, insights, money |
+| Team | `/hq` | How many people were reached, who they are and which video brought them, numbers and margins, creators, onboarding, outreach, campaigns, the check of every video, winners, missions, songs, artists, funnel, emails, insights, money |
 
 ## How it works
 
@@ -25,9 +25,11 @@ Hackstage 2026 entry by Alex and Darius. A working prototype, not an official fe
 5. A video filmed from a recommendation has a link that remembers the idea. The creator who had it gets 1% of every ticket the others sell with it.
 6. A song starts with ten paid videos. It opens in the next countries only when three gates are passed: viewers who tap, people who use it for free, and cost earned back. Nobody is paid before the split between artist, producer and label adds up to 100 and everybody has said yes.
 7. A campaign ("a new name is on the line-up") reaches every creator in their language, by app, notification and email, with text and link ready to post.
-8. Five levels, by tickets sold: Insider 5%, Performer 7.5% from 25, Elite Performer 10% from 50, All-Star Performer 12.5% from 150, Brand Ambassador 15% from 300.
+8. Five levels, by tickets sold: Insider 5%, Performer 7.5% from 25, Elite Performer 10% from 50, All-Star Performer 12.5% from 150, Brand Ambassador 15% from 300. Three ways to be paid, by size: up to 20,000 followers the share alone, up to 100,000 the share and €50 for every 25 tickets, above that a fixed fee agreed first and the share.
 9. Every creator has their own link for a song. It counts who opened the song and who went on to Spotify, Apple Music or YouTube Music. The platforms do not say who listened, so plays per creator are an estimate and marked as one.
 10. People reached is an estimate too: views divided by how many of our videos one person sees on average. Age, gender, phones and hours are our estimates until creators connect their statistics. The page says so.
+11. Nobody starts before they read the rules: the first screen of the app is a short message with one button, "I understand", and the team sees who pressed it. Every posted video is checked twice, first by the app (does the link open, is the ad label there, is it their own link), then by a person. A refused video leaves every number, and the creator reads why in their own language. All of it is explained in public on `/how`.
+12. The planner in Numbers turns eight assumptions into a season. The middle case: 72 million views, 12,000 tickets, €1.44M in sales, €149,672 in costs, €9.6 back for every €1, or €4.8 if half of the tickets would have been sold anyway. Before VAT, artists and production.
 
 ## What is real and what is sample
 
@@ -47,7 +49,7 @@ npm run dev
 Opens on http://localhost:3400. Everything works without keys: the ledger is then a file in `.data/`. The optional settings are explained in `.env.example`.
 
 ```
-npm test          33 tests for the quiz, levels, money, matching, winners, recommendations, songs, artists, margins and names
+npm test          37 tests for the quiz, levels, money, matching, winners, recommendations, songs, artists, margins and names
 npm run build
 ```
 

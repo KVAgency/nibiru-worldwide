@@ -63,7 +63,8 @@
 
 /* The pass: the material changes with the level, the light follows the pointer. */
 .pass { position: relative; width: var(--w, 320px); aspect-ratio: 320 / 472; border-radius: calc(var(--w, 320px) * 0.07); transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1); container-type: inline-size; user-select: none; }
-.pass .face { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background: var(--mat); color: var(--pt); box-shadow: 0 50px 90px -30px rgb(0 0 0 / 0.95), 0 0 70px -18px var(--glow), inset 0 1px 0 rgb(255 255 255 / 0.12); }
+.pass .face { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background: var(--mat); color: var(--pt); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12); }
+.pass::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; box-shadow: 0 50px 90px -30px rgb(0 0 0 / 0.95), 0 0 80px -16px var(--glow); transition: box-shadow 0.45s; }
 .pass .foil { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; mix-blend-mode: soft-light; opacity: var(--fo, 0.35); background: radial-gradient(60cqw 50cqw at var(--mx, 70%) var(--my, 10%), rgb(255 255 255 / 0.85), transparent 70%); }
 .pass .strap { position: absolute; left: 50%; bottom: calc(100% - 9cqw); width: 13cqw; height: 92cqw; translate: -50% 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.5), transparent 25% 75%, rgb(0 0 0 / 0.5)), var(--a); mask-image: linear-gradient(0deg, #000 40%, transparent); }
 @media (max-width: 767px) { .pass .strap { height: 34cqw; } }
@@ -71,26 +72,45 @@
 .pass .face::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: max(1px, 0.45cqw); background: var(--rim); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
 /* Five passes side by side: one lights up, the others step back. */
 .fan li { rotate: var(--r); translate: 0 var(--y); transition: rotate 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3), translate 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3), scale 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3), opacity 0.35s, filter 0.35s; }
-.fan .face { transition: box-shadow 0.45s; } .fan .pct { color: var(--metal); transition: scale 0.45s; } .fan .txt { rotate: calc(var(--r) * -1); transition: rotate 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3); } .fan li:is(:hover, .on) .txt { rotate: 0deg; } .fan .why { transition: color 0.35s; }
+.fan .pct { color: var(--metal); transition: scale 0.45s; } .fan .txt { rotate: calc(var(--r) * -1); transition: rotate 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3); } .fan li:is(:hover, .on) .txt { rotate: 0deg; } .fan .why { transition: color 0.35s; }
 .fan .face::before { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; mix-blend-mode: plus-lighter; opacity: 0.26; background: linear-gradient(112deg, transparent 43%, color-mix(in srgb, var(--metal) 20%, transparent) 47%, color-mix(in srgb, var(--metal) 85%, #fff) 50%, color-mix(in srgb, var(--metal) 20%, transparent) 53%, transparent 57%) 135% 0 / 320% 100% no-repeat; }
 .fan li:is(:hover, .on) { rotate: 0deg; translate: 0 -8px; scale: 1.1; z-index: 5; }
-.fan li:is(:hover, .on) .face { box-shadow: 0 60px 90px -34px #000, 0 0 90px -20px color-mix(in srgb, var(--metal) 34%, transparent); }
+.fan li:is(:hover, .on) .pass::before { box-shadow: 0 60px 90px -34px #000, 0 0 110px -14px color-mix(in srgb, var(--metal) 52%, transparent); }
 .fan li:is(:hover, .on) .face::before { background-position: -35% 0; transition: background-position 1s cubic-bezier(0.3, 0.6, 0.3, 1) 0.08s; }
 .fan li:is(:hover, .on) .pct { scale: 1.14; } .fan li:is(:hover, .on) .why { color: #fff; }
 .fan:has(li:is(:hover, .on)) li:not(:hover, .on) { opacity: 0.6; scale: 0.97; }
 @media (max-width: 767px) { .fan li:is(:hover, .on) { translate: 0 0; scale: 1.06; } }
 @media (prefers-reduced-motion: reduce) { .fan li, .fan .txt, .fan .face::before { transition: none !important; } }
-.pass[data-level] { --pt: #fff; --fo: 0.35; --key: var(--a); --glow: rgb(255 255 255 / 0.22); --mat: linear-gradient(160deg, #1d1f24, #08090a 55%, #15161a); --rim: linear-gradient(165deg, rgb(255 255 255 / 0.46), rgb(255 255 255 / 0.14) 26% 70%, rgb(255 255 255 / 0.24)); }
-.pass[data-level='0'] { --key: #c3c9d1; }
-.pass[data-level='2'] { --key: #d8b096; --mat: linear-gradient(160deg, #23201f, #0a0908 55%, #171413); --rim: linear-gradient(165deg, #efcfb8, #7c5641 24%, #3d2c22 64%, #b68a6c); --glow: rgb(206 164 138 / 0.22); }
-.pass[data-level='3'] { --key: #d3dbe6; --mat: linear-gradient(160deg, #23272c, #090a0b 55%, #15181c); --rim: linear-gradient(165deg, #fff, #7f8995 24%, #3a4048 64%, #c2cbd6); --glow: rgb(212 222 236 / 0.26); }
-.pass[data-level='4'] { --key: #e2cc98; --mat: linear-gradient(160deg, #26231b, #0b0a08 55%, #181611); --rim: linear-gradient(165deg, #fff2cf, #98803f 24%, #43371c 64%, #d4b97a); --glow: rgb(222 196 136 / 0.26); }
-/* The last one is black chrome: two bands of light that slide with the pointer and a horizon in every letter. */
-.pass[data-level='5'] { --key: #f4f8ff; --fo: 0.4;
-  --mat: linear-gradient(180deg, transparent 20%, rgb(5 6 8 / 0.86) 62%), linear-gradient(112deg, #0b0c0f 4%, #2b3038 14%, #818b9a 19%, #cfd7e3 20.500%, #5d6674 23%, #1d2026 31%, #08090b 45%, #14161a 55%, #4a525f 61%, #a7b1c0 64%, #343a44 68%, #0c0d10 80%, #23272e) var(--mx, 62%) var(--my, 10%) / 175% 160%;
-  --rim: linear-gradient(150deg, #fff, #5b6472 14%, #eef3fb 30%, #343a45 48%, #d7dfeb 64%, #49515e 80%, #fff); --glow: rgb(222 232 250 / 0.34); }
+.pass[data-level] { --pt: #fff; --fo: 0.5; --key: var(--a); --land: 226, 255, 232; --cut: 15.8cqw; --glow: rgb(var(--aglow) / 0.3);
+  --mat: radial-gradient(95% 62% at 96% 0%, color-mix(in srgb, var(--a) 34%, transparent), transparent 70%), radial-gradient(80% 46% at 0% 100%, color-mix(in srgb, var(--a) 20%, transparent), transparent 72%), linear-gradient(158deg, #16211a, #050807 52%, #0c130e);
+  --rim: linear-gradient(158deg, color-mix(in srgb, var(--a) 75%, #fff), color-mix(in srgb, var(--a) 34%, #10150f) 26% 66%, color-mix(in srgb, var(--a) 80%, #fff)); }
+.pass[data-level='0'] { --key: #c3c9d1; --land: 255, 255, 255; --glow: rgb(255 255 255 / 0.2); --mat: linear-gradient(160deg, #1d1f24, #08090a 55%, #15161a); --rim: linear-gradient(165deg, rgb(255 255 255 / 0.46), rgb(255 255 255 / 0.14) 26% 70%, rgb(255 255 255 / 0.24)); }
+.pass[data-level='2'] { --key: #ffb083; --land: 255, 214, 190; --glow: rgb(226 112 58 / 0.42);
+  --mat: radial-gradient(100% 60% at 92% 0%, rgb(255 176 124 / 0.62), transparent 68%), radial-gradient(90% 50% at 0% 100%, rgb(214 96 44 / 0.44), transparent 72%), linear-gradient(112deg, transparent 30%, rgb(255 205 170 / 0.1) 46%, transparent 60%), linear-gradient(158deg, #6b3219, #1c0c06 54%, #43200f);
+  --rim: linear-gradient(158deg, #ffe3d0, #b65f34 22%, #5b2813 58%, #f0a074); }
+.pass[data-level='3'] { --key: #b9dcff; --land: 205, 228, 255; --glow: rgb(104 164 230 / 0.42);
+  --mat: radial-gradient(100% 60% at 92% 0%, rgb(190 222 255 / 0.56), transparent 66%), radial-gradient(90% 50% at 0% 100%, rgb(74 128 190 / 0.44), transparent 72%), linear-gradient(112deg, transparent 28%, rgb(226 240 255 / 0.13) 45%, transparent 60%), linear-gradient(158deg, #3a5674, #0a121c 54%, #213850);
+  --rim: linear-gradient(158deg, #fff, #7fa3c8 22%, #2c435c 58%, #cfe6ff); }
+.pass[data-level='4'] { --key: #ffd766; --land: 255, 226, 150; --glow: rgb(232 172 38 / 0.46);
+  --mat: radial-gradient(100% 60% at 92% 0%, rgb(255 216 104 / 0.62), transparent 68%), radial-gradient(90% 50% at 0% 100%, rgb(206 142 20 / 0.46), transparent 72%), linear-gradient(112deg, transparent 28%, rgb(255 238 178 / 0.15) 45%, transparent 60%), linear-gradient(158deg, #6f5210, #1c1403 54%, #4a360a);
+  --rim: linear-gradient(158deg, #fff6d6, #d29f25 22%, #6a4a08 58%, #ffe08a); }
+/* The last one is chrome with the light of all three worlds in it. The bands slide with the pointer. */
+.pass[data-level='5'] { --key: #fff; --land: 238, 244, 255; --fo: 0.5;
+  --mat: linear-gradient(180deg, transparent 12%, rgb(6 7 12 / 0.8) 58%, rgb(6 7 12 / 0.62)), linear-gradient(118deg, rgb(20 255 44 / 0.5), rgb(143 214 255 / 0.62) 24%, rgb(178 150 255 / 0.56) 46%, rgb(255 159 219 / 0.62) 68%, rgb(255 214 140 / 0.5) 86%, rgb(20 255 44 / 0.5)) var(--mx, 62%) var(--my, 10%) / 190% 170%, linear-gradient(112deg, #12141a 4%, #3a4250 13%, #a3afc0 19%, #f3f7fd 20.500%, #76818f 24%, #262c35 33%, #0c0e12 45%, #1a1e25 55%, #626d7d 61%, #cfd9e6 64%, #454d5a 69%, #101216 80%, #2d343e) var(--mx, 62%) var(--my, 10%) / 175% 160%;
+  --rim: linear-gradient(150deg, #fff, #a8ffb3 12%, #9fdcff 28%, #fff 42%, #c3aeff 58%, #ffb4e3 74%, #fff0c9 88%, #fff); --glow: rgb(186 190 255 / 0.5); }
 .pass[data-level='5'] .face::after { padding: max(1.5px, 0.8cqw); }
-.pass[data-level='5'] .name > div { padding: 0.2em 7cqw 0 0; margin: -0.2em -7cqw 0 0; background: linear-gradient(180deg, #fff 20%, #e3eaf5 38%, #9aa6b8 53%, #454e5c 59%, #8a96a8 65%, #eaf0f9 82%, #fff 92%, #bcc6d5); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* Foil letters on the four metals. */
+.pass:is([data-level='2'], [data-level='3'], [data-level='4'], [data-level='5']) .name > div { padding: 0.2em 7cqw 0 0; margin: -0.2em -7cqw 0 0; background: var(--ink); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pass[data-level='2'] { --ink: linear-gradient(180deg, #fff 22%, #ffd9c2 48%, #e08a5c 62%, #ffd0b3 84%); }
+.pass[data-level='3'] { --ink: linear-gradient(180deg, #fff 22%, #dcebfb 48%, #86acd2 62%, #e3f0ff 84%); }
+.pass[data-level='4'] { --ink: linear-gradient(180deg, #fffdf3 22%, #ffe89c 48%, #d29f25 62%, #ffe27f 84%); }
+.pass[data-level='5'] { --ink: linear-gradient(180deg, #fff 20%, #e3eaf5 38%, #9aa6b8 53%, #454e5c 59%, #8a96a8 65%, #eaf0f9 82%, #fff 92%, #bcc6d5); }
+/* The stub: a line of holes and two round cuts at the edges. */
+.pass .face, .pass .foil { mask: radial-gradient(circle 2.9cqw at 0 calc(100% - var(--cut)), transparent 97%, #000) , radial-gradient(circle 2.9cqw at 100% calc(100% - var(--cut)), transparent 97%, #000); mask-composite: intersect; }
+.pass .tear { position: absolute; inset: 0 -1.6cqw auto; height: 0.9cqw; translate: 0 -50%; background: radial-gradient(circle, rgb(0 0 0 / 0.85) 0.42cqw, transparent 0.46cqw) 0 50% / 2.2cqw 0.9cqw repeat-x; filter: drop-shadow(0 0.25cqw 0 rgb(255 255 255 / 0.2)); }
+.pass .cut { position: absolute; left: 0; bottom: var(--cut); width: 3.35cqw; height: 6.7cqw; translate: 0 50%; overflow: hidden; pointer-events: none; }
+.pass .cut::after { content: ''; position: absolute; inset: 0 0 0 -100%; border-radius: 50%; border: max(1px, 0.45cqw) solid color-mix(in srgb, var(--key) 72%, transparent); }
+.pass .cut.r { left: auto; right: 0; scale: -1 1; }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes zoom { to { transform: scale(1.16); } }

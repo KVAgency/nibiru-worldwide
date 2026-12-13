@@ -16,6 +16,7 @@ import { Home } from './home';
 import { Links, NewLink } from './make';
 import { Leaderboard } from './leaderboard';
 import { Friends, Missions, Profile, Songs, Wallet } from './rest';
+import { Welcome } from './welcome';
 
 export type Ctx = { d: any; lang: Lang; as: string; origin: string; t: (k: AppKey, v?: Record<string, string | number>) => string; e: (n: number) => string; go: (id: string) => void; act: (type: string, data?: object) => Promise<any>; reload: () => void; make: (x?: Partial<Draft>) => void };
 export type Draft = { to: string; format: string; platform: string; title: string; from: string };
@@ -28,7 +29,7 @@ const VIEW: Record<string, React.ComponentType> = { home: Home, links: Links, mi
 export function ding(up = true) { try { const c = new AudioContext(), g = c.createGain(); g.connect(c.destination); g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.22, c.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.9); (up ? [880, 1318.5] : [660, 880]).forEach((f, i) => { const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.connect(g); o.start(c.currentTime + i * 0.11); o.stop(c.currentTime + 0.9); }); setTimeout(() => c.close(), 1200); } catch { /* sound is a bonus */ } }
 
 export function App({ lang: l0, origin }: { lang: Lang; origin: string }) {
-  const q = useSearchParams(), as = q.get('as') ?? '', k = q.get('k') ?? '', path = usePathname(), section = VIEW[path.split('/')[2]] ? path.split('/')[2] : 'home', [ready, setReady] = useState(!k), [bad, setBad] = useState(''), [menu, setMenu] = useState(false), [draft, setDraft] = useState<Partial<Draft> | null>(null), [up, setUp] = useState(0), [sale, setSale] = useState<any>(null), [read, setRead] = useState('');
+  const q = useSearchParams(), as = q.get('as') ?? '', k = q.get('k') ?? '', path = usePathname(), section = VIEW[path.split('/')[2]] ? path.split('/')[2] : 'home', [ready, setReady] = useState(!k), [bad, setBad] = useState(''), [menu, setMenu] = useState(false), [draft, setDraft] = useState<Partial<Draft> | null>(null), [up, setUp] = useState(0), [sale, setSale] = useState<any>(null), [read, setRead] = useState(''), [hi, setHi] = useState(false);
   useEffect(() => { if (!k) return; act('login', { k }).then(r => { if (r.error) setBad(r.error); else history.replaceState(null, '', '/app'); setReady(true); }); }, [k]);
   useEffect(() => { if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {}); }, []);
   const { data: d, error, reload } = useLive<any>(ready ? `/api/me${as ? `?as=${encodeURIComponent(as)}` : ''}` : null, 2500), lang = (LANGS.includes(d?.lang) ? d.lang : l0) as Lang, seen = useRef<{ sale: string; level: number } | null>(null);
@@ -55,6 +56,7 @@ export function App({ lang: l0, origin }: { lang: Lang; origin: string }) {
         {draft && <NewLink start={draft} onClose={() => setDraft(null)} />}
         {sale && <div role="status" className="pop glass fixed inset-x-3 top-3 z-[60] mx-auto flex max-w-[420px] items-center gap-4 rounded-[24px] p-4 shadow-[0_0_80px_-10px_rgb(var(--aglow)/.7)] md:left-auto md:right-6 md:top-6"><Flag cc={sale.cc} w={38} /><span className="min-w-0 flex-1 leading-snug"><b className="block text-[16px] font-semibold">{sale.qty} × {eventById(sale.ev).name}</b><span className="text-[14.500px] text-soft">{countryName(sale.cc, lang)}</span></span><b className="big text-[34px] text-a">+{eur(sale.paid, lang)}</b></div>}
         {up > 0 && <LevelUp onClose={() => setUp(0)} />}
+        {!hi && (q.get('welcome') ? d.me.demo : !d.me.demo && d.me.status === 'approved' && !d.me.rules) && <Welcome onClose={() => setHi(true)} />}
         <Toasts />
       </div>
     </C.Provider>

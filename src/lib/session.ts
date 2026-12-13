@@ -10,11 +10,11 @@ import { CITIES, COUNTRIES, pickLang } from './geo.ts';
 export const MONTH = 30 * 24 * 3600;
 export const cookieOpts = { httpOnly: true, sameSite: 'lax' as const, secure: !!process.env.VERCEL, path: '/', maxAge: MONTH };
 /** Without a database every copy of the site has a memory of its own. So the sign-up also travels with the creator, and each copy can read it again. The score is counted anew. */
-export const keepCard = (r: NextResponse, c: Partial<Creator>) => { if (storage() === 'postgres') return; const { code, slug, name, city, platform, runs, followers, median, perWeek, src, by, keyHash, handle, email, lang } = c; r.cookies.set('ww_card', Buffer.from(JSON.stringify({ code, slug, name, city, platform, runs, followers, median, perWeek, src, by, keyHash, handle, email, lang })).toString('base64url'), cookieOpts); };
+export const keepCard = (r: NextResponse, c: Partial<Creator>) => { if (storage() === 'postgres') return; const { code, slug, name, city, platform, runs, followers, median, perWeek, src, by, keyHash, handle, email, lang, rules, reuse } = c; r.cookies.set('ww_card', Buffer.from(JSON.stringify({ code, slug, name, city, platform, runs, followers, median, perWeek, src, by, keyHash, handle, email, lang, rules, reuse })).toString('base64url'), cookieOpts); };
 function readCard(v?: string) {
   try {
     const x = JSON.parse(Buffer.from(v ?? '', 'base64url').toString()), city = int(x.city, 0, CITIES.length - 1), run = joinRuns(x.runs), p = { followers: int(x.followers, 0, 5e7), median: int(x.median, 0, 5e7), perWeek: int(x.perWeek, 0, 140) }, fit = fitScore(p).total, name = text(x.name, 24);
-    return name.length < 2 ? undefined : { code: text(x.code, 12), slug: text(x.slug, 48), name, city, cc: CITIES[city].cc, platform: text(x.platform, 12), ...run, format: FORMATS[0], ...p, fit, status: review(p, fit), src: text(x.src, 24), by: text(x.by, 12) || undefined, keyHash: text(x.keyHash, 64), handle: text(x.handle, 40) || undefined, email: text(x.email, 90) || undefined, lang: text(x.lang, 2) || undefined };
+    return name.length < 2 ? undefined : { code: text(x.code, 12), slug: text(x.slug, 48), name, city, cc: CITIES[city].cc, platform: text(x.platform, 12), ...run, format: FORMATS[0], ...p, fit, status: review(p, fit), src: text(x.src, 24), by: text(x.by, 12) || undefined, keyHash: text(x.keyHash, 64), handle: text(x.handle, 40) || undefined, email: text(x.email, 90) || undefined, lang: text(x.lang, 2) || undefined, rules: int(x.rules, 0, 9e12) || undefined, reuse: x.reuse === true || undefined };
   } catch { return undefined; }
 }
 /** The signed-in creator: the cookie holds code~key, the ledger holds only the hash of the key. */

@@ -4,6 +4,7 @@ import { lineup, sync, totals } from '@/lib/store';
 import { langFor, where } from '@/lib/session';
 import { BRAND, STAR } from '@/lib/brand';
 import { site } from '@/lib/site';
+import { how } from '@/lib/how';
 import { peopleOf } from '@/lib/reach';
 import { CITIES } from '@/lib/geo';
 import { Calc, Cities, Foot, Hero, LineUp, Music, Nav, Ways, Winner } from '@/components/landing';
@@ -28,7 +29,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <LineUp lang={lang} world={pick({})} europe={pick({ eu: true })} home={pick({ cc: w.cc })} cc={w.cc} />
       <Cities lang={lang} cc={w.cc} start={open.i} />
       <Foot lang={lang} />
-      <footer className="mx-auto flex max-w-[1320px] flex-wrap justify-between gap-x-10 gap-y-4 px-5 py-10 text-[14px] text-dim md:px-10"><p className="max-w-[46rem]">{BRAND.by} Artists and songs are real. Creators, views, sales and every number around them are invented sample data. Rates and gifts are drafts. Photos: Beach, Please! and NIBIRU.</p><p className="flex gap-7"><a href="/app" className="hover:text-white">{site(lang).nav[4]}</a><a href="/hq" className="hover:text-white">Team</a><a href="/review" className="hover:text-white">Links</a></p></footer>
+      <footer className="mx-auto flex max-w-[1320px] flex-wrap justify-between gap-x-10 gap-y-4 px-5 py-10 text-[14px] text-dim md:px-10"><p className="max-w-[46rem]">{BRAND.by} Artists and songs are real. Creators, views, sales and every number around them are invented sample data. Rates and gifts are drafts. Photos: Beach, Please! and NIBIRU.</p><p className="flex flex-wrap gap-x-7 gap-y-3"><a href="/how" className="hover:text-white">{how(lang).name}</a><a href="/app" className="hover:text-white">{site(lang).nav[4]}</a><a href="/hq" className="hover:text-white">Team</a><a href="/review" className="hover:text-white">Links</a></p></footer>
     </main>
   );
 }

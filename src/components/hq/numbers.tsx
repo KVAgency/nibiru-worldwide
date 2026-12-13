@@ -1,15 +1,16 @@
 'use client';
-// What the programme brings, what it costs, what stays. So far from the ledger, next season from seven sliders.
+// What the programme brings, what it costs, what stays. So far from the ledger, next season from eight sliders.
 import { useState } from 'react';
 import { WORLDS } from '@/lib/brand';
 import { COUNTRIES } from '@/lib/geo';
 import { short } from '@/lib/i18n';
+import { big, peopleOf } from '@/lib/reach';
 import { PLANS, season, type Costs, type Dials, type Line, type Plan, type Sums } from '@/lib/plan';
 import { Count, Flag, Icon, act } from '@/components/ui';
 import { Sources } from './sources';
 import { Err, Head, Seg, Sheet, Swatch, Wait, eur0, eur2, n0, toast, useHq, usePart } from './bits';
 
-const SHADE: Record<string, string> = { share: '#ffffff', ideas: '#c9d2dc', songs: '#aab5c2', people: '#8e9aa8', gifts: '#76828f', invites: '#626d79', soft: '#424b55' };
+const SHADE: Record<string, string> = { share: '#ffffff', fees: '#dde3ea', bonus: '#b9c3ce', ideas: '#c9d2dc', songs: '#aab5c2', people: '#8e9aa8', gifts: '#76828f', invites: '#626d79', soft: '#424b55' };
 /** One ticket. The stub is what the programme costs, the rest stays with the festival. */
 function Ticket({ x }: { x: Sums }) {
   const price = x.tickets ? x.sales / x.tickets : 0, cost = x.perTicket, part = price ? Math.min(0.9, cost / price) : 0, lines = x.lines.filter(l => l.eur > 0);
@@ -40,7 +41,7 @@ export function Numbers() {
     <>
       <Head title="Numbers"><Seg label="Which numbers" value={tab} set={setTab} items={[['now', 'So far'], ['plan', 'Next season']]} /><button type="button" className="btn ghost s" onClick={() => setEdit(true)}><Icon n="gear" s={16} />Costs</button></Head>
       {tab === 'plan' ? <Planner costs={d.costs} /> : <>
-        <dl className="mb-10 grid grid-cols-2 gap-x-8 gap-y-6 xl:grid-cols-4">{([['Sold', x.sales, eur0], ['The programme cost', x.cost, eur0], ['Left', x.left, eur0], ['Cost, of every €100 sold', x.pct, (n: number) => `€${n.toFixed(1)}`]] as [string, number, (n: number) => string][]).map(([k, v, f], i) => <div key={k}><dd className={`big text-[42px] leading-none md:text-[50px] xl:text-[58px] ${i === 2 ? 'text-a' : ''}`}>{i === 3 ? f(v) : <Count n={v} f={f} />}</dd><dt className="mt-2 text-[15px] text-soft">{k}</dt></div>)}</dl>
+        <dl className="mb-10 grid grid-cols-2 gap-x-8 gap-y-6 xl:grid-cols-4">{([['Sold', x.sales, eur0], ['The programme cost', x.cost, eur0], ['Left', x.left, eur0], ['Back for every €1 spent', x.cost ? x.sales / x.cost : 0, (n: number) => `€${n.toFixed(1)}`]] as [string, number, (n: number) => string][]).map(([k, v, f], i) => <div key={k}><dd className={`big text-[42px] leading-none md:text-[50px] xl:text-[58px] ${i === 2 ? 'text-a' : ''}`}>{i === 3 ? f(v) : <Count n={v} f={f} />}</dd><dt className="mt-2 text-[15px] text-soft">{k}</dt></div>)}</dl>
         {x.tickets > 0 && <div className="grid gap-x-14 gap-y-10 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"><div><Ticket x={x} /><p className="mt-4 text-[14px] text-dim">Before VAT, artists and production.</p></div><Lines x={x} /></div>}
 
         <Title>From a view to a sale</Title><Flow x={x} />
@@ -75,6 +76,7 @@ const DIAL: { k: keyof Dials; name: string; min: number; max: number; step: numb
   { k: 'taps', name: 'Of 1,000 views, how many tap', min: 1, max: 15, step: 0.1, f: n => n.toFixed(1) },
   { k: 'buys', name: 'Of 100 taps, how many buy', min: 0.2, max: 5, step: 0.05, f: n => n.toFixed(2) },
   { k: 'pct', name: 'Creators’ share of a ticket', min: 5, max: 15, step: 0.5, f: n => `${n}%` },
+  { k: 'big', name: 'Big creators with a fixed fee', min: 0, max: 200, step: 5, f: n0 },
   { k: 'anyway', name: 'Of 100 tickets, sold without us too', min: 0, max: 90, step: 5, f: n0 },
 ];
 function Planner({ costs }: { costs: Costs }) {
@@ -83,13 +85,15 @@ function Planner({ costs }: { costs: Costs }) {
     <div className="grid gap-x-14 gap-y-12 xl:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
       <div><Seg label="Case" value={(same ?? '') as Plan} set={k => set(PLANS[k])} items={[['low', 'Low'], ['middle', 'Middle'], ['high', 'High']]} className="mb-8" /><div className="space-y-6">{DIAL.map(s => <label key={s.k} className="block"><span className="flex items-baseline justify-between gap-4 text-[16px] text-soft">{s.name}<b className="tab text-[22px] font-semibold text-text">{s.f(d[s.k])}</b></span><input type="range" min={s.min} max={s.max} step={s.step} value={d[s.k]} onChange={ev => set({ ...d, [s.k]: +ev.target.value })} style={{ ['--v' as string]: `${((d[s.k] - s.min) / (s.max - s.min)) * 100}%` }} className="mt-1.5" /></label>)}</div></div>
       <div className="min-w-0">
-        <dl className="mb-10 grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-3">{[['Tickets', n0(x.tickets)], ['Sales', eur0(x.sales)], ['Left', eur0(x.left)], ['Views', short(x.views)], ['The programme costs', eur0(x.cost)], ['Cost, of €100 of new sales', x.fresh ? `€${x.freshPct.toFixed(0)}` : 'All']].map(([k, v], i) => <div key={k}><dd className={`big text-[34px] leading-none md:text-[46px] xl:text-[40px] 2xl:text-[50px] ${i === 2 ? 'text-a' : ''}`}>{v}</dd><dt className="mt-2 text-[15px] text-soft">{k}</dt></div>)}</dl>
+        <p className="big text-[clamp(3.4rem,7vw,6.4rem)] leading-[.92] text-a">€{x.back.toFixed(1)} back</p><p className="mt-2 text-[21px] font-semibold">for every €1 the programme costs</p>
+        <p className="mb-10 mt-3 max-w-[46rem] text-[16.5px] leading-relaxed text-soft">€{x.backNew.toFixed(1)} if we count only the tickets that would not have been sold without us. {eur0(x.first)} is paid before the first ticket, and {n0(x.cover)} tickets bring it back. Everything else is paid after a sale.</p>
+        <dl className="mb-10 grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-3">{[['People reached', big(peopleOf(x.views))], ['Views', short(x.views)], ['Tickets', n0(x.tickets)], ['Sales', eur0(x.sales)], ['The programme costs', eur0(x.cost)], ['Left', eur0(x.left)]].map(([k, v], i) => <div key={k}><dd className={`big text-[34px] leading-none md:text-[46px] xl:text-[40px] 2xl:text-[50px] ${i === 5 ? 'text-a' : ''}`}>{v}</dd><dt className="mt-2 text-[15px] text-soft">{k}</dt></div>)}</dl>
         {x.tickets > 0 && <Ticket x={x} />}<div className="mt-6"><Lines x={x} /></div><p className="mt-5 text-[14px] text-dim">Our estimate. Before VAT, artists and production.</p>
       </div>
     </div>
   );
 }
-const COST: [keyof Costs, string, string][] = [['price', 'Average ticket', '€'], ['people', 'One person, a month', '€'], ['soft', 'Software, a month', '€'], ['months', 'Months of work', ''], ['gift2', 'Gifts at level 2', '€'], ['gift3', 'Gifts at level 3', '€'], ['gift4', 'Gifts at level 4', '€'], ['gift5', 'Gifts at level 5', '€']];
+const COST: [keyof Costs, string, string][] = [['price', 'Average ticket', '€'], ['people', 'One person, a month', '€'], ['soft', 'Software, a month', '€'], ['months', 'Months of work', ''], ['fee', 'Fixed fee, one big creator', '€'], ['gift2', 'Gifts at level 2', '€'], ['gift3', 'Gifts at level 3', '€'], ['gift4', 'Gifts at level 4', '€'], ['gift5', 'Gifts at level 5', '€']];
 function CostBox({ open, costs, close }: { open: boolean; costs: Costs; close: () => void }) {
   const [v, setV] = useState<Record<string, string>>({});
   const save = async (ev: React.FormEvent) => { ev.preventDefault(); const r = await act('costs', { costs: { ...costs, ...Object.fromEntries(Object.entries(v).map(([k, x]) => [k, +x])) } }); if (r.error) return toast(r.error, true); toast('Saved. Every margin is counted again.'); setV({}); close(); };
