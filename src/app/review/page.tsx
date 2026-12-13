@@ -15,15 +15,17 @@ const DOORS: Door[] = [
   { to: '/selly', pic: 'fan', world: 'nb', en: 'Selly’s page', ro: 'Pagina lui Selly', phone: true },
   { to: '/hq', pic: 'team', world: 'bp', en: 'Team panel', ro: 'Panoul echipei', wide: true },
   { to: '/app/lineup?as=SELLY', pic: 'board', world: 'nb', en: 'Leaderboard', ro: 'Clasament', both: true },
+  { to: '/how', pic: 'how', world: 'bp', en: 'How it works', ro: 'Cum funcționează', both: true },
+  { to: '/hq/videos', pic: 'videos', world: 'nb', en: 'Every video is checked', ro: 'Fiecare clip e verificat' },
   { to: '/hq/winners', pic: 'winners', world: 'nb', en: 'Winning videos', ro: 'Clipuri câștigătoare' },
   { to: '/hq/songs', pic: 'songs', world: 'gr', en: 'Songs', ro: 'Piese', wide: true },
-  { to: '/hq/numbers', pic: 'numbers', world: 'bp', en: 'The money', ro: 'Banii' },
+  { to: '/hq/numbers?next=1', pic: 'numbers', world: 'bp', en: 'Cost and return', ro: 'Cost și câștig' },
   { to: '/artist?as=etaj9', pic: 'artist', world: 'gr', en: 'An artist’s account', ro: 'Contul unui artist' },
-  { to: '/stage', pic: 'stage', world: 'bp', en: 'Big screen', ro: 'Ecranul mare' },
+  { to: '/stage', pic: 'stage', world: 'bp', en: 'Big screen', ro: 'Ecranul mare', wide: true },
 ];
 const WORDS = {
-  en: { h1: 'All the links', who: 'Alex and Darius, KV Agency. Table N124, Nexus Hall.', pdf: 'PDF, 14 pages', scan: 'The quiz on your phone', real: 'The artists and their songs are real. The rest is sample data: creators, views, sales, plays. Selly’s account is a sample.' },
-  ro: { h1: 'Toate linkurile', who: 'Alex și Darius, KV Agency. Masa N124, Nexus Hall.', pdf: 'PDF, 14 pagini', scan: 'Testul, pe telefonul tău', real: 'Artiștii sunt reali, la fel și piesele lor. Restul e inventat: creatori, vizualizări, vânzări, ascultări. Contul Selly e o probă.' },
+  en: { h1: 'All the links', who: 'Alex and Darius, KV Agency. Table N124, Nexus Hall.', pdf: 'PDF, 19 pages', scan: 'The quiz on your phone', real: 'The artists and their songs are real. The rest is sample data: creators, views, sales, plays. Selly’s account is a sample.' },
+  ro: { h1: 'Toate linkurile', who: 'Alex și Darius, KV Agency. Masa N124, Nexus Hall.', pdf: 'PDF, 19 pagini', scan: 'Testul, pe telefonul tău', real: 'Artiștii sunt reali, la fel și piesele lor. Restul e inventat: creatori, vizualizări, vânzări, ascultări. Contul Selly e o probă.' },
 };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {

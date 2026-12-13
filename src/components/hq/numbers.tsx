@@ -1,6 +1,6 @@
 'use client';
 // What the programme brings, what it costs, what stays. So far from the ledger, next season from eight sliders.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { WORLDS } from '@/lib/brand';
 import { COUNTRIES } from '@/lib/geo';
 import { short } from '@/lib/i18n';
@@ -35,6 +35,7 @@ const Two = ({ a, b }: { a: number; b: number }) => <span className="block space
 
 export function Numbers() {
   const { data: d, error, reload } = usePart('numbers', '', 8000), { real } = useHq(), [tab, setTab] = useState<'now' | 'plan'>('now'), [edit, setEdit] = useState(false);
+  useEffect(() => { if (new URLSearchParams(location.search).has('next')) setTab('plan'); }, []);
   if (!d) return <><Head title="Numbers" /><Err text={error} /><Wait h={640} /></>;
   const x: Sums = d.sheet, sum = (f: (l: any) => number, from = 0) => d.levels.slice(from).reduce((a: number, l: any) => a + f(l), 0), people = sum(l => l.now), top = sum(l => l.part, 1), few = people ? sum(l => l.now, 1) / people : 0;
   return (
