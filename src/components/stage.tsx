@@ -34,7 +34,7 @@ export function Stage({ origin, dots, first }: { origin: string; dots: Dot[]; fi
       <section className="absolute left-[3.4vw] top-[13vh]">
         <h1 className="big text-[min(17vh,8.6vw)]">Put your name<br />on the line-up</h1>
         <div className="mt-[5vh] flex items-center gap-[2.6vw]">
-          <div className="size-[33vh] rounded-[2.6vh] bg-white p-[1.2vh] shadow-[0_0_12vh_-2vh_rgb(var(--aglow)/.7)]">{qr && <img src={qr} alt={`QR code to ${origin}/join`} className="size-full" />}</div>
+          <div className="size-[33vh] rounded-[2.6vh] bg-white p-[1.2vh] shadow-[0_0_12vh_-2vh_rgb(var(--aglow)/.7)]">{qr && <img src={qr} alt={`QR code to ${origin}`} className="size-full" />}</div>
           <dl className="grid gap-[2.6vh]">{([[d.people, 'people reached'], [d.tickets, 'tickets sold'], [d.creators, 'creators']] as const).map(([n, l], i) => <div key={l}><dd className={`big text-[6.4vh] leading-none ${i ? '' : 'text-a'}`}><Count n={n} f={i ? undefined : big} /></dd><dt className="mt-[.5vh] text-[2.1vh] leading-tight text-soft">{l}</dt></div>)}</dl>
         </div>
         <p className="mt-[2.4vh] flex items-baseline gap-[2.6vw] text-[2.4vh] font-semibold"><span className="min-w-[33vh]">{origin.replace(/^https?:\/\//, '')}</span><span className="text-[1.9vh] font-normal text-soft">Sample numbers</span></p>
